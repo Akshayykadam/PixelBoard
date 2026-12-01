@@ -51,6 +51,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     KEYBOARD_RUNTIME_SHOULD_SHOW_KEY_POPUP("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardRuntime;->shouldShowKeyPopup(ZLjava/lang/Object;ZI)Z"),
     KEYBOARD_RUNTIME_IS_PRESS_POPUP_BLOCKED("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardRuntime;->isPressPopupBlocked(ZLjava/lang/Object;)Z"),
     LANGUAGE_CYCLE_RUNTIME_NEXT_ENTRY("Lcom/akshaykadam/pixelboard/extension/language/GboardLanguageCycleRuntime;->nextEntry(Ljava/lang/Object;Ljava/lang/Object;Z)Ljava/lang/Object;"),
+    PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE("Lcom/akshaykadam/pixelboard/extension/phenotype/GboardPhenotypeRuntime;->applyBaselineFlagValue(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
 }
 
 internal data class RuntimeAbi(

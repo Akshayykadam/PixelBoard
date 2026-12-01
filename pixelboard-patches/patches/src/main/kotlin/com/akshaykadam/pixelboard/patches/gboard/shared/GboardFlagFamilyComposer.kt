@@ -30,6 +30,11 @@ internal enum class GboardFlagFamilyFeature(
     val runtimeCall: RuntimeCallId,
     val argumentShape: GboardFlagFamilyArgumentShape,
 ) {
+    PHENOTYPE_BASELINE(
+        100,
+        RuntimeCallId.PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE,
+        GboardFlagFamilyArgumentShape.RECEIVER_AND_RESULT,
+    ),
     ADVANCED_VOICE_TYPING(
         200,
         RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE,
@@ -591,6 +596,11 @@ private fun MethodReference.matches(abi: RuntimeAbi): Boolean =
 private fun String.normalized(): String = uppercase().replace('-', '_').replace('/', '_')
 
 private fun emitFlagFamilyRuntimeCall(call: RuntimeCallId, registers: String): String = when (call) {
+    RuntimeCallId.PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE ->
+        RuntimeCallEmitter.invoke(
+            RuntimeCallId.PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE,
+            registers,
+        )
     RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE -> RuntimeCallEmitter.invoke(
         RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE,
         registers,
@@ -615,6 +625,7 @@ private const val FORMAL_18_0_3_REGISTER_COUNT = 3
 private const val MAX_MOVE_RESULT_OBJECT_REGISTER = 255
 
 private val ALL_FLAG_FAMILY_RUNTIME_CALLS: Set<RuntimeCallId> = setOf(
+    RuntimeCallId.PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE,
     RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE,
     RuntimeCallId.AI_WRITING_TOOLS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
 )

@@ -35,6 +35,7 @@ import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboar
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardPopupGuardPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.launchericon.gboardLauncherIconVisibilityPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.language.gboardLanguageCycleDedupePatch
+import com.akshaykadam.pixelboard.patches.gboard.features.phenotype.gboardPhenotypeBaselinePatch
 
 internal val gboardPatchesSettingsPatch = resourcePatch(
     description = "Add Patches entry to the bottom of Gboard settings."
@@ -62,6 +63,7 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
         gboardKeyboardPopupGuardPatch,
         gboardLauncherIconVisibilityPatch,
         gboardLanguageCycleDedupePatch,
+        gboardPhenotypeBaselinePatch,
     )
 
     finalize {
