@@ -41,9 +41,25 @@ public final class GboardRamblerFixesTest {
 
     @After
     public void tearDown() {
-        GboardRamblerVoiceScriptRuntime.resetForTests();
         GboardRambler1803OfficialSelectionRuntime.resetForTests();
         GboardRamblerSettings.resetForTests();
+    }
+
+    @Test
+    public void qualifiesNativeAndTransliterationLayoutsOnlyForRamblerS3() {
+        for (String tag : Arrays.asList("mr-IN", "mr-XT", "mr-Latn-IN", "mr-Deva-IN")) {
+            FakeLanguageTag marathi = FakeLanguageTag.f(tag);
+            Assert.assertEquals("mr-Deva-IN", GboardRamblerVoiceScriptRuntime.readTagString(
+                    GboardRamblerVoiceScriptRuntime.qualifyS3PrimaryLanguageTag(marathi, true)));
+            Assert.assertSame(marathi,
+                    GboardRamblerVoiceScriptRuntime.qualifyS3PrimaryLanguageTag(marathi, false));
+        }
+        FakeLanguageTag hindi = FakeLanguageTag.f("hi-IN");
+        Assert.assertEquals("hi-Deva-IN", GboardRamblerVoiceScriptRuntime.readTagString(
+                GboardRamblerVoiceScriptRuntime.qualifyS3PrimaryLanguageTag(hindi, true)));
+        FakeLanguageTag english = FakeLanguageTag.f("en-IN");
+        Assert.assertSame(english,
+                GboardRamblerVoiceScriptRuntime.qualifyS3PrimaryLanguageTag(english, true));
     }
 
     @Test
@@ -113,14 +129,17 @@ public final class GboardRamblerFixesTest {
                 Collections.emptyList());
         Assert.assertNotNull(mrXtPrefs);
         Assert.assertEquals(1, mrXtPrefs.size());
-        Assert.assertTrue(mrXtPrefs.get(0).contains("MR"));
+        Assert.assertTrue(mrXtPrefs.get(0).contains("मराठी"));
+        Assert.assertEquals(mrPrefs.get(1), mrXtPrefs.get(0));
+        Assert.assertNull(GboardRamblerVoiceScriptRuntime.buildIndicUserPreferences(
+                null, FakeLanguageTag.f("mr-IN"), mrPrefs));
 
         java.util.List<String> hiPrefs = GboardRamblerVoiceScriptRuntime.buildIndicUserPreferences(
                 null,
                 FakeLanguageTag.f("hi-IN"),
                 Collections.emptyList());
         Assert.assertNotNull(hiPrefs);
-        Assert.assertTrue(hiPrefs.get(0).contains("HI"));
+        Assert.assertTrue(hiPrefs.get(0).contains("हिन्दी"));
 
         Assert.assertNull(GboardRamblerVoiceScriptRuntime.buildIndicUserPreferences(
                 null,

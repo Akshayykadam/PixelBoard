@@ -3,16 +3,21 @@ package com.akshaykadam.pixelboard.patches.gboard.features.keyboard
 import com.akshaykadam.pixelboard.patches.gboard.shared.GboardMethodTarget
 import com.akshaykadam.pixelboard.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import com.akshaykadam.pixelboard.patches.gboard.shared.findMutableMethodOrNull
+import com.akshaykadam.pixelboard.patches.gboard.shared.isFieldReference
 import com.akshaykadam.pixelboard.patches.gboard.shared.isMethodReference
 import com.akshaykadam.pixelboard.patches.gboard.shared.isOpcode
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
+import com.akshaykadam.pixelboard.patches.shared.BytecodePatchContext
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.MutableMethod
+import com.akshaykadam.pixelboard.patches.shared.addInstruction
 import com.akshaykadam.pixelboard.patches.shared.addInstructionsWithLabels
 import com.akshaykadam.pixelboard.patches.shared.bytecodePatch
+import com.akshaykadam.pixelboard.patches.shared.replaceInstruction
+import com.android.tools.smali.dexlib2.AccessFlags
 
 private data class PopupGuardTarget(
     val handlerClass: String,
@@ -67,6 +72,13 @@ private val POPUP_GUARD_TARGETS = listOf(
     ),
 )
 
+private val popupEnabledTarget = GboardMethodTarget(
+    classType = "Lqch;",
+    name = "s",
+    parameterTypes = emptyList(),
+    returnType = "Z",
+)
+
 internal val gboardKeyboardPopupGuardPatch = bytecodePatch(
     description = "Ensure normal PRESS key popups never appear when Popup on Keypresses is turned off.",
 ) {
@@ -74,11 +86,36 @@ internal val gboardKeyboardPopupGuardPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
+        findMutableMethodOrNull(popupEnabledTarget)?.readCurrentPopupPreference(this)
         POPUP_GUARD_TARGETS.forEach { target ->
             findMutableMethodOrNull(target.handleActionMethod)?.guardHandleActionPopup(target)
             findMutableMethodOrNull(target.showPopupMethod)?.guardDirectShowPopup(target)
         }
     }
+}
+
+private fun MutableMethod.readCurrentPopupPreference(context: BytecodePatchContext) {
+    val instructions = implementation?.instructions ?: return
+    if (implementation?.registerCount != 2 || instructions.firstOrNull()?.isFieldReference("Lqch;->B:Z") != true) return
+
+    // Read from Gboard's preference store even if the keyboard's cached value is stale.
+    val getterName = "pixelBoardReadKeyPopupPreference"
+    popupEnabledTarget.installHelper(
+        context,
+        name = getterName,
+        accessFlags = AccessFlags.PRIVATE.value,
+        registerCount = 4,
+        body = """
+            iget-object v0, p0, Lqch;->c:Lqpn;
+            const v1, 0x7f140948
+            const/4 v2, 0x0
+            invoke-virtual {v0, v1, v2}, Lcei;->x(IZ)Z
+            move-result v0
+            return v0
+        """.trimIndent(),
+    )
+    replaceInstruction(0, "invoke-direct {p0}, ${popupEnabledTarget.referenceNamed(getterName)}")
+    addInstruction(1, "move-result v0")
 }
 
 private fun MutableMethod.guardHandleActionPopup(target: PopupGuardTarget) {

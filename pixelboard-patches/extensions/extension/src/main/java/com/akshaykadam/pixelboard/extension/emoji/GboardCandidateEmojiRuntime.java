@@ -5,18 +5,15 @@ import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.text.TextPaint;
-import android.view.MotionEvent;
 import android.view.View;
 import android.widget.TextView;
 import java.io.File;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -43,19 +40,16 @@ public final class GboardCandidateEmojiRuntime {
             Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private static final Set<String> USER_TAUGHT_WORDS =
             Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
-    private static final Set<View> ATTACHED_VIEWS =
-            Collections.newSetFromMap(new WeakHashMap<View, Boolean>());
     private static final Object DB_LOCK = new Object();
 
     private static volatile long lastDbModified = -1L;
     private static volatile boolean taughtWordsLoaded = false;
-    private static volatile String currentSlot0Word = null;
 
     private static volatile Field candidateTextField = null;
     private static volatile Field candidateSlotField = null;
     private static volatile Field candidateCapacityField = null;
     private static volatile Field candidateAutoCorrectionField = null;
-    private static volatile Method candidateSoftKeyViewMethod = null;
+    private static volatile Field candidateSourceField = null;
 
     private GboardCandidateEmojiRuntime() {
     }
@@ -212,7 +206,6 @@ public final class GboardCandidateEmojiRuntime {
             if (context != null) {
                 ensureDictionaryLoaded(context);
                 ensureTaughtWordsLoaded(context);
-                attachSlot0TouchListener(holderView, context, rawWord);
             }
 
             if (isWordProtected(context, rawWord)) {
@@ -357,57 +350,27 @@ public final class GboardCandidateEmojiRuntime {
         }
     }
 
-    static void attachSlot0TouchListener(Object holderView, final Context context, String currentRawWord) {
-        currentSlot0Word = currentRawWord;
-        Object softKeyView = getSoftKeyView(holderView, 0);
-        if (softKeyView instanceof View) {
-            View v = (View) softKeyView;
-            if (!ATTACHED_VIEWS.contains(v)) {
-                v.setOnTouchListener(new View.OnTouchListener() {
-                    @Override
-                    public boolean onTouch(View view, MotionEvent event) {
-                        if (event != null && event.getAction() == MotionEvent.ACTION_UP) {
-                            String wordToTeach = currentSlot0Word;
-                            if (wordToTeach != null && !wordToTeach.isEmpty()) {
-                                recordUserTaughtWord(context, wordToTeach);
-                            }
-                        }
-                        return false;
-                    }
-                });
-                ATTACHED_VIEWS.add(v);
-            }
-        }
-    }
-
-    static Object getSoftKeyView(Object holderView, int slot) {
-        if (holderView == null) {
-            return null;
+    /** Records a verbatim word after Gboard handles an explicit candidate selection. */
+    public static void onCandidateSelected(Context context, Object candidate, boolean commit) {
+        if (!commit || candidate == null) {
+            return;
         }
         try {
-            if (candidateSoftKeyViewMethod == null) {
-                try {
-                    Method m = holderView.getClass().getMethod("B", int.class);
-                    m.setAccessible(true);
-                    candidateSoftKeyViewMethod = m;
-                } catch (NoSuchMethodException e) {
-                    for (Method m : holderView.getClass().getMethods()) {
-                        if (m.getParameterTypes().length == 1
-                                && m.getParameterTypes()[0] == int.class
-                                && View.class.isAssignableFrom(m.getReturnType())) {
-                            m.setAccessible(true);
-                            candidateSoftKeyViewMethod = m;
-                            break;
-                        }
-                    }
-                }
+            Field sourceField = candidateSourceField;
+            if (sourceField == null) {
+                sourceField = candidate.getClass().getDeclaredField("e");
+                sourceField.setAccessible(true);
+                candidateSourceField = sourceField;
             }
-            if (candidateSoftKeyViewMethod != null) {
-                return candidateSoftKeyViewMethod.invoke(holderView, slot);
+            Object source = sourceField.get(candidate);
+            if (source instanceof Enum<?> && "RAW".equals(((Enum<?>) source).name())) {
+                CharSequence text = getCandidateText(candidate);
+                if (text != null) {
+                    recordUserTaughtWord(context, text.toString());
+                }
             }
         } catch (Throwable ignored) {
         }
-        return null;
     }
 
     static void setCandidateAutoCorrection(Object candidate, boolean autoCorrection) {
@@ -591,9 +554,7 @@ public final class GboardCandidateEmojiRuntime {
     static void resetStateForTest() {
         DICTIONARY_WORDS.clear();
         USER_TAUGHT_WORDS.clear();
-        ATTACHED_VIEWS.clear();
         lastDbModified = -1L;
         taughtWordsLoaded = false;
-        currentSlot0Word = null;
     }
 }

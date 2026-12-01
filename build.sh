@@ -111,6 +111,9 @@ if [[ ! -f "$KEYSTORE_PATH" ]]; then
         >/dev/null 2>&1
 fi
 
+BUILD_STAGE=$(mktemp -d "$SCRIPT_DIR/output/.pixelboard-build.XXXXXX")
+trap 'rm -rf "$BUILD_STAGE"' EXIT
+
 "$JAVA_BIN" -jar tools/patcher.jar patch \
     --patches="$MPP_PATH" \
     --options-file=options.json \
@@ -121,11 +124,13 @@ fi
     --keystore-entry-alias=pixelboard \
     --keystore-entry-password=pixelboard \
     --temporary-files-path="tools/patcher-data/tmp" \
-    -o=output/PixelBoard.apk \
-    -r=output/patching-result.json \
+    -o="$BUILD_STAGE/PixelBoard.apk" \
+    -r="$BUILD_STAGE/patching-result.json" \
     "$INPUT_APK"
 
-python3 tools/sanitize_apk_resources.py output/PixelBoard.apk "$INPUT_APK" "$KEYSTORE_PATH"
+python3 tools/sanitize_apk_resources.py "$BUILD_STAGE/PixelBoard.apk" "$INPUT_APK" "$KEYSTORE_PATH"
+mv "$BUILD_STAGE/PixelBoard.apk" output/PixelBoard.apk
+mv "$BUILD_STAGE/patching-result.json" output/patching-result.json
 
 if [[ -f "output/patching-result.json" ]]; then
     GBOARD_VER=$(grep -o '"packageVersion":"[^"]*"' output/patching-result.json | cut -d'"' -f4 | cut -d'-' -f1)

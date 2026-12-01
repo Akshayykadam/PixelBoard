@@ -10,6 +10,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.isMethodReference
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
 private val autoCenterScaleTextViewOnDrawTarget = GboardMethodTarget(
@@ -21,6 +22,15 @@ private val autoCenterScaleTextViewOnDrawTarget = GboardMethodTarget(
 
 private const val LATIN_FIXED_COUNT_CANDIDATES_HOLDER_VIEW_TYPE =
     "Lcom/google/android/apps/inputmethod/latin/keyboard/widget/LatinFixedCountCandidatesHolderView;"
+
+private const val ABSTRACT_IME_TYPE = "Lcom/google/android/libraries/inputmethod/ime/AbstractIme;"
+
+private val latinImeCandidateSelectionTarget = GboardMethodTarget(
+    classType = "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;",
+    name = "t",
+    parameterTypes = listOf("Loqn;", "Z"),
+    returnType = "V",
+)
 
 internal val gboardCandidateEmojiVibrancyPatch = bytecodePatch(
     description = "Ensure candidate strip emojis render with full opacity and vibrant colors, and position emoji suggestions on the right side of the candidate strip.",
@@ -72,6 +82,29 @@ internal val gboardCandidateEmojiVibrancyPatch = bytecodePatch(
                     """.trimIndent()
                 )
             }
+        }
+
+        // Learn from Gboard's selection callback so its suggestion views keep their touch handlers.
+        findMutableMethodOrNull(latinImeCandidateSelectionTarget)?.let { method ->
+            val implementation = method.implementation ?: return@let
+            val instructions = implementation.instructions
+            val call = RuntimeCallId.CANDIDATE_EMOJI_RUNTIME_ON_CANDIDATE_SELECTED
+            if (instructions.any { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }) return@let
+            val selectIndex = instructions.indexOfFirst {
+                it.isMethodReference("$ABSTRACT_IME_TYPE->u(Loqn;ZZ)V")
+            }
+            // The selection wrapper has one local, which is free once the native call returns.
+            if (implementation.registerCount != 4 || selectIndex < 0 ||
+                instructions.getOrNull(selectIndex + 1)?.opcode != Opcode.RETURN_VOID
+            ) return@let
+
+            method.addInstructions(
+                selectIndex + 1,
+                """
+                    iget-object v0, p0, $ABSTRACT_IME_TYPE->C:Landroid/content/Context;
+                    ${RuntimeCallEmitter.invoke(call, "v0, p1, p2")}
+                """.trimIndent()
+            )
         }
     }
 }

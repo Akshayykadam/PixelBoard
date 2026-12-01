@@ -54,7 +54,7 @@ public final class GboardRamblerDictationRuntime {
     }
 
     /**
-     * Injects PixelBoard verbatim / custom dictation instructions and Indic script preferences
+     * Injects PixelBoard verbatim and custom dictation instructions
      * into Rambler's session bundle ("user_preferences" -> S3 user_preferences header).
      */
     public static Bundle applyDictationPreferences(Object extension, Bundle bundle) {
@@ -68,15 +68,9 @@ public final class GboardRamblerDictationRuntime {
             }
             boolean verbatimMode = GboardRamblerSettings.isVerbatimModeEnabled(context);
             String customInstruction = GboardRamblerSettings.readCustomInstruction(context);
-            String indicInstruction =
-                    GboardRamblerVoiceScriptRuntime.buildActiveIndicScriptInstruction(context);
-
-            List<String> directives = new ArrayList<String>(3);
+            List<String> directives = new ArrayList<String>(2);
             if (verbatimMode) {
                 directives.add(GboardRamblerSettings.STRICT_VERBATIM_INSTRUCTION);
-            }
-            if (indicInstruction != null && !indicInstruction.isEmpty()) {
-                directives.add(indicInstruction);
             }
             if (customInstruction != null && !customInstruction.isEmpty()) {
                 String sanitized = INSTRUCTION_TAG_PATTERN.matcher(customInstruction)

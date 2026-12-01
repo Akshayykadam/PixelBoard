@@ -40,8 +40,6 @@ public final class GboardRamblerVoiceScriptRuntime {
             "ne", "or", "pa", "sa", "sat", "sd", "si", "ta", "te", "ur"));
     private static final Map<String, String> INDIC_SCRIPT_DESCRIPTIONS = createScriptDescriptionMap();
 
-    private static volatile String activeIndicNativeTag;
-
     private GboardRamblerVoiceScriptRuntime() {
     }
 
@@ -107,23 +105,41 @@ public final class GboardRamblerVoiceScriptRuntime {
      */
     public static Object normalizePrimaryLanguageTag(Object languageTag) {
         if (languageTag == null) {
-            activeIndicNativeTag = null;
             return null;
         }
         Context context = GboardRambler1803OfficialSelectionRuntime.applicationContext();
         if (!GboardRamblerSettings.isIndicNativeScriptEnabled(context)) {
-            activeIndicNativeTag = null;
             return languageTag;
         }
         String rawTag = readTagString(languageTag);
         String mapped = mapIndicTransliterationTag(rawTag);
         if (mapped == null) {
-            activeIndicNativeTag = isIndicLanguageTag(rawTag) ? rawTag : null;
             return languageTag;
         }
-        activeIndicNativeTag = mapped;
         Object converted = createLanguageTag(languageTag.getClass(), mapped);
         return converted != null ? converted : languageTag;
+    }
+
+    /** Qualifies the language sent to Rambler's recognizer after Gboard selects the voice route. */
+    public static Object qualifyS3PrimaryLanguageTag(Object languageTag, boolean rambler) {
+        if (!rambler || languageTag == null) {
+            return languageTag;
+        }
+        String rawTag = readTagString(languageTag);
+        String language = baseLanguageCode(rawTag);
+        if (!"mr".equals(language) && !"hi".equals(language)) {
+            return languageTag;
+        }
+        Context context = GboardRambler1803OfficialSelectionRuntime.applicationContext();
+        if (!GboardRamblerSettings.isIndicNativeScriptEnabled(context)) {
+            return languageTag;
+        }
+        String scriptTag = language + "-Deva-IN";
+        if (scriptTag.equalsIgnoreCase(rawTag)) {
+            return languageTag;
+        }
+        Object qualified = createLanguageTag(languageTag.getClass(), scriptTag);
+        return qualified != null ? qualified : languageTag;
     }
 
     /**
@@ -195,17 +211,6 @@ public final class GboardRamblerVoiceScriptRuntime {
     }
 
     /**
-     * Returns a short S3 script reinforcement directive when an Indic primary language is active
-     * and native script enforcement is enabled, or null when not applicable.
-     */
-    public static String buildActiveIndicScriptInstruction(Context context) {
-        if (!GboardRamblerSettings.isIndicNativeScriptEnabled(context)) {
-            return null;
-        }
-        return buildIndicScriptInstructionForTag(activeIndicNativeTag);
-    }
-
-    /**
      * Enriches session user_preferences inside VoiceImeUtils.getSessionParams using the resolved
      * primary LanguageTag so the Indic Devanagari/native script instruction is always sent on the
      * very first Rambler session without relying on custom-instruction UI.
@@ -250,10 +255,11 @@ public final class GboardRamblerVoiceScriptRuntime {
         if (desc == null) {
             return null;
         }
-        return "Write all " + baseLang.toUpperCase(Locale.ROOT)
-                + " speech using " + desc
-                + ". Never output Romanized or Latin transliteration for spoken "
-                + baseLang.toUpperCase(Locale.ROOT) + " words.";
+        String example = "mr".equals(baseLang) ? " Example: आता मी मराठीत बोलतोय."
+                : "hi".equals(baseLang) ? " Example: आप कैसे हैं?" : "";
+        return "Dictation spelling preference: transcribe speech as " + desc
+                + ", even when the keyboard uses a Latin transliteration layout. "
+                + "Keep words from other spoken languages in their own script." + example;
     }
 
     static String mapIndicTransliterationTag(String tag) {
@@ -375,7 +381,4 @@ public final class GboardRamblerVoiceScriptRuntime {
         return null;
     }
 
-    static void resetForTests() {
-        activeIndicNativeTag = null;
-    }
 }

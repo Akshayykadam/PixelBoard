@@ -6,7 +6,10 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.text.TextPaint;
+import android.view.MotionEvent;
+import android.view.View;
 import android.widget.TextView;
+import java.util.Collections;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -90,6 +93,7 @@ public class GboardCandidateEmojiRuntimeTest {
 
     public static class TestCandidate {
         public final CharSequence a;
+        public final CandidateSource e;
         public int l;
         public boolean g;
 
@@ -98,14 +102,72 @@ public class GboardCandidateEmojiRuntimeTest {
         }
 
         public TestCandidate(CharSequence a, int l, boolean g) {
+            this(a, l, g, CandidateSource.RECOMMENDATION);
+        }
+
+        public TestCandidate(CharSequence a, int l, boolean g, CandidateSource source) {
             this.a = a;
+            this.e = source;
             this.l = l;
             this.g = g;
         }
     }
 
+    enum CandidateSource {
+        RAW,
+        RECOMMENDATION
+    }
+
     public static class TestHolderView {
         public int d = 3;
+    }
+
+    public static class TestTouchHolderView extends View {
+        private final View firstKey;
+
+        TestTouchHolderView(Context context) {
+            super(context);
+            firstKey = new View(context);
+        }
+
+        public View B(int slot) {
+            return slot == 0 ? firstKey : null;
+        }
+    }
+
+    @Test
+    public void candidateRefreshPreservesTheFirstKeysTouchHandler() {
+        Context context = RuntimeEnvironment.getApplication();
+        TestTouchHolderView holder = new TestTouchHolderView(context);
+        View firstKey = holder.B(0);
+        firstKey.setOnTouchListener((view, event) -> true);
+
+        GboardCandidateEmojiRuntime.reorderCandidatesForStrip(
+                holder, Collections.singletonList(new TestCandidate("teh", 0)));
+
+        MotionEvent down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 0, 0, 0);
+        try {
+            assertTrue(firstKey.dispatchTouchEvent(down));
+        } finally {
+            down.recycle();
+        }
+    }
+
+    @Test
+    public void onlyExplicitRawSelectionsTeachWordsAcrossRestarts() {
+        Context context = RuntimeEnvironment.getApplication();
+        TestCandidate raw = new TestCandidate("Tappble", 0, false, CandidateSource.RAW);
+        TestCandidate recommendation = new TestCandidate("Tappable", 1);
+
+        GboardCandidateEmojiRuntime.onCandidateSelected(context, raw, false);
+        GboardCandidateEmojiRuntime.onCandidateSelected(context, recommendation, true);
+        assertFalse(GboardCandidateEmojiRuntime.isWordProtected(context, "tappble"));
+        assertFalse(GboardCandidateEmojiRuntime.isWordProtected(context, "tappable"));
+
+        GboardCandidateEmojiRuntime.onCandidateSelected(context, raw, true);
+        GboardCandidateEmojiRuntime.resetStateForTest();
+
+        assertTrue(GboardCandidateEmojiRuntime.isWordProtected(context, "tappble"));
     }
 
     @Test

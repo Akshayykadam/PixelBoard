@@ -11,6 +11,7 @@ import sys
 import os
 import glob
 import shutil
+import tempfile
 import zipfile
 import subprocess
 
@@ -105,6 +106,11 @@ def sanitize_apk(target_apk, input_apk, keystore_path):
         print(f"Input APK does not exist: {input_apk}")
         sys.exit(1)
 
+    zipalign = find_sdk_tool('zipalign')
+    apksigner = find_sdk_tool('apksigner')
+    if not zipalign or not apksigner:
+        raise SystemExit("Android SDK build-tools with zipalign and apksigner are required.")
+
     aapt2 = find_sdk_tool('aapt2')
     dynamic_paths = resolve_target_resource_paths(input_apk, aapt2)
     all_preserved_patterns = PRESERVED_XML_PATTERNS | dynamic_paths
@@ -134,62 +140,42 @@ def sanitize_apk(target_apk, input_apk, keystore_path):
                 if out_data != in_data:
                     entries_to_restore[name] = in_data
 
-    if not entries_to_restore:
-        print("✅ All stock XML resources in APK are already pristine.")
-        return
+    with tempfile.TemporaryDirectory(prefix='.pixelboard-apk-', dir=os.path.dirname(os.path.abspath(target_apk))) as workdir:
+        source_apk = target_apk
+        if entries_to_restore:
+            print(f"🔧 Restoring {len(entries_to_restore)} pristine stock XML resource(s) from input APK...")
+            source_apk = os.path.join(workdir, 'restored.apk')
+            with zipfile.ZipFile(target_apk, 'r') as original, zipfile.ZipFile(source_apk, 'w') as restored:
+                for entry in original.infolist():
+                    data = entries_to_restore.get(entry.filename)
+                    restored.writestr(entry, original.read(entry) if data is None else data)
 
-    print(f"🔧 Restoring {len(entries_to_restore)} pristine stock XML resource(s) from input APK...")
-    temp_apk = target_apk + ".tmp.apk"
-    aligned_apk = target_apk + ".aligned.apk"
+        aligned_apk = os.path.join(workdir, 'aligned.apk')
+        signed_apk = os.path.join(workdir, 'signed.apk')
+        run_apk_tool([zipalign, '-P', '16', '-f', '4', source_apk, aligned_apk], 'APK alignment')
+        run_apk_tool([
+            apksigner, 'sign',
+            '--ks', keystore_path,
+            '--ks-pass', 'pass:pixelboard',
+            '--key-pass', 'pass:pixelboard',
+            '--ks-key-alias', 'pixelboard',
+            '--v2-signing-enabled', 'true',
+            '--v3-signing-enabled', 'true',
+            '--out', signed_apk,
+            aligned_apk,
+        ], 'APK signing')
+        run_apk_tool([zipalign, '-c', '-P', '16', '4', signed_apk], 'APK alignment verification')
+        # API 24 is the first release that can verify a v2 signature.
+        run_apk_tool([apksigner, 'verify', '--min-sdk-version', '24', signed_apk], 'APK signature verification')
+        os.replace(signed_apk, target_apk)
+    print("✅ Signed APK passed signature and alignment verification.")
 
-    with zipfile.ZipFile(target_apk, 'r') as zout, zipfile.ZipFile(temp_apk, 'w') as znew:
-        for item in zout.infolist():
-            if item.filename in entries_to_restore:
-                znew.writestr(item, entries_to_restore[item.filename])
-            else:
-                znew.writestr(item, zout.read(item.filename))
 
-    zipalign = find_sdk_tool('zipalign')
-    apksigner = find_sdk_tool('apksigner')
-
-    if not zipalign or not apksigner:
-        print(f"⚠️ Warning: zipalign ({zipalign}) or apksigner ({apksigner}) not found. Moving temp APK in place.")
-        shutil.move(temp_apk, target_apk)
-        return
-
-    # Run zipalign
-    align_cmd = [zipalign, '-f', '-p', '4', temp_apk, aligned_apk]
-    res = subprocess.run(align_cmd, capture_output=True, text=True)
-    if res.returncode != 0:
-        print(f"❌ zipalign failed: {res.stderr}")
-        shutil.move(temp_apk, target_apk)
-        return
-
-    # Run apksigner
-    sign_cmd = [
-        apksigner, 'sign',
-        '--ks', keystore_path,
-        '--ks-pass', 'pass:pixelboard',
-        '--key-pass', 'pass:pixelboard',
-        '--ks-key-alias', 'pixelboard',
-        aligned_apk
-    ]
-    res = subprocess.run(sign_cmd, capture_output=True, text=True)
-    if res.returncode != 0:
-        print(f"❌ apksigner failed: {res.stderr}")
-        shutil.move(temp_apk, target_apk)
-        return
-
-    # Verify signature
-    res = subprocess.run([apksigner, 'verify', aligned_apk], capture_output=True, text=True)
-    if res.returncode == 0:
-        print("✅ Re-signed APK verified successfully!")
-        shutil.move(aligned_apk, target_apk)
-        if os.path.exists(temp_apk):
-            os.remove(temp_apk)
-    else:
-        print(f"❌ Verification failed: {res.stderr}")
-        shutil.move(temp_apk, target_apk)
+def run_apk_tool(command, description):
+    result = subprocess.run(command, capture_output=True, text=True)
+    if result.returncode != 0:
+        details = (result.stderr or result.stdout).strip()
+        raise SystemExit(f"{description} failed: {details}")
 
 if __name__ == '__main__':
     if len(sys.argv) < 4:
