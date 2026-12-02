@@ -83,6 +83,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.VideoView;
 import com.akshaykadam.pixelboard.extension.advancedvoice.GboardAdvancedVoiceSettings;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerRecordingsSettingsFeature;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerSettings;
 import com.akshaykadam.pixelboard.extension.writingtools.GboardAiWritingToolsSettings;
 import java.io.File;
@@ -3209,6 +3210,16 @@ public final class GboardPatchesSettingsActivity extends Activity
                     GboardRamblerSettings.writeRamblerEnabled(context, value);
                     renderCurrentScreenSafely();
                 }));
+
+        GboardPatchesSettingsContract.Feature ramblerRecordings =
+                new GboardRamblerRecordingsSettingsFeature(context);
+        if (ramblerRecordings.isAvailable(context)) {
+            ramblerRows.add(new GboardPatchesSettingsContract.NavigationRow(
+                    ramblerRecordings.getEntryTitle(),
+                    ramblerRecordings.getEntrySummary(),
+                    true,
+                    () -> openFeature(ramblerRecordings)));
+        }
 
         List<GboardPatchesSettingsContract.Row> uiRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
