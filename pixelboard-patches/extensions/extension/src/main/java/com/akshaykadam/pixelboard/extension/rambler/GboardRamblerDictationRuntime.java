@@ -312,6 +312,7 @@ public final class GboardRamblerDictationRuntime {
                     }
                 }
             }
+            GboardRamblerRecordings.onVoiceText(spans);
         } catch (Throwable t) {
             Log.w(TAG, "Failed to filter voice text transcript", t);
         }
