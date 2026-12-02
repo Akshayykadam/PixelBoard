@@ -95,6 +95,7 @@ class GboardAiWritingToolsPatchRegistrySourceTest {
                 "18.4.1.985164140-release-arm64-v8a",
                 "18.5.3.993608717-release-arm64-v8a",
                 "18.6.3.1002251336-release-arm64-v8a",
+                "18.6.10.1002251336-release-arm64-v8a",
             ),
             writingTools.getAsJsonObject("compatiblePackages")
                 .getAsJsonArray("com.google.android.inputmethod.latin")
@@ -127,7 +128,8 @@ class GboardAiWritingToolsPatchRegistrySourceTest {
                     "GboardFlagFamilyComposer.kt",
             ),
         )
-        assertTrue(flagComposerSource.contains("targetFallbackMethod1863Release"))
+        assertTrue(flagComposerSource.contains("\"Lodf;\""))
+        assertTrue(flagComposerSource.contains("\"Lrqd;\""))
         assertTrue(flagComposerSource.contains("applyFallbackFlagGetterPatch"))
     }
 }

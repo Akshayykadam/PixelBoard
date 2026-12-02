@@ -1,6 +1,7 @@
 package com.akshaykadam.pixelboard.patches.gboard.features.clipboard
 
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.BytecodePatchContext
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
@@ -86,16 +87,23 @@ internal val gboardClipboardSyncPatch = bytecodePatch(
 }
 
 private fun BytecodePatchContext.installScreenshotClipboardObserver() {
-    val observerField = "Lfok;->p:Landroid/database/ContentObserver;"
-    val startMethod = findMutableMethodOrNull(GboardMethodTarget("Lfok;", "q", listOf("Z"), "V")) ?: return
-    val stopMethod = findMutableMethodOrNull(GboardMethodTarget("Lfok;", "n", emptyList(), "V")) ?: return
-    val importMethod = findMutableMethodOrNull(GboardMethodTarget("Lfch;", "call", emptyList(), "Ljava/lang/Object;"))
-        ?: return
+    val is18610 = packageMetadata.versionName == GBOARD_18610_RELEASE
+    val handler = if (is18610) "Ljbn;" else "Lfok;"
+    val importerOwner = if (is18610) "Lipj;" else "Lfch;"
+    val stopReceiver = if (is18610) 5 else 4
+    val importScratch = if (is18610) "v2" else "v1"
+    val observerField = "$handler->p:Landroid/database/ContentObserver;"
+    val contextField = "$handler->c:Landroid/content/Context;"
+    val startMethod = findMutableMethodOrNull(GboardMethodTarget(handler, "q", listOf("Z"), "V")) ?: return
+    val stopMethod = findMutableMethodOrNull(GboardMethodTarget(handler, "n", emptyList(), "V")) ?: return
+    val importMethod = findMutableMethodOrNull(
+        GboardMethodTarget(importerOwner, "call", emptyList(), "Ljava/lang/Object;"),
+    ) ?: return
 
     val start = startMethod.implementation ?: return
     val stop = stopMethod.implementation ?: return
     val importer = importMethod.implementation ?: return
-    if (start.registerCount != 8 || stop.registerCount != 5 || importer.registerCount != 14) return
+    if (start.registerCount != 8 || stop.registerCount != stopReceiver + 1 || importer.registerCount != 14) return
 
     val startIndex = start.instructions.indexOfFirst {
         it.isFieldReference(observerField) && it.opcode == Opcode.IPUT_OBJECT &&
@@ -103,10 +111,10 @@ private fun BytecodePatchContext.installScreenshotClipboardObserver() {
     }
     val stopIndex = stop.instructions.indexOfFirst {
         it.isFieldReference(observerField) && it.opcode == Opcode.IPUT_OBJECT &&
-            (it as? TwoRegisterInstruction)?.registerA == 1 && it.registerB == 4
+            (it as? TwoRegisterInstruction)?.registerA == 1 && it.registerB == stopReceiver
     }
     val importIndex = importer.instructions.indexOfFirst {
-        it.isFieldReference("Lfok;->q:Ljava/lang/String;") && it.opcode == Opcode.IPUT_OBJECT &&
+        it.isFieldReference("$handler->q:Ljava/lang/String;") && it.opcode == Opcode.IPUT_OBJECT &&
             (it as? TwoRegisterInstruction)?.registerA == 13 && it.registerB == 0
     }
     if (startIndex < 0 || stopIndex < 0 || importIndex < 1) return
@@ -120,7 +128,7 @@ private fun BytecodePatchContext.installScreenshotClipboardObserver() {
     startMethod.addInstructions(
         startIndex + 1,
         """
-            iget-object v2, p0, Lfok;->c:Landroid/content/Context;
+            iget-object v2, p0, $contextField
             ${RuntimeCallEmitter.invoke(startCall, "v2, p1")}
         """.trimIndent(),
     )
@@ -131,9 +139,10 @@ private fun BytecodePatchContext.installScreenshotClipboardObserver() {
     importMethod.addInstructionsWithLabels(
         importIndex,
         """
-            ${RuntimeCallEmitter.invoke(RuntimeCallId.SCREENSHOT_CLIPBOARD_SHOULD_IMPORT, "v4, p0")}
-            move-result v1
-            if-eqz v1, :pixelboard_skip_screenshot
+            iget-object $importScratch, v0, $contextField
+            ${RuntimeCallEmitter.invoke(RuntimeCallId.SCREENSHOT_CLIPBOARD_SHOULD_IMPORT, "$importScratch, v4, p0")}
+            move-result $importScratch
+            if-eqz $importScratch, :pixelboard_skip_screenshot
         """.trimIndent(),
         ExternalLabel("pixelboard_skip_screenshot", skipImport),
     )

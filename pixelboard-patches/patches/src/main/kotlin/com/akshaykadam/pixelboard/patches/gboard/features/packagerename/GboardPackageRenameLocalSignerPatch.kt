@@ -1,0 +1,78 @@
+package com.akshaykadam.pixelboard.patches.gboard.features.packagerename
+
+import com.akshaykadam.pixelboard.patches.gboard.shared.GboardMethodTarget
+import com.akshaykadam.pixelboard.patches.gboard.shared.findMutableMethodOrThrow
+import com.akshaykadam.pixelboard.patches.gboard.shared.isInvoke
+import com.akshaykadam.pixelboard.patches.gboard.shared.isRegisterOperation
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_PATCHED_PACKAGE_NAME
+import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
+import com.akshaykadam.pixelboard.patches.shared.addInstructionsWithLabels
+import com.akshaykadam.pixelboard.patches.shared.bytecodePatch
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import java.util.Locale
+
+internal const val SIGNING_CERTIFICATE_SHA256_OPTION = "signing_certificate_sha256"
+private val certificateDigestPattern = Regex("[0-9A-Fa-f]{64}")
+private val startupCheck = GboardMethodTarget("Lme;", "run", emptyList(), "V")
+
+internal fun isValidSigningCertificateSha256(value: String?): Boolean =
+    value.isNullOrEmpty() || certificateDigestPattern.matches(value)
+
+internal fun gboardLocalSigningCertificatePatch(signingCertificate: () -> String?) = bytecodePatch(
+    description = "Trust the configured PixelBoard certificate for the renamed app's startup check.",
+) {
+    execute {
+        if (packageMetadata.versionName != GBOARD_18610_RELEASE) return@execute
+
+        val digest = signingCertificate()?.uppercase(Locale.ROOT)
+        check(digest != null && certificateDigestPattern.matches(digest)) {
+            "Package Rename requires the SHA-256 digest of the signing certificate for Gboard 18.6.10."
+        }
+
+        val method = findMutableMethodOrThrow(startupCheck)
+        val implementation = checkNotNull(method.implementation)
+        check(implementation.registerCount == 15) { "Unexpected startup certificate check register count" }
+        val instructions = implementation.instructions
+        val checkIndex = instructions.indices.singleOrNull { index ->
+            instructions[index].isInvoke(
+                "INVOKE_STATIC", "Lvmo;->a(Landroid/content/Context;Ljava/lang/String;)Z", 14, 0,
+            ) &&
+                instructions.getOrNull(index - 1)?.isRegisterOperation("MOVE_RESULT_OBJECT", 0) == true &&
+                instructions.getOrNull(index - 2)?.isInvoke(
+                    "INVOKE_VIRTUAL", "Landroid/content/Context;->getPackageName()Ljava/lang/String;", 14,
+                ) == true &&
+                instructions.getOrNull(index + 1)?.isRegisterOperation("MOVE_RESULT", 0) == true &&
+                instructions.getOrNull(index + 2)?.isRegisterOperation("IF_NEZ", 0) == true
+        } ?: error("Could not identify the check of Gboard's own signing certificate")
+
+        val stockBranch = instructions[checkIndex + 2] as BuilderOffsetInstruction
+        val accept = instructions[stockBranch.target.location.index]
+        val reject = instructions[checkIndex + 3]
+        // Keep the stock check and rejection path. The added certificate applies only to
+        // the app's own package during startup, where no caller-supplied package is involved.
+        method.addInstructionsWithLabels(
+            checkIndex + 3,
+            """
+                const-string v0, "$GBOARD_PATCHED_PACKAGE_NAME"
+                invoke-virtual {v14}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+                move-result-object v1
+                invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :stock_rejection
+                invoke-static {v14}, Lvmo;->b(Landroid/content/Context;)[B
+                move-result-object v0
+                if-eqz v0, :stock_rejection
+                sget-object v1, Laaig;->f:Laaig;
+                invoke-virtual {v1, v0}, Laaig;->j([B)Ljava/lang/String;
+                move-result-object v0
+                const-string v1, "$digest"
+                invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v0
+                if-nez v0, :stock_acceptance
+            """.trimIndent(),
+            ExternalLabel("stock_rejection", reject),
+            ExternalLabel("stock_acceptance", accept),
+        )
+    }
+}

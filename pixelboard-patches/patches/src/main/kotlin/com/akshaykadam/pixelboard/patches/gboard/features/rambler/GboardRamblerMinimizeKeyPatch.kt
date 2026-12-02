@@ -73,6 +73,33 @@ private val RAMBLER_MINIMIZE_KEY_1863_TARGETS = RamblerMinimizeKeyTargets(
     removeAccessPoint = "Lmmy;->a(ILjava/lang/String;)V",
 )
 
+private val RAMBLER_MINIMIZE_KEY_18610_TARGETS = RamblerMinimizeKeyTargets(
+    headerCloseKey = GboardMethodTarget("Liwp;", "G", emptyList(), "Lpzl;"),
+    headerTeardown = GboardMethodTarget(
+        "Livq;",
+        "M",
+        listOf("Livk;", "Landroid/view/View;", "Landroid/view/View;"),
+        "V",
+    ),
+    headerHideSlots = GboardMethodTarget(
+        "Liwp;",
+        "aa",
+        listOf("Landroid/view/ViewGroup;", "Z"),
+        "V",
+    ),
+    widgetCloseKey = GboardMethodTarget("Liwl;", "G", emptyList(), "Lpzl;"),
+    softKeyFactory = "Livq;->I(ILjava/lang/Runnable;)Lpzl;",
+    softKeyBuilder = "Livq;->F(ILjava/lang/Runnable;)Lpzg;",
+    setContentDescription = "Lpzg;->h(I)V",
+    buildSoftKey = "Lpzg;->a()Lpzl;",
+    minimizeKeyDescription = "0x7f14166b",
+    showKeyboardKeyDescription = "0x7f1401a8",
+    closeIcon = "Livq;->w()I",
+    closeKey = "Livq;->H(I)Lpzl;",
+    addAccessPoint = "Lpzw;->a(ILpzl;)V",
+    removeAccessPoint = "Lpzy;->a(ILjava/lang/String;)V",
+)
+
 // Gboard 18.5.3: flz is the Rambler keyboard header, flw the floating Rambler widget, flb
 // their shared base, mtr a soft key definition built by mtm, mub/mue the add/remove access
 // point notifications.
@@ -112,7 +139,11 @@ internal val gboardRamblerMinimizeKeyPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        val targets = listOf(RAMBLER_MINIMIZE_KEY_1863_TARGETS, RAMBLER_MINIMIZE_KEY_1853_TARGETS).firstOrNull { candidate ->
+        val targets = listOf(
+            RAMBLER_MINIMIZE_KEY_18610_TARGETS,
+            RAMBLER_MINIMIZE_KEY_1863_TARGETS,
+            RAMBLER_MINIMIZE_KEY_1853_TARGETS,
+        ).firstOrNull { candidate ->
             findMutableMethodOrNull(candidate.headerCloseKey) != null &&
                 findMutableMethodOrNull(candidate.headerTeardown) != null
         } ?: return@execute

@@ -28,6 +28,10 @@ public final class GboardClipboardRetentionTextRuntime {
     static final int INTRO_CARD_1863 = 0x7f140191;
     static final int EMPTY_SUBTITLE_1863 = 0x7f14019d;
     static final int DESCRIPTION_1863 = 0x7f1401a0;
+    static final int PIN_TIP_18610 = 0x7f1401a3;
+    static final int EMPTY_SUBTITLE_18610 = 0x7f14019b;
+    static final int DESCRIPTION_18610 = 0x7f14019e;
+    static final int INTRO_CARD_BODY_18610 = 0x7f0b01aa;
     /** The intro card's body TextView in layouts 0x7f0e0061 and 0x7f0e0062. */
     static final int INTRO_CARD_BODY_ID = 0x7f0b01ac;
     /** "Touch and hold a clip to pin it.", added to every locale by the resource patch. */
@@ -60,7 +64,7 @@ public final class GboardClipboardRetentionTextRuntime {
                     || GboardClipboardHistorySettings.isOneHourRetention(card.getContext())) {
                 return;
             }
-            View body = card.findViewById(INTRO_CARD_BODY_ID);
+            View body = card.findViewById(is18610(card.getContext()) ? INTRO_CARD_BODY_18610 : INTRO_CARD_BODY_ID);
             if (body instanceof TextView) {
                 int descriptionRes = resolveDescriptionRes(card.getContext());
                 if (descriptionRes != 0) {
@@ -72,13 +76,16 @@ public final class GboardClipboardRetentionTextRuntime {
     }
 
     static int replacementFor(Context context, int resId) {
-        if (resId == PIN_TIP || resId == PIN_TIP_1863) {
+        if (resId == PIN_TIP || resId == PIN_TIP_1863 || resId == PIN_TIP_18610) {
             int tip = string(context, pinTipName(
                     GboardClipboardHistorySettings.readGboardDuration(context)));
             if (tip == 0) {
                 tip = string(context, PIN_TIP_SHORT_NAME);
             }
             return tip != 0 ? tip : resId;
+        }
+        if (resId == EMPTY_SUBTITLE_18610) {
+            return DESCRIPTION_18610;
         }
         if (resId == INTRO_CARD || resId == EMPTY_SUBTITLE) {
             return DESCRIPTION;
@@ -91,6 +98,9 @@ public final class GboardClipboardRetentionTextRuntime {
 
     static int resolveDescriptionRes(Context context) {
         try {
+            if (is18610(context)) {
+                return DESCRIPTION_18610;
+            }
             if (context != null) {
                 context.getResources().getString(DESCRIPTION_1863);
                 return DESCRIPTION_1863;
@@ -98,6 +108,18 @@ public final class GboardClipboardRetentionTextRuntime {
         } catch (Throwable ignored) {
         }
         return DESCRIPTION;
+    }
+
+    private static boolean is18610(Context context) {
+        if (context == null) {
+            return false;
+        }
+        try {
+            String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+            return "18.6.10.1002251336-release-arm64-v8a".equals(version);
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+            return false;
+        }
     }
 
     /** The pin tip naming {@code duration}, or the short tip when clips are never deleted. */

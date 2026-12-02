@@ -59,6 +59,10 @@ private val CLIPBOARD_EMPTY_STATE_1863 = GboardMethodTarget(
     listOf("Ljvb;", "Ljux;", "Landroid/view/ViewGroup;", "Z"),
     "Lxkb;",
 )
+private val CLIPBOARD_PIN_TIP_18610 = GboardMethodTarget("Ljab;", "f", emptyList(), "I")
+private val CLIPBOARD_EMPTY_STATE_18610 = GboardMethodTarget(
+    "Ljdh;", "apply", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;",
+)
 private const val INFLATE =
     "Landroid/view/LayoutInflater;->inflate(ILandroid/view/ViewGroup;Z)Landroid/view/View;"
 
@@ -69,6 +73,8 @@ internal val gboardClipboardRetentionTextPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
+        findMutableMethodOrNull(CLIPBOARD_PIN_TIP_18610)?.resolveStringAfterLoad(0x7f1401a3)
+        findMutableMethodOrNull(CLIPBOARD_EMPTY_STATE_18610)?.resolveStringAfterLoad(0x7f14019b)
         findMutableMethodOrNull(CLIPBOARD_TIP_TEXT)?.resolveStringAfterLoad(PIN_TIP_STRING)
         findMutableMethodOrNull(CLIPBOARD_EMPTY_STATE)?.resolveStringAfterLoad(EMPTY_SUBTITLE_STRING)
         findMutableMethodOrNull(CLIPBOARD_INTRO_CARD)?.applyIntroCardTextAfterInflate()

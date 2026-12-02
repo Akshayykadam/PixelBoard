@@ -24,6 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private val ramblerOnVoiceTextTargets = listOf(
+    GboardMethodTarget("Lisi;", "j", listOf("Ladxp;", "Lvni;", "Ljava/lang/String;"), "V"),
     GboardMethodTarget(
         classType = "Lfhv;",
         name = "j",

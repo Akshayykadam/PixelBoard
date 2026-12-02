@@ -2943,10 +2943,11 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (intent == null) {
             return false;
         }
+        standaloneFeatureMode = false;
         if (ACTION_UPDATES.equals(intent.getAction())) {
-            standaloneFeatureMode = true;
             for (GboardPatchesSettingsContract.Feature feature : features) {
                 if (feature instanceof PixelBoardUpdateFeature) {
+                    standaloneFeatureMode = true;
                     List<GboardPatchesSettingsContract.Feature> path =
                             Collections.singletonList(feature);
                     runOnUiThread(() -> {
@@ -2958,8 +2959,6 @@ public final class GboardPatchesSettingsActivity extends Activity
                     return true;
                 }
             }
-        } else {
-            standaloneFeatureMode = false;
         }
         if (restoreNavigationPathFromIntent(intent)) {
             return true;

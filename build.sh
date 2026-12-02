@@ -12,13 +12,16 @@ cd "$SCRIPT_DIR"
 
 REBUILD_PATCH=false
 INPUT_APK="input/gboard.apk"
+if [[ -f "input/gboard-18.6.10-merged.apk" ]]; then
+    INPUT_APK="input/gboard-18.6.10-merged.apk"
+fi
 for arg in "$@"; do
     case "$arg" in
         -r|--rebuild|--compile|-c)
             REBUILD_PATCH=true
             ;;
         -h|--help)
-            echo "Usage: ./build.sh [options] [input_apk]"
+            echo "Usage: ./build.sh [options] [input.apk|input.apkm]"
             echo "Options:"
             echo "  -r, --rebuild    Recompile patch bundle from pixelboard-patches/ using Gradle"
             echo "  -h, --help       Show this help message"
@@ -114,9 +117,47 @@ fi
 BUILD_STAGE=$(mktemp -d "$SCRIPT_DIR/output/.pixelboard-build.XXXXXX")
 trap 'rm -rf "$BUILD_STAGE"' EXIT
 
-"$JAVA_BIN" -jar tools/patcher.jar patch \
+if [[ "$INPUT_APK" == *.apkm ]]; then
+    if [[ ! -f tools/APKEditor.jar ]]; then
+        echo "APKEditor is required to merge .apkm files. Place APKEditor.jar in tools/."
+        exit 1
+    fi
+    # APKEditor extracts beside the archive, so give it a copy in our build directory.
+    cp "$INPUT_APK" "$BUILD_STAGE/input.apkm"
+    "$JAVA_BIN" -jar tools/APKEditor.jar m \
+        -i "$BUILD_STAGE/input.apkm" \
+        -o "$BUILD_STAGE/merged.apk" \
+        -validate-modules
+    if [[ ! -s "$BUILD_STAGE/merged.apk" ]]; then
+        echo "Failed to merge $INPUT_APK."
+        exit 1
+    fi
+    INPUT_APK="$BUILD_STAGE/merged.apk"
+fi
+
+SIGNING_CERTIFICATE_SHA256=$(
+    "$(dirname "$JAVA_BIN")/keytool" -exportcert \
+        -keystore "$KEYSTORE_PATH" -alias pixelboard -storepass pixelboard |
+        python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())'
+)
+python3 - options.json "$BUILD_STAGE/options.json" "$SIGNING_CERTIFICATE_SHA256" <<'PY'
+import json
+import sys
+
+source, output, digest = sys.argv[1:]
+with open(source) as file:
+    profiles = json.load(file)
+for profile in profiles:
+    patch = profile["patches"].get("Package Rename")
+    if patch is not None:
+        patch.setdefault("options", {})["signing_certificate_sha256"] = digest
+with open(output, "w") as file:
+    json.dump(profiles, file)
+PY
+
+"$JAVA_BIN" -Dpixelboard.includeUpdater=true -jar tools/patcher.jar patch \
     --patches="$MPP_PATH" \
-    --options-file=options.json \
+    --options-file="$BUILD_STAGE/options.json" \
     --striplibs=arm64-v8a \
     --signer="PixelBoard" \
     --keystore="$KEYSTORE_PATH" \

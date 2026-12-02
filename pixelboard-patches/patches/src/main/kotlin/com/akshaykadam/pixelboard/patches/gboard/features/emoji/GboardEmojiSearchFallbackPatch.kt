@@ -9,6 +9,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeAbiCat
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.addInstruction
 import com.akshaykadam.pixelboard.patches.shared.addInstructionsWithLabels
@@ -32,6 +33,11 @@ private val emojiSearchReadyTarget = GboardMethodTarget(
     returnType = "Z",
 )
 
+private val emojiDataFileTarget18610 = GboardMethodTarget(
+    "Ljvg;", "d", listOf("Z", "Ljava/util/Locale;", "Ljvh;"), "Ljava/io/File;",
+)
+private val emojiSearchReadyTarget18610 = GboardMethodTarget("Lmlz;", "f", emptyList(), "Z")
+
 internal val gboardEmojiSearchFallbackPatch = bytecodePatch(
     description = "Use the bundled English emoji search dictionary when the active locale has no search data.",
 ) {
@@ -39,8 +45,11 @@ internal val gboardEmojiSearchFallbackPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        val dataMethod = findMutableMethodOrNull(emojiDataFileTarget) ?: return@execute
-        val readyMethod = findMutableMethodOrNull(emojiSearchReadyTarget) ?: return@execute
+        val is18610 = packageMetadata.versionName == GBOARD_18610_RELEASE
+        val dataTarget = if (is18610) emojiDataFileTarget18610 else emojiDataFileTarget
+        val readyTarget = if (is18610) emojiSearchReadyTarget18610 else emojiSearchReadyTarget
+        val dataMethod = findMutableMethodOrNull(dataTarget) ?: return@execute
+        val readyMethod = findMutableMethodOrNull(readyTarget) ?: return@execute
         val dataImplementation = dataMethod.implementation ?: return@execute
         val readyImplementation = readyMethod.implementation ?: return@execute
         val dataInstructions = dataImplementation.instructions
@@ -53,8 +62,9 @@ internal val gboardEmojiSearchFallbackPatch = bytecodePatch(
                 "requested file: status=failed, locale=%s, type=%s"
         }
         val failureIndex = failureLogIndex - 1
-        val logger = "Lghz;->l:Lnti;"
-        val requestIndex = readyInstructions.indexOfFirst { it.isMethodReference(emojiDataFileTarget.reference) }
+        val logger = if (is18610) "Ljvg;->l:Lrgg;" else "Lghz;->l:Lnti;"
+        val dataType = dataTarget.parameterTypes.last()
+        val requestIndex = readyInstructions.indexOfFirst { it.isMethodReference(dataTarget.reference) }
         val readyReturn = readyInstructions.getOrNull(requestIndex + 1)
         if (dataImplementation.registerCount != 13 ||
             dataInstructions.getOrNull(failureIndex)?.isFieldReference(logger) != true ||
@@ -62,14 +72,14 @@ internal val gboardEmojiSearchFallbackPatch = bytecodePatch(
         ) return@execute
 
         // Only the search dictionary falls back. Shortcut dictionaries keep their native lookup.
-        dataMethod.replaceInstruction(failureIndex, "sget-object v0, Lgia;->a:Lgia;")
+        dataMethod.replaceInstruction(failureIndex, "sget-object v0, $dataType->a:$dataType")
         dataMethod.addInstruction(failureIndex + 1, "iget-object p0, p0, $logger")
         val stockFailure = dataImplementation.instructions[failureIndex + 1]
         dataMethod.addInstructionsWithLabels(
             failureIndex + 1,
             """
                 if-ne p3, v0, :missing_data
-                iget-object v0, p0, Lghz;->e:Landroid/app/Application;
+                iget-object v0, p0, ${dataTarget.ownerDescriptor}->e:Landroid/app/Application;
                 ${RuntimeCallEmitter.invoke(call, "v0")}
                 move-result-object v1
                 if-eqz v1, :missing_data

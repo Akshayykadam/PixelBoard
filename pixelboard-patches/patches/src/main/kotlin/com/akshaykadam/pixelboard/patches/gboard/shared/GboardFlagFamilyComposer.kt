@@ -18,6 +18,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeAbiCat
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import java.util.WeakHashMap
 
 internal enum class GboardFlagFamilyArgumentShape {
@@ -155,8 +156,22 @@ private val gboardFlagFamilyComposerPatch = bytecodePatch(
             name = "a",
             type = "Ljava/lang/String;",
         )
+        val targetMethod18610Release = GboardMethodTarget(
+            classType = "Lrqn;",
+            name = "g",
+            parameterTypes = emptyList(),
+            returnType = "Ljava/lang/Object;",
+        )
+        val targetField18610Release = GboardFieldTarget(
+            classType = "Lrqn;",
+            name = "a",
+            type = "Ljava/lang/String;",
+        )
 
         val (targetMethod, targetField) = when {
+            packageMetadata.versionName == GBOARD_18610_RELEASE -> {
+                targetMethod18610Release to targetField18610Release
+            }
             findMutableMethodOrNull(targetMethod1863Release) != null && mutableFieldOrNull(targetField1863Release) != null -> {
                 targetMethod1863Release to targetField1863Release
             }
@@ -185,13 +200,13 @@ private val gboardFlagFamilyComposerPatch = bytecodePatch(
             targetField,
         )
 
-        val targetFallbackMethod1863Release = GboardMethodTarget(
-            classType = "Lodf;",
+        val targetFallbackMethod = GboardMethodTarget(
+            classType = if (targetMethod == targetMethod18610Release) "Lrqd;" else "Lodf;",
             name = "g",
             parameterTypes = emptyList(),
             returnType = "Ljava/lang/Object;",
         )
-        val fallbackMethod = findMutableMethodOrNull(targetFallbackMethod1863Release)
+        val fallbackMethod = findMutableMethodOrNull(targetFallbackMethod)
         if (fallbackMethod != null) {
             applyFallbackFlagGetterPatch(fallbackMethod, selected)
         }
@@ -535,7 +550,8 @@ private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction
             field.definingClass == "Locf;" && field.name == "a" ||
             field.definingClass == "Loeg;" && field.name == "a" ||
             field.definingClass == "Lokr;" && field.name == "a" ||
-            field.definingClass == "Lody;" && field.name == "a") &&
+            field.definingClass == "Lody;" && field.name == "a" ||
+            field.definingClass == "Lrqx;" && field.name == "a") &&
         field.type == "Ljava/lang/Object;"
 }
 

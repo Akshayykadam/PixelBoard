@@ -43,6 +43,16 @@ private val LANGUAGE_CYCLE_TARGETS = listOf(
         nextEntryCall = "Lqyf;->g(Loyq;Z)Loyq;",
         entryType = "Loyq;",
     ),
+    LanguageCycleTarget(
+        method = GboardMethodTarget(
+            classType = "Lsmv;",
+            name = "t",
+            parameterTypes = listOf("Z", "Lsme;"),
+            returnType = "Z",
+        ),
+        nextEntryCall = "Lulf;->g(Lslr;Z)Lslr;",
+        entryType = "Lslr;",
+    ),
 )
 
 internal val gboardLanguageCycleDedupePatch = bytecodePatch(

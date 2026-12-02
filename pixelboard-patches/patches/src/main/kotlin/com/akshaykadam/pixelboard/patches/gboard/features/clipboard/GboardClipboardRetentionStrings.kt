@@ -15,6 +15,7 @@ internal const val PIN_TIP_30_DAYS = "pixelboard_clipboard_pin_tip_30d"
 
 private val SENTENCE_ENDS = listOf("。", "।", "။", "።", "։", "۔", "។")
 private val PERIOD_BEFORE_SPACE = Regex("""\.(?=\s)""")
+private val PIN_TIP_18610_REGEX = Regex("""<string name="string_0x7f1401a3">(.*?)</string>""")
 private val PIN_TIP_REGEX = Regex("""<string name="(?:$PIN_TIP|$PIN_TIP_1863)">(.*?)</string>""")
 
 /** Google's duration in a locale's pin tip, and what it becomes at each longer retention. */
@@ -120,9 +121,10 @@ internal val PIN_TIP_DURATIONS: Map<String, PinTipDurations> = mapOf(
  * Adds the pin tips for PixelBoard's other retentions to one strings.xml, leaving everything
  * else untouched. [folder] is the strings.xml's resource folder, such as "values-fr".
  */
-internal fun addPinTips(xml: String, folder: String): String {
+internal fun addPinTips(xml: String, folder: String, is18610: Boolean = false): String {
     if (xml.contains("name=\"$PIN_TIP_SHORT\"")) return xml
-    val tip = PIN_TIP_REGEX.find(xml)?.groupValues?.get(1)?.let(::decodeUnicodeEscapes) ?: return xml
+    val pattern = if (is18610) PIN_TIP_18610_REGEX else PIN_TIP_REGEX
+    val tip = pattern.find(xml)?.groupValues?.get(1)?.let(::decodeUnicodeEscapes) ?: return xml
     val end = xml.lastIndexOf("</resources>")
     if (end < 0) return xml
     val tips = buildString {

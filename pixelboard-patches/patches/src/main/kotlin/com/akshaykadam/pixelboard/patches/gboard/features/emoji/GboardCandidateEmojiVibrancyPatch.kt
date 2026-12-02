@@ -32,6 +32,10 @@ private val latinImeCandidateSelectionTarget = GboardMethodTarget(
     returnType = "V",
 )
 
+private val latinImeCandidateSelectionTarget18610 = GboardMethodTarget(
+    latinImeCandidateSelectionTarget.ownerDescriptor, "t", listOf("Lsdn;", "Z"), "V",
+)
+
 internal val gboardCandidateEmojiVibrancyPatch = bytecodePatch(
     description = "Ensure candidate strip emojis render with full opacity and vibrant colors, and position emoji suggestions on the right side of the candidate strip.",
 ) {
@@ -85,13 +89,14 @@ internal val gboardCandidateEmojiVibrancyPatch = bytecodePatch(
         }
 
         // Learn from Gboard's selection callback so its suggestion views keep their touch handlers.
-        findMutableMethodOrNull(latinImeCandidateSelectionTarget)?.let { method ->
+        val candidateTargets = listOf(latinImeCandidateSelectionTarget18610, latinImeCandidateSelectionTarget)
+        candidateTargets.firstNotNullOfOrNull { findMutableMethodOrNull(it) }?.let { method ->
             val implementation = method.implementation ?: return@let
             val instructions = implementation.instructions
             val call = RuntimeCallId.CANDIDATE_EMOJI_RUNTIME_ON_CANDIDATE_SELECTED
             if (instructions.any { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }) return@let
             val selectIndex = instructions.indexOfFirst {
-                it.isMethodReference("$ABSTRACT_IME_TYPE->u(Loqn;ZZ)V")
+                it.isMethodReference("$ABSTRACT_IME_TYPE->u(${method.parameterTypes.first()}ZZ)V")
             }
             // The selection wrapper has one local, which is free once the native call returns.
             if (implementation.registerCount != 4 || selectIndex < 0 ||

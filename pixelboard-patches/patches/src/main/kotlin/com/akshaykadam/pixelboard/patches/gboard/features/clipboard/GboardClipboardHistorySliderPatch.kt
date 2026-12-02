@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private val clipboardConfigTargets = listOf(
+    GboardMethodTarget("Lily;", "b", listOf("Landroid/content/Context;", "Luil;"), "V"),
     GboardMethodTarget(
         classType = "Lfbr;",
         name = "b",

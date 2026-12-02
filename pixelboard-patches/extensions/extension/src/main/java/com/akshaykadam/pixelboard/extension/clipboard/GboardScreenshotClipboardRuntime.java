@@ -10,21 +10,30 @@ import android.os.FileObserver;
 import android.os.SystemClock;
 import android.provider.MediaStore.Images.Media;
 import java.io.File;
+import java.time.DateTimeException;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 /** Uses screenshot file events to deliver published MediaStore rows to the native clipboard observer. */
 public final class GboardScreenshotClipboardRuntime {
+    private static final long RECENT_CAPTURE_MS = 60_000;
     private static final long DUPLICATE_WINDOW_MS = 15_000;
     private static final int RECENT_IMPORT_LIMIT = 64;
     private static final long[] PUBLISH_RETRY_MS = {100, 250, 500, 1_000};
     private static final String[] SCREENSHOT_DIRECTORIES = {
         "Pictures/Screenshots", "DCIM/Screenshots", "Screenshots"
     };
+    private static final Pattern CAPTURE_TIME = Pattern.compile(
+            "^(?:screenshot|screen_capture)[ _-](\\d{4})-?(\\d{2})-?(\\d{2})[ _t-]"
+                    + "(\\d{2})-?(\\d{2})-?(\\d{2})(?!\\d)");
     private static final ScheduledExecutorService WORKER = Executors.newSingleThreadScheduledExecutor(
             task -> new Thread(task, "PixelBoardScreenshotClipboard"));
     private static final Map<String, Long> RECENT_IMPORTS = new LinkedHashMap<>();
@@ -53,8 +62,65 @@ public final class GboardScreenshotClipboardRuntime {
         }
     }
 
+    public static boolean shouldImport(Context context, Uri uri, String path) {
+        try (Cursor cursor = context.getContentResolver().query(uri,
+                new String[] {Media.RELATIVE_PATH, Media.DISPLAY_NAME, Media.DATE_ADDED, Media.DATE_TAKEN, Media.IS_PENDING},
+                null, null, null)) {
+            if (cursor == null || !cursor.moveToFirst() || cursor.getInt(4) != 0
+                    || !isRecentScreenshot(cursor.getString(0), cursor.getString(1), cursor.getLong(2),
+                            cursor.getLong(3), System.currentTimeMillis())) {
+                return false;
+            }
+        } catch (RuntimeException ignored) {
+            // The media row may disappear or photo access may be revoked while the callback is queued.
+            return false;
+        }
+        return rememberImport(uri, path);
+    }
+
+    static boolean isRecentScreenshot(String directory, String name, long dateAddedSeconds,
+            long dateTakenMillis, long nowMillis) {
+        if (directory == null || name == null
+                || !isRecentTimestamp(TimeUnit.SECONDS.toMillis(dateAddedSeconds), nowMillis)
+                || (dateTakenMillis > 0 && !isRecentTimestamp(dateTakenMillis, nowMillis))) {
+            return false;
+        }
+        String displayName = name.toLowerCase(Locale.ROOT);
+        if (!displayName.startsWith("screenshot_") && !displayName.startsWith("screenshot-")
+                && !displayName.startsWith("screenshot ") && !displayName.startsWith("screen_capture_")) {
+            return false;
+        }
+        for (String screenshotDirectory : SCREENSHOT_DIRECTORIES) {
+            if (directory.equalsIgnoreCase(screenshotDirectory) || directory.equalsIgnoreCase(screenshotDirectory + "/")) {
+                return hasRecentCaptureTime(displayName, dateTakenMillis, nowMillis);
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasRecentCaptureTime(String displayName, long dateTakenMillis, long nowMillis) {
+        var capture = CAPTURE_TIME.matcher(displayName);
+        if (!capture.find()) {
+            return dateTakenMillis > 0;
+        }
+        // A restored or downloaded screenshot can get a new DATE_ADDED and have no DATE_TAKEN.
+        try {
+            LocalDateTime filenameTime = LocalDateTime.of(
+                    Integer.parseInt(capture.group(1)), Integer.parseInt(capture.group(2)),
+                    Integer.parseInt(capture.group(3)), Integer.parseInt(capture.group(4)),
+                    Integer.parseInt(capture.group(5)), Integer.parseInt(capture.group(6)));
+            return isRecentTimestamp(filenameTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), nowMillis);
+        } catch (DateTimeException ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isRecentTimestamp(long timestampMillis, long nowMillis) {
+        return timestampMillis >= nowMillis - RECENT_CAPTURE_MS && timestampMillis <= nowMillis;
+    }
+
     // The native observer may deliver its own notification for the same row several seconds later.
-    public static synchronized boolean shouldImport(Uri uri, String path) {
+    private static synchronized boolean rememberImport(Uri uri, String path) {
         long now = SystemClock.elapsedRealtime();
         String key = path + '\n' + uri.getLastPathSegment();
         Long previous = RECENT_IMPORTS.get(key);

@@ -8,15 +8,21 @@ internal object Constants {
     const val GBOARD_PATCH_AUTHOR = "Akshay Kadam"
     const val GBOARD_PATCH_AUTHOR_URL = "https://github.com/Akshayykadam"
     const val GBOARD_PATCH_REPOSITORY_URL = "https://github.com/Akshayykadam/PixelBoard"
+    const val GBOARD_18610_RELEASE = "18.6.10.1002251336-release-arm64-v8a"
     val GBOARD_PATCH_VERSION = PatchBuildInfo.VERSION
 
-    val COMPATIBILITY_GBOARD = Compatibility(
+    val COMPATIBILITY_GBOARD = gboardCompatibility(GboardTargetAdmission.versionNames)
+    val COMPATIBILITY_GBOARD_SIGNATURE_BYPASS = gboardCompatibility(
+        GboardTargetAdmission.versionNames.filterNot { it == GBOARD_18610_RELEASE },
+    )
+
+    private fun gboardCompatibility(versions: List<String>) = Compatibility(
         name = "Gboard",
         packageName = GboardTargetAdmission.packageName,
         apkFileType = GboardTargetAdmission.apkFileType,
         appIconColor = 0x1A73E8,
         signatures = GboardTargetAdmission.signatures,
-        targets = GboardTargetAdmission.versionNames.map { versionName ->
+        targets = versions.map { versionName ->
             AppTarget(
                 version = versionName,
                 isExperimental = false,

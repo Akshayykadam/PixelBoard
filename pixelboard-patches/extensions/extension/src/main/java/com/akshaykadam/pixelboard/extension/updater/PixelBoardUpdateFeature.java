@@ -65,7 +65,8 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
 
     @Override
     public boolean isAvailable(Context context) {
-        return true;
+        return context != null && context.getResources().getIdentifier(
+                "pixelboard_patches_updates_title", "string", context.getPackageName()) != 0;
     }
 
     private static final long ONE_HOUR_MS = 3600000L;
