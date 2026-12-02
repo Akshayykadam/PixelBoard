@@ -21,6 +21,7 @@ import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.gboardPa
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.isValidGboardAppDisplayName
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.isValidSigningCertificateSha256
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.SIGNING_CERTIFICATE_SHA256_OPTION
+import com.akshaykadam.pixelboard.patches.gboard.features.phenotype.gboardPhenotypeBaselinePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingToolsFeatureMarkerPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingTools1803AutoFixAcceptancePatch
@@ -136,6 +137,7 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPackageRenameResourcePatch,
         gboardLocalSigningCertificatePatch { signingCertificate.value },
+        gboardPhenotypeBaselinePatch,
     )
 
     finalize {

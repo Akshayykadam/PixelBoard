@@ -3,6 +3,7 @@ package com.akshaykadam.pixelboard.patches.gboard.registry
 import com.google.gson.JsonParser
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.gboardPackageRenameResourcePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.SIGNING_CERTIFICATE_SHA256_OPTION
+import com.akshaykadam.pixelboard.patches.gboard.features.phenotype.gboardPhenotypeBaselinePatch
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_PACKAGE_NAME
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_PATCHED_PACKAGE_NAME
@@ -34,8 +35,9 @@ class GboardPackageRenamePatchContractTest {
         assertEquals("kotlin.String", option.type.toString())
         assertEquals(APP_DISPLAY_NAME_PRESETS, option.values)
         assertFalse(patch.options[SIGNING_CERTIFICATE_SHA256_OPTION].required)
-        assertEquals(2, patch.dependencies.size)
+        assertEquals(3, patch.dependencies.size)
         assertTrue(patch.dependencies.contains(gboardPackageRenameResourcePatch))
+        assertTrue(patch.dependencies.contains(gboardPhenotypeBaselinePatch))
         assertEquals("com.google.android.inputmethod.latin", GBOARD_PACKAGE_NAME)
         assertEquals("com.akshaykadam.pixelboard", GBOARD_PATCHED_PACKAGE_NAME)
 
