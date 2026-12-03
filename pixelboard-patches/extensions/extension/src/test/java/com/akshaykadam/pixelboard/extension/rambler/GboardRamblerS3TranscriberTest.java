@@ -14,6 +14,8 @@ public final class GboardRamblerS3TranscriberTest {
     interface FakeCallback {
         void b(Object error);
 
+        void f();
+
         void i();
 
         void j(Object voiceText);
@@ -75,6 +77,14 @@ public final class GboardRamblerS3TranscriberTest {
         Exception failure = assertThrows(Exception.class, other);
         Assert.assertFalse(failure instanceof ConnectException);
         Assert.assertEquals("OTHER", failure.getMessage());
+    }
+
+    @Test
+    public void aFailedStartEndsTheWait() throws Exception {
+        GboardRamblerS3Transcriber.Result result = new GboardRamblerS3Transcriber.Result(5_000L);
+        callback(result).f();
+        Exception failure = assertThrows(Exception.class, result);
+        Assert.assertFalse(failure instanceof ConnectException);
     }
 
     @Test

@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * <p>Gboard 18.6.3 names: knt is its network recognizer and knt.k (kms.k) its batch Retry; kla.s
  * builds the session params (kmy); pya.e holds the metrics logger. The callback, kmq, reports
- * text with j(aaks), an error with b(kmp) and the end with i(). Gboard's own provider for knt is
+ * text with j(aaks), an error with b(kmp) or f() and the end with i(). Gboard's own provider for knt is
  * registered only once its voice module loads, which a settings screen cannot wait for, so this
  * builds knt itself. On other versions the names do not resolve, so there is no transcriber and
  * no Retry.</p>
@@ -50,6 +50,7 @@ final class GboardRamblerS3Transcriber implements GboardRamblerTranscriber {
     private final Constructor<?> newVoiceUtils;
     private final Method sessionParams;
     private final Method recognize;
+    private final Method stopRecognition;
     private final Class<?> callbackType;
     private final Class<?> encoderType;
     private final Method encoderInit;
@@ -78,8 +79,10 @@ final class GboardRamblerS3Transcriber implements GboardRamblerTranscriber {
         newVoiceUtils = accessible(voiceUtils.getDeclaredConstructor(Context.class));
         sessionParams = accessible(
                 voiceUtils.getDeclaredMethod("s", EditorInfo.class, Object.class));
-        recognize = accessible(Class.forName("kms", false, loader).getDeclaredMethod("k",
+        Class<?> recognizerType = Class.forName("kms", false, loader);
+        recognize = accessible(recognizerType.getDeclaredMethod("k",
                 byte[].class, params, Class.forName("klw", false, loader), callbackType));
+        stopRecognition = accessible(recognizerType.getDeclaredMethod("h"));
         // Its native methods keep their names on every version.
         encoderType = Class.forName("com.google.audio.hearing.common.OggOpusEncoder", false,
                 loader);
@@ -96,23 +99,41 @@ final class GboardRamblerS3Transcriber implements GboardRamblerTranscriber {
         Context application = context.getApplicationContext();
         byte[] opus = encode(pcm);
         Result result = new Result(TIMEOUT_MS);
-        // Rambler's flags follow its selection. This thread asks for Rambler whatever is
-        // selected, so the unary recognizer that lets a long recording through is on.
-        GboardRambler1803OfficialSelectionRuntime.enterVoiceSettingsScope();
+        Object recognizer = newRecognizer.newInstance(application, metrics.get(), null);
         try {
-            Bundle session = new Bundle();
-            session.putString("session_type", "jetson");
-            GboardRamblerDictationRuntime.applyDictationPreferences(null, session);
-            Object params = sessionParams.invoke(
-                    newVoiceUtils.newInstance(application), null, session);
-            Object recognizer = newRecognizer.newInstance(application, metrics.get(), null);
-            Object callback = Proxy.newProxyInstance(
-                    loader, new Class<?>[] {callbackType}, result::onCall);
-            recognize.invoke(recognizer, opus, params, null, callback);
+            // Rambler's flags follow its selection. This thread asks for Rambler whatever is
+            // selected, so the unary recognizer that lets a long recording through is on.
+            GboardRambler1803OfficialSelectionRuntime.enterVoiceSettingsScope();
+            try {
+                Bundle session = new Bundle();
+                session.putString("session_type", "jetson");
+                GboardRamblerDictationRuntime.applyDictationPreferences(null, session);
+                Object params = sessionParams.invoke(
+                        newVoiceUtils.newInstance(application), null, session);
+                Object callback = Proxy.newProxyInstance(
+                        loader, new Class<?>[] {callbackType}, result::onCall);
+                recognize.invoke(recognizer, opus, params, null, callback);
+            } finally {
+                GboardRambler1803OfficialSelectionRuntime.exitVoiceSettingsScope();
+            }
+            return result.await();
         } finally {
-            GboardRambler1803OfficialSelectionRuntime.exitVoiceSettingsScope();
+            stop(recognizer);
         }
-        return result.await();
+    }
+
+    /**
+     * The call may have bound the process to Wi-Fi, and only stopRecognition unbinds it. The
+     * rest of what it clears belongs to this recognizer alone. A live dictation running alongside
+     * may also have bound the process, to the same active network; unbinding only moves its next
+     * new connection to the default network, as its own stop would.
+     */
+    private void stop(Object recognizer) {
+        try {
+            stopRecognition.invoke(recognizer);
+        } catch (Exception ignored) {
+            // The text, or the failure, matters more than tidying up.
+        }
     }
 
     /** Raw 16 kHz mono 16-bit audio to Ogg Opus, as Gboard caches it for its own Retry. */
@@ -160,9 +181,14 @@ final class GboardRamblerS3Transcriber implements GboardRamblerTranscriber {
                     return null;
                 case "b":
                     // kmp is an enum: NETWORK, SERVER_PROTOCOL, SERVER_QUOTA_DRAINED, OTHER...
+                    // NETWORK covers every gRPC error, quota and auth included, not only offline.
                     String reason = String.valueOf(args[0]);
                     finish("NETWORK".equals(reason)
                             ? new ConnectException(reason) : new Exception(reason));
+                    return null;
+                case "f":
+                    // Gboard's start failed, with no b to follow.
+                    finish(new Exception("start failed"));
                     return null;
                 case "i":
                     finished.countDown();
