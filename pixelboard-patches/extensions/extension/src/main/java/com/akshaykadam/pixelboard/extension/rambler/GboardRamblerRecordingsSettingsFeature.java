@@ -352,7 +352,7 @@ public final class GboardRamblerRecordingsSettingsFeature
 
         private static int retryFailureMessage(Throwable failure) {
             if (failure instanceof ConnectException) {
-                return R.string.gboard_patches_rambler_recordings_retry_offline;
+                return R.string.gboard_patches_rambler_recordings_retry_unreachable;
             }
             if (failure instanceof TimeoutException) {
                 return R.string.gboard_patches_rambler_recordings_retry_timeout;
