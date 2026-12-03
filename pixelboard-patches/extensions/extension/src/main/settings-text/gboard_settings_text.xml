@@ -1185,4 +1185,128 @@
         <translation locale="en">Build Information</translation>
         <translation locale="ar">معلومات البناء</translation>
     </string>
+    <string name="gboard_patches_rambler_recordings_title">
+        <translation locale="en">Rambler recordings</translation>
+        <translation locale="ar">تسجيلات Rambler</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_section_storage">
+        <translation locale="en">Storage</translation>
+        <translation locale="ar">التخزين</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_section_list">
+        <translation locale="en">Recordings</translation>
+        <translation locale="ar">التسجيلات</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_empty">
+        <translation locale="en">No recordings</translation>
+        <translation locale="ar">لا توجد تسجيلات</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_keep_title">
+        <translation locale="en">Keep recordings for</translation>
+        <translation locale="ar">مدة الاحتفاظ بالتسجيلات</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_keep_off">
+        <translation locale="en">Off</translation>
+        <translation locale="ar">إيقاف</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_keep_1d">
+        <translation locale="en">1 day</translation>
+        <translation locale="ar">يوم واحد</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_keep_7d">
+        <translation locale="en">7 days</translation>
+        <translation locale="ar">7 أيام</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_keep_30d">
+        <translation locale="en">30 days</translation>
+        <translation locale="ar">30 يوماً</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_keep_forever">
+        <translation locale="en">Until I delete them</translation>
+        <translation locale="ar">حتى أحذفها</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_recording">
+        <translation locale="en">Recording…</translation>
+        <translation locale="ar">جارٍ التسجيل…</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_transcribing">
+        <translation locale="en">Transcribing…</translation>
+        <translation locale="ar">جارٍ النسخ…</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_play">
+        <translation locale="en">Play</translation>
+        <translation locale="ar">تشغيل</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_stop">
+        <translation locale="en">Stop</translation>
+        <translation locale="ar">إيقاف التشغيل</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_retry">
+        <translation locale="en">Retry transcription</translation>
+        <translation locale="ar">إعادة محاولة النسخ</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_retry_failed">
+        <translation locale="en">Transcription failed</translation>
+        <translation locale="ar">فشل النسخ</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_retry_unreachable">
+        <translation locale="en">Couldn\'t reach Google\'s speech service. Check your connection and try again.</translation>
+        <translation locale="ar">تعذّر الوصول إلى خدمة الكلام من Google. تحقّق من اتصالك وحاول مرة أخرى.</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_retry_timeout">
+        <translation locale="en">Transcription timed out. Try again</translation>
+        <translation locale="ar">انتهت مهلة النسخ. حاول مرة أخرى</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_copy">
+        <translation locale="en">Copy text</translation>
+        <translation locale="ar">نسخ النص</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_copied">
+        <translation locale="en">Copied</translation>
+        <translation locale="ar">تم النسخ</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_delete">
+        <translation locale="en">Delete recording</translation>
+        <translation locale="ar">حذف التسجيل</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_summary">
+        <translation locale="en">Saves the audio and text of every online Rambler dictation, including cancelled and incognito ones, for the period you choose</translation>
+        <translation locale="ar">يحفظ الصوت والنص لكل إملاء Rambler عبر الإنترنت، بما في ذلك الإملاءات الملغاة والتي تتم في وضع التصفح المتخفي، طوال المدة التي تختارها</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_keep_summary">
+        <translation locale="en">Using %1$s. Every online Rambler dictation is saved on this device, from every text field including incognito ones, and never backed up.</translation>
+        <translation locale="ar">المساحة المستخدمة: %1$s. يتم حفظ كل إملاء Rambler عبر الإنترنت على هذا الجهاز، من كل حقل نصي بما في ذلك حقول التصفح المتخفي، ولا يتم نسخه احتياطياً أبداً.</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_confirm_one">
+        <translation locale="en">Delete 1 recording?</translation>
+        <translation locale="ar">هل تريد حذف تسجيل واحد؟</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_confirm_many">
+        <translation locale="en">Delete %1$d recordings?</translation>
+        <translation locale="ar">هل تريد حذف التسجيلات؟ العدد: %1$d</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_confirm_message">
+        <translation locale="en">The audio and text will be deleted.</translation>
+        <translation locale="ar">سيتم حذف الصوت والنص.</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_confirm_action">
+        <translation locale="en">Delete</translation>
+        <translation locale="ar">حذف</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_no_text">
+        <translation locale="en">No text</translation>
+        <translation locale="ar">لا يوجد نص</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_no_text_row">
+        <translation locale="en">No text saved. Play to hear it.</translation>
+        <translation locale="ar">لم يتم حفظ نص. شغّل التسجيل لسماعه.</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_delete_title">
+        <translation locale="en">Delete this recording?</translation>
+        <translation locale="ar">هل تريد حذف هذا التسجيل؟</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_deleted">
+        <translation locale="en">This recording was deleted</translation>
+        <translation locale="ar">تم حذف هذا التسجيل</translation>
+    </string>
 </settings-text>
