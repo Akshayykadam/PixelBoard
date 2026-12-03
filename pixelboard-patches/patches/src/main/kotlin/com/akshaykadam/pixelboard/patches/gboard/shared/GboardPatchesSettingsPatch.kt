@@ -27,6 +27,7 @@ import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipbo
 import com.akshaykadam.pixelboard.patches.gboard.features.spellchecker.gboardSpellCheckerChipsPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.accessibility.gboardFeaturesMenuAccessibilityPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerDictationPromptFixPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerLimitBannerPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerLocaleScriptFixPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerMinimizeKeyPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardSymbolKeyLabelPatch
@@ -57,6 +58,7 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
         gboardRamblerDictationPromptFixPatch,
         gboardRamblerLocaleScriptFixPatch,
         gboardRamblerMinimizeKeyPatch,
+        gboardRamblerLimitBannerPatch,
         gboardKeyboardSymbolKeyLabelPatch,
         gboardKeyboardHapticPatch,
         gboardKeyboardSelectionCapsPatch,
