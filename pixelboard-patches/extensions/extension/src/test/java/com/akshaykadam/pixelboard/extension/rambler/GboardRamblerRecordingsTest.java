@@ -308,12 +308,14 @@ public final class GboardRamblerRecordingsTest {
         long id = only().id;
         Assert.assertFalse(GboardRamblerRecordings.hasTranscriber());
 
-        Assert.assertFalse(retry(id, (c, pcm) -> {
-            throw new IOException("offline");
+        IOException offline = new IOException("offline");
+        Assert.assertSame(offline, retry(id, (c, pcm) -> {
+            throw offline;
         }));
+        Assert.assertNotNull(retry(id, (c, pcm) -> ""));
         Assert.assertEquals(GboardRamblerRecordings.Outcome.NO_TEXT, only().outcome);
 
-        Assert.assertTrue(retry(id, (c, pcm) -> "bytes " + pcm.length()));
+        Assert.assertNull(retry(id, (c, pcm) -> "bytes " + pcm.length()));
         Assert.assertEquals("bytes 100", only().text);
     }
 
@@ -336,12 +338,13 @@ public final class GboardRamblerRecordingsTest {
         }
     }
 
-    private boolean retry(long id, GboardRamblerTranscriber transcriber) throws Exception {
+    /** Returns the failure, or null once the text is saved. */
+    private Throwable retry(long id, GboardRamblerTranscriber transcriber) throws Exception {
         GboardRamblerRecordings.setTranscriber(transcriber);
         CountDownLatch finished = new CountDownLatch(1);
-        boolean[] result = {false};
-        GboardRamblerRecordings.retry(context, id, transcribed -> {
-            result[0] = transcribed;
+        Throwable[] result = {null};
+        GboardRamblerRecordings.retry(context, id, failure -> {
+            result[0] = failure;
             finished.countDown();
         });
         Assert.assertTrue(finished.await(5, TimeUnit.SECONDS));

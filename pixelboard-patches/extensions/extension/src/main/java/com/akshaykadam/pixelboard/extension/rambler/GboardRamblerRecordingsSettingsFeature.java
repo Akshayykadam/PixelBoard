@@ -22,10 +22,12 @@ import com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettingsActivi
 import com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettingsContract;
 import com.akshaykadam.pixelboard.extension.settings.GboardSettingsText;
 
+import java.net.ConnectException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeoutException;
 
 /** Lists saved Rambler recordings, and how long they are kept. */
 public final class GboardRamblerRecordingsSettingsFeature
@@ -54,6 +56,8 @@ public final class GboardRamblerRecordingsSettingsFeature
 
     public GboardRamblerRecordingsSettingsFeature(Context context) {
         textContext = context;
+        GboardRamblerRecordings.setTranscriber(
+                GboardRamblerS3Transcriber.create(context.getClassLoader()));
     }
 
     @Override
@@ -336,14 +340,24 @@ public final class GboardRamblerRecordingsSettingsFeature
         }
 
         private void retry(GboardPatchesSettingsContract.FeatureHost host, Context context) {
-            GboardRamblerRecordings.retry(context, id, transcribed -> {
-                if (!transcribed) {
-                    GboardPatchesSettingsContract.showMessage(host, text(context,
-                            R.string.gboard_patches_rambler_recordings_retry_failed));
+            GboardRamblerRecordings.retry(context, id, failure -> {
+                if (failure != null) {
+                    GboardPatchesSettingsContract.showMessage(
+                            host, text(context, retryFailureMessage(failure)));
                 }
                 GboardPatchesSettingsContract.refresh(host);
             });
             GboardPatchesSettingsContract.refresh(host);
+        }
+
+        private static int retryFailureMessage(Throwable failure) {
+            if (failure instanceof ConnectException) {
+                return R.string.gboard_patches_rambler_recordings_retry_offline;
+            }
+            if (failure instanceof TimeoutException) {
+                return R.string.gboard_patches_rambler_recordings_retry_timeout;
+            }
+            return R.string.gboard_patches_rambler_recordings_retry_failed;
         }
 
         private static void copy(GboardPatchesSettingsContract.FeatureHost host,
