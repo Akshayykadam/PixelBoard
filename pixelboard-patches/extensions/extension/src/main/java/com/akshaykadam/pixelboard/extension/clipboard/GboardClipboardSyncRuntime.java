@@ -3,6 +3,7 @@ package com.akshaykadam.pixelboard.extension.clipboard;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.util.Log;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerVerbatimAccessPointRuntime;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
@@ -43,6 +44,7 @@ public final class GboardClipboardSyncRuntime {
             ensureClipboardManager(handler);
             ensureScreenshotObserver(handler);
             triggerScreenshotCheck(handler);
+            syncVerbatimAccessPoint(handler);
 
             // Gboard's ClipboardDataHandler implements ClipboardManager.OnPrimaryClipChangedListener.
             // Invoking onPrimaryClipChanged() evaluates the user's opt-in setting and asynchronously
@@ -59,6 +61,19 @@ public final class GboardClipboardSyncRuntime {
             }
         } catch (Throwable t) {
             Log.w(TAG, "Failed to sync clipboard onStartInputView", t);
+        }
+    }
+
+    private static void syncVerbatimAccessPoint(Object handler) {
+        try {
+            Field ctxField = resolveContextField(handler);
+            if (ctxField != null) {
+                Object value = ctxField.get(handler);
+                if (value instanceof Context) {
+                    GboardRamblerVerbatimAccessPointRuntime.syncAccessPoint((Context) value);
+                }
+            }
+        } catch (Throwable ignored) {
         }
     }
 

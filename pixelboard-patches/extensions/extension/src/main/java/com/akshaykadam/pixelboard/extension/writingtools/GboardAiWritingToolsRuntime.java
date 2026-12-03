@@ -356,6 +356,12 @@ public final class GboardAiWritingToolsRuntime {
     static final String FLAG_STOP_DEFERRING_ACCESS_POINTS_TASKS =
             "stop_deferring_access_points_tasks";
 
+    // Free Cursor & Lock Mode (trackpad cursor control)
+    static final String FLAG_FREE_CURSOR =
+            "free_cursor";
+    static final String FLAG_FREE_CURSOR_LOCK_MODE =
+            "free_cursor_lock_mode";
+
     // Sign-to-Text (Signboard ASL Camera Translation)
     static final String FLAG_ENABLE_SIGNBOARD =
             "enable_signboard";
@@ -528,7 +534,9 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_EMOGEN_IN_ACCESS_POINTS.equals(flagName)
                 || FLAG_STOP_DEFERRING_ACCESS_POINTS_TASKS.equals(flagName)
                 || FLAG_ENABLE_AUTO_CORRECTION_STATS.equals(flagName)
-                || FLAG_ENABLE_CORRECTION_COMMIT_ANIMATION.equals(flagName);
+                || FLAG_ENABLE_CORRECTION_COMMIT_ANIMATION.equals(flagName)
+                || FLAG_FREE_CURSOR.equals(flagName)
+                || FLAG_FREE_CURSOR_LOCK_MODE.equals(flagName);
     }
 
     static boolean isWritingToolsV2Flag(String flagName) {

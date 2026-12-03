@@ -7,6 +7,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerVerbatimAccessPointRuntime;
 
 public final class GboardFeaturesMenuAccessibilityRuntime {
 
@@ -22,6 +23,7 @@ public final class GboardFeaturesMenuAccessibilityRuntime {
             return;
         }
         try {
+            GboardRamblerVerbatimAccessPointRuntime.syncAccessPoint(view.getContext());
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 view.setAccessibilityPaneTitle(resolvePaneTitle(view));
             }

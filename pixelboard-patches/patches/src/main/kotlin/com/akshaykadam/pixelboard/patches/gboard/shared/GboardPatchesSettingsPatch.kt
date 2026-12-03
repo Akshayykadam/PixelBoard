@@ -563,6 +563,7 @@ private val HIDDEN_SETTINGS_KEYS = setOf(
     "settings_header_help_and_feedback",
     "settings_header_privacy",
     "settings_header_about",
+    "settings_header_sharing",
 )
 private const val HEADER_PREFERENCE_TAG =
     "com.google.android.libraries.inputmethod.settings.widget.HeaderPreference"

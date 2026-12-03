@@ -1,12 +1,16 @@
 package com.akshaykadam.pixelboard.extension.settings;
 
+import android.app.Activity;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
+import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
@@ -46,7 +50,49 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs,
             String sortOrder) {
-        return null;
+        Context context = getContext();
+        if (context == null) {
+            return null;
+        }
+        String[] cols = projection != null
+                ? projection
+                : new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
+        MatrixCursor cursor = new MatrixCursor(cols, 1);
+        Object[] row = new Object[cols.length];
+        File apk = new File(context.getApplicationInfo().sourceDir);
+        for (int i = 0; i < cols.length; i++) {
+            if (OpenableColumns.DISPLAY_NAME.equals(cols[i])) {
+                row[i] = "PixelBoard.apk";
+            } else if (OpenableColumns.SIZE.equals(cols[i])) {
+                row[i] = apk.exists() ? Long.valueOf(apk.length()) : Long.valueOf(0L);
+            }
+        }
+        cursor.addRow(row);
+        return cursor;
+    }
+
+    public static void sharePixelBoardApk(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            Uri uri = new Uri.Builder()
+                    .scheme("content")
+                    .authority(context.getPackageName() + AUTHORITY_SUFFIX)
+                    .appendPath("share")
+                    .appendPath("PixelBoard.apk")
+                    .build();
+            Intent sendIntent = new Intent(Intent.ACTION_SEND);
+            sendIntent.setType("application/vnd.android.package-archive");
+            sendIntent.putExtra(Intent.EXTRA_STREAM, uri);
+            sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(sendIntent, "Share PixelBoard");
+            if (!(context instanceof Activity)) {
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(chooser);
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
