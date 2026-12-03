@@ -1249,6 +1249,14 @@
         <translation locale="en">Transcription failed</translation>
         <translation locale="ar">فشل النسخ</translation>
     </string>
+    <string name="gboard_patches_rambler_recordings_retry_offline">
+        <translation locale="en">Transcription failed: no internet connection</translation>
+        <translation locale="ar">فشل النسخ: لا يوجد اتصال بالإنترنت</translation>
+    </string>
+    <string name="gboard_patches_rambler_recordings_retry_timeout">
+        <translation locale="en">Transcription timed out. Try again</translation>
+        <translation locale="ar">انتهت مهلة النسخ. حاول مرة أخرى</translation>
+    </string>
     <string name="gboard_patches_rambler_recordings_copy">
         <translation locale="en">Copy text</translation>
         <translation locale="ar">نسخ النص</translation>

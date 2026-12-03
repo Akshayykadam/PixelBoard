@@ -100,14 +100,10 @@ public final class GboardRamblerRecordings {
             return;
         }
         try {
-            StringBuilder text = new StringBuilder();
-            for (Object span : spans) {
-                text.append(finalText(span));
-            }
-            if (text.length() == 0) {
+            String result = finalText(spans);
+            if (result.isEmpty()) {
                 return;
             }
-            String result = text.toString();
             WRITER.execute(() -> recorder.addText(result));
         } catch (Throwable throwable) {
             logFailure("read text of", throwable);
@@ -125,6 +121,15 @@ public final class GboardRamblerRecordings {
         }
         purgedOnStart = true;
         WRITER.execute(() -> purge(context));
+    }
+
+    /** The text Gboard would insert from a voice text proto's spans. */
+    static String finalText(List<?> spans) throws ReflectiveOperationException {
+        StringBuilder text = new StringBuilder();
+        for (Object span : spans) {
+            text.append(finalText(span));
+        }
+        return text.toString();
     }
 
     /** Empty unless Gboard would insert the span too: it must be final and carry a VoiceAction. */
@@ -265,7 +270,8 @@ public final class GboardRamblerRecordings {
     }
 
     interface RetryCallback {
-        void onFinished(boolean transcribed);
+        /** @param failure null once the text is saved */
+        void onFinished(Throwable failure);
     }
 
     static void retry(Context context, long id, RetryCallback callback) {
@@ -275,19 +281,20 @@ public final class GboardRamblerRecordings {
         }
         transcribingId = id;
         new Thread(() -> {
-            boolean transcribed = false;
+            Throwable failure = null;
             try {
                 File directory = directory(context);
                 String text = retryTranscriber.transcribe(context, file(directory, id, AUDIO));
-                if (text != null && !text.isEmpty()) {
-                    saveText(directory, id, text);
-                    transcribed = true;
+                if (text == null || text.isEmpty()) {
+                    throw new IOException("no text");
                 }
+                saveText(directory, id, text);
             } catch (Throwable throwable) {
                 logFailure("transcribe", throwable);
+                failure = throwable;
             }
             transcribingId = 0L;
-            callback.onFinished(transcribed);
+            callback.onFinished(failure);
         }, "rambler-retry").start();
     }
 
