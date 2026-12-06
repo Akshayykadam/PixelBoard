@@ -13,31 +13,6 @@ import org.robolectric.RuntimeEnvironment;
 public final class GboardRoundedKeysSettingsTest {
 
     @Test
-    public void defaultRoundedKeysIsTrue() {
-        Context context = RuntimeEnvironment.getApplication();
-        SharedPreferences preferences = GboardRoundedKeysSettings.preferences(context);
-        preferences.edit().clear().commit();
-        GboardRoundedKeysSettings.invalidateCache();
-
-        Assert.assertTrue(GboardRoundedKeysSettings.readEnabled(preferences));
-        Assert.assertTrue(GboardRoundedKeysSettings.isEnabled(context));
-    }
-
-    @Test
-    public void readAndWriteTogglesPreferenceAndInvalidatesCache() {
-        Context context = RuntimeEnvironment.getApplication();
-        SharedPreferences preferences = GboardRoundedKeysSettings.preferences(context);
-
-        Assert.assertTrue(GboardRoundedKeysSettings.writeEnabled(preferences, true));
-        Assert.assertTrue(GboardRoundedKeysSettings.readEnabled(preferences));
-        Assert.assertTrue(GboardRoundedKeysSettings.isEnabled(context));
-
-        Assert.assertTrue(GboardRoundedKeysSettings.writeEnabled(preferences, false));
-        Assert.assertFalse(GboardRoundedKeysSettings.readEnabled(preferences));
-        Assert.assertFalse(GboardRoundedKeysSettings.isEnabled(context));
-    }
-
-    @Test
     public void isRoundedKeyPhenotypeFlagRecognizesAllBelkaFlags() {
         Assert.assertTrue(GboardRoundedKeysSettings.isRoundedKeyPhenotypeFlag("belka_rounded_keyboard"));
         Assert.assertTrue(GboardRoundedKeysSettings.isRoundedKeyPhenotypeFlag("belka_ui"));

@@ -155,7 +155,14 @@ with open(output, "w") as file:
     json.dump(profiles, file)
 PY
 
-"$JAVA_BIN" -jar tools/patcher.jar patch \
+# The updater downloads APKs signed with the PixelBoard release certificate.
+PIXELBOARD_RELEASE_CERTIFICATE_SHA256="07e18f42ec4f5f179dd25b8efab17c992a1fabf7e2deb37e4c4972e9e830e63d"
+INCLUDE_UPDATER=false
+if [[ "$SIGNING_CERTIFICATE_SHA256" == "$PIXELBOARD_RELEASE_CERTIFICATE_SHA256" ]]; then
+    INCLUDE_UPDATER=true
+fi
+
+"$JAVA_BIN" "-Dpixelboard.includeUpdater=$INCLUDE_UPDATER" -jar tools/patcher.jar patch \
     --patches="$MPP_PATH" \
     --options-file="$BUILD_STAGE/options.json" \
     --striplibs=arm64-v8a \

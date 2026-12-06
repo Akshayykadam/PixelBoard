@@ -6,7 +6,6 @@ import android.util.Log;
 import com.akshaykadam.pixelboard.extension.settings.GboardEmojiSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardExpressiveLookSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardGoogleSansSettings;
-import com.akshaykadam.pixelboard.extension.settings.GboardRoundedKeysSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardUndoSettings;
 import java.lang.reflect.Field;
 import java.util.Collections;
@@ -684,18 +683,6 @@ public final class GboardAiWritingToolsRuntime {
             if (FLAG_ENABLE_EMOJI_FREQUENT_RECENT_SWITCH_OPTION.equals(flagName)
                     && originalResult instanceof Boolean) {
                 return Boolean.FALSE;
-            }
-            if (GboardRoundedKeysSettings.isRoundedKeyPhenotypeFlag(flagName)
-                    && originalResult instanceof Boolean) {
-                if (GboardRoundedKeysSettings.isEnabled(context)) {
-                    if (!Boolean.TRUE.equals(originalResult)) {
-                        logLimited(FLAG_LOG_COUNT,
-                                "flag=" + flagName
-                                        + ", original=" + describe(originalResult)
-                                        + ", enforced=" + describe(Boolean.TRUE));
-                    }
-                    return Boolean.TRUE;
-                }
             }
             if (GboardGoogleSansSettings.isGoogleSansPhenotypeFlag(flagName)) {
                 boolean enabled = GboardGoogleSansSettings.isEnabled(context);

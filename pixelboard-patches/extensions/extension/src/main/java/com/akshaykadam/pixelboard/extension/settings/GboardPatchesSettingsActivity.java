@@ -3131,10 +3131,9 @@ public final class GboardPatchesSettingsActivity extends Activity
             }
         }
         if (patchesPrefs != null) {
-            GboardRoundedKeysSettings.ensureDefaults(context, patchesPrefs);
             GboardGoogleSansSettings.ensureDefaults(context, patchesPrefs);
             GboardUndoSettings.ensureDefaults(context, patchesPrefs);
-            GboardExpressiveLookSettings.ensureDefaults(context, patchesPrefs);
+            GboardExpressiveLookSettings.ensureDefaults(patchesPrefs);
         }
 
         boolean aiWritingToolsEnabled = writingPrefs == null
@@ -3144,15 +3143,10 @@ public final class GboardPatchesSettingsActivity extends Activity
         boolean advancedVoiceEnabled = voicePrefs == null
                 || GboardAdvancedVoiceSettings.readEnabled(voicePrefs);
         boolean ramblerEnabled = GboardRamblerSettings.isRamblerEnabled(context);
-        boolean verbatimModeEnabled = GboardRamblerSettings.isVerbatimModeEnabled(context);
-        boolean roundedKeysEnabled = patchesPrefs == null
-                || GboardRoundedKeysSettings.readEnabled(patchesPrefs);
         boolean expressiveLookEnabled = patchesPrefs == null
                 || GboardExpressiveLookSettings.readEnabled(patchesPrefs);
         boolean frequentEmojisEnabled = patchesPrefs != null
                 && GboardEmojiSettings.readFrequentEmojisEnabled(patchesPrefs);
-        boolean skipDuplicateLanguagePairs = patchesPrefs != null
-                && GboardLanguageCycleSettings.readSkipDuplicatePairs(patchesPrefs);
 
         List<GboardPatchesSettingsContract.Row> writingToolsRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
@@ -3205,37 +3199,17 @@ public final class GboardPatchesSettingsActivity extends Activity
                     renderCurrentScreenSafely();
                 }));
 
-        ramblerRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                "Verbatim Dictation Mode",
-                "Transcribe exact spoken words, repetitions, and sentence structure without summarizing, rephrasing, or dropping details.",
-                advancedVoiceEnabled && ramblerEnabled,
-                verbatimModeEnabled,
-                value -> GboardRamblerSettings.writeVerbatimModeEnabled(context, value)));
-
         List<GboardPatchesSettingsContract.Row> uiRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
 
         uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                GboardSettingsText.get(context, R.string.gboard_patches_rounded_keys_enabled_title),
-                GboardSettingsText.get(context, R.string.gboard_patches_rounded_keys_enabled_summary),
-                true,
-                roundedKeysEnabled,
-                value -> {
-                    if (patchesPrefs != null) {
-                        GboardRoundedKeysSettings.writeEnabled(patchesPrefs, value);
-                        GboardRoundedKeysSettings.applyToGboardPreferences(context, value);
-                        renderCurrentScreenSafely();
-                    }
-                }));
-
-        uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
                 "Expressive look",
-                "Rounded top corners and sunburst toolbar buttons. Takes effect when the keyboard restarts.",
+                "Rounded keycaps, rounded top corners, and sunburst toolbar buttons. Takes effect when the keyboard restarts.",
                 true,
                 expressiveLookEnabled,
                 value -> {
-                    if (patchesPrefs != null) {
-                        GboardExpressiveLookSettings.writeEnabled(patchesPrefs, value);
+                    if (GboardExpressiveLookSettings.writeEnabled(patchesPrefs, value)) {
+                        GboardRoundedKeysSettings.applyToGboardPreferences(context, value);
                         renderCurrentScreenSafely();
                     }
                 }));
@@ -3249,17 +3223,6 @@ public final class GboardPatchesSettingsActivity extends Activity
                     if (patchesPrefs != null) {
                         GboardEmojiSettings.writeFrequentEmojisEnabled(patchesPrefs, value);
                         renderCurrentScreenSafely();
-                    }
-                }));
-
-        uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                GboardSettingsText.get(context, R.string.gboard_patches_language_cycle_skip_duplicates_title),
-                GboardSettingsText.get(context, R.string.gboard_patches_language_cycle_skip_duplicates_summary),
-                true,
-                skipDuplicateLanguagePairs,
-                value -> {
-                    if (patchesPrefs != null) {
-                        GboardLanguageCycleSettings.writeSkipDuplicatePairs(patchesPrefs, value);
                     }
                 }));
 

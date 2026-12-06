@@ -48,7 +48,7 @@ public final class GboardExpressiveLookSettings {
         return preferences.getBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED);
     }
 
-    public static void ensureDefaults(Context context, SharedPreferences preferences) {
+    public static void ensureDefaults(SharedPreferences preferences) {
         if (preferences == null) {
             return;
         }
@@ -70,7 +70,10 @@ public final class GboardExpressiveLookSettings {
         try {
             SharedPreferences prefs = preferences(context);
             boolean enabled = readEnabled(prefs);
-            cachedEnabled = Boolean.valueOf(enabled);
+            if (prefs != null) {
+                GboardRoundedKeysSettings.applyToGboardPreferences(context, enabled);
+                cachedEnabled = Boolean.valueOf(enabled);
+            }
             return enabled;
         } catch (Throwable throwable) {
             return DEFAULT_ENABLED;
@@ -85,15 +88,17 @@ public final class GboardExpressiveLookSettings {
         if (preferences == null) {
             return false;
         }
+        boolean saved = preferences.edit().putBoolean(PREF_KEY_ENABLED, enabled).commit();
         invalidateCache();
-        return preferences.edit().putBoolean(PREF_KEY_ENABLED, enabled).commit();
+        return saved;
     }
 
     /**
-     * Returns {@code true} if the given flag name is one of the top-rounded keyboard flags.
+     * Returns {@code true} if the given flag name is a rounded keyboard or keycap flag.
      */
     public static boolean isExpressiveLookPhenotypeFlag(String flagName) {
-        return FLAG_TOP_ROUNDED_KEYBOARD.equals(flagName)
+        return GboardRoundedKeysSettings.isRoundedKeyPhenotypeFlag(flagName)
+                || FLAG_TOP_ROUNDED_KEYBOARD.equals(flagName)
                 || FLAG_ALWAYS_TOP_ROUNDED_KEYBOARD.equals(flagName)
                 || FLAG_TOP_ROUNDED_KEYBOARD_RADIUS.equals(flagName);
     }
@@ -102,7 +107,8 @@ public final class GboardExpressiveLookSettings {
         if (!enabled) {
             return originalResult;
         }
-        if ((FLAG_TOP_ROUNDED_KEYBOARD.equals(flagName)
+        if ((GboardRoundedKeysSettings.isRoundedKeyPhenotypeFlag(flagName)
+                || FLAG_TOP_ROUNDED_KEYBOARD.equals(flagName)
                 || FLAG_ALWAYS_TOP_ROUNDED_KEYBOARD.equals(flagName))
                 && originalResult instanceof Boolean) {
             return Boolean.TRUE;

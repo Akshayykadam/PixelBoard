@@ -11,25 +11,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
-/**
- * Settings helper for Material 3 Expressive rounded (Belka) key styling.
- *
- * <p>This manages the PixelBoard-side preference toggle. At runtime, the
- * {@code GboardAiWritingToolsRuntime} flag override hook checks these
- * preferences and forces the Belka Phenotype flags ({@code belka_rounded_keyboard},
- * {@code more_pill_keys}, {@code enable_rounded_key_by_default}, etc.) to
- * {@code true} when the user has enabled rounded keys.</p>
- *
- * <p>Additionally, the preference is written to Gboard's own default
- * SharedPreferences so that the built-in {@code enable_rounded_keys}
- * preference key is respected at theme-application time.</p>
- *
- * @see <a href="https://github.com/Akshayykadam/PixelBoard/issues/14">Issue #14</a>
- */
+/** Gboard flags and native preference for rounded (Belka) keycaps. */
 public final class GboardRoundedKeysSettings {
     private static final String TAG = "GboardPatches";
-    public static final String PREF_KEY_ENABLED = "rounded_keys_enabled";
-    public static final boolean DEFAULT_ENABLED = true;
 
     /** Gboard's internal preference key read at theme-application time. */
     static final String GBOARD_PREF_KEY_ENABLE_ROUNDED_KEYS =
@@ -46,69 +30,7 @@ public final class GboardRoundedKeysSettings {
     public static final String FLAG_ENABLE_ROUNDED_KEYS =
             "enable_rounded_keys";
 
-    private static volatile Boolean cachedEnabled;
-
     private GboardRoundedKeysSettings() {
-    }
-
-    /**
-     * Returns PixelBoard's shared preferences (device-protected storage).
-     */
-    public static SharedPreferences preferences(Context context) {
-        return GboardPatchesSettings.preferences(context);
-    }
-
-    public static boolean readEnabled(SharedPreferences preferences) {
-        if (preferences == null) {
-            return DEFAULT_ENABLED;
-        }
-        return preferences.getBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED);
-    }
-
-    public static void ensureDefaults(Context context, SharedPreferences preferences) {
-        if (preferences == null) {
-            return;
-        }
-        if (!preferences.contains(PREF_KEY_ENABLED)
-                || !preferences.getBoolean("pref_defaults_migrated_v4", false)) {
-            preferences.edit()
-                    .putBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED)
-                    .putBoolean("pref_defaults_migrated_v4", true)
-                    .apply();
-            if (context != null) {
-                applyToGboardPreferences(context, DEFAULT_ENABLED);
-            }
-        }
-    }
-
-    public static boolean isEnabled(Context context) {
-        Boolean cached = cachedEnabled;
-        if (cached != null) {
-            return cached.booleanValue();
-        }
-        if (context == null) {
-            return DEFAULT_ENABLED;
-        }
-        try {
-            SharedPreferences prefs = preferences(context);
-            boolean enabled = readEnabled(prefs);
-            cachedEnabled = Boolean.valueOf(enabled);
-            return enabled;
-        } catch (Throwable throwable) {
-            return DEFAULT_ENABLED;
-        }
-    }
-
-    public static void invalidateCache() {
-        cachedEnabled = null;
-    }
-
-    public static boolean writeEnabled(SharedPreferences preferences, boolean enabled) {
-        if (preferences == null) {
-            return false;
-        }
-        invalidateCache();
-        return preferences.edit().putBoolean(PREF_KEY_ENABLED, enabled).commit();
     }
 
     /**
@@ -144,6 +66,9 @@ public final class GboardRoundedKeysSettings {
             SharedPreferences gboardPrefs = context.getSharedPreferences(
                     context.getPackageName() + "_preferences",
                     Context.MODE_PRIVATE);
+            if (enabled == gboardPrefs.getBoolean(GBOARD_PREF_KEY_ENABLE_ROUNDED_KEYS, false)) {
+                return;
+            }
             if (enabled) {
                 gboardPrefs.edit()
                         .putBoolean(GBOARD_PREF_KEY_ENABLE_ROUNDED_KEYS, true)

@@ -56,11 +56,11 @@ public final class GboardExpressiveLookRuntime {
     static final float SUNBURST_ACTIVE_DEPTH = 0f;
     static final float CLOVER_DEPTH = 0.11f;
     static final float CLOVER_PRESSED_DEPTH = 0.075f;
-    /** Sunburst diameter relative to the key; matches Gboard's own 34dp icon circle. */
     static final float SUNBURST_SCALE = 0.80f;
+    private static final float HEADER_SUNBURST_ENLARGEMENT = 1.15f;
+    private static final float STOCK_HEADER_CIRCLE_DP = 34f;
     static final float SUNBURST_PRESSED_SCALE = 0.90f;
     static final float SUNBURST_ACTIVE_PRESSED_SCALE = 0.94f;
-    static final float SUNBURST_ICON_SCALE = 1.08f;
     static final float TOOLBAR_ACCESS_POINT_ICON_SCALE = 1.14f;
     static final float SUNBURST_STEP_DEGREES = 360f / SUNBURST_WAVES;
     private static final int SUNBURST_PATH_STEPS = 216;
@@ -216,8 +216,6 @@ public final class GboardExpressiveLookRuntime {
             Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
     private static final Map<View, int[]> originalToolbarHorizontalMargins =
             Collections.synchronizedMap(new WeakHashMap<View, int[]>());
-    private static final Map<View, Long> sunburstIconAnimatingUntilMs =
-            Collections.synchronizedMap(new WeakHashMap<View, Long>());
     private static volatile String lastSummary;
 
     private GboardExpressiveLookRuntime() {
@@ -275,7 +273,7 @@ public final class GboardExpressiveLookRuntime {
                 resetKeyScaleIfNeeded(key);
                 return;
             }
-            // Sunburst toolbar keys animate their own background & icon directly.
+            // Sunburst toolbar keys animate their background directly.
             if (key.getBackground() instanceof SunburstRipple) {
                 return;
             }
@@ -652,8 +650,9 @@ public final class GboardExpressiveLookRuntime {
             boolean isSunburstKey = view == menuKey || view == micKey
                     || (menuKey != null && view.getId() != View.NO_ID && view.getId() == menuKey.getId())
                     || (micKey != null && view.getId() != View.NO_ID && view.getId() == micKey.getId());
-            float scale = isSunburstKey ? SUNBURST_ICON_SCALE : TOOLBAR_ACCESS_POINT_ICON_SCALE;
-            applyIconScaleInsideSoftKey(view, view, scale);
+            if (!isSunburstKey) {
+                applyIconScaleInsideSoftKey(view, view, TOOLBAR_ACCESS_POINT_ICON_SCALE);
+            }
             return;
         }
         if (view instanceof ViewGroup) {
@@ -679,10 +678,6 @@ public final class GboardExpressiveLookRuntime {
                 return;
             }
             if (hostKey.isPressed()) {
-                return;
-            }
-            Long animatingUntil = sunburstIconAnimatingUntilMs.get(icon);
-            if (animatingUntil != null && System.currentTimeMillis() < animatingUntil.longValue()) {
                 return;
             }
             if (Math.abs(icon.getScaleX() - targetScale) > 0.005f
@@ -761,7 +756,7 @@ public final class GboardExpressiveLookRuntime {
         }
         int[] colors = sunburstColors(button.getContext());
         if (!(button.getBackground() instanceof SunburstRipple)) {
-            button.setBackground(new SunburstRipple(colors[0], button, !voiceToolbar));
+            button.setBackground(new SunburstRipple(colors[0], button, voiceToolbar));
         }
         if (button instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) button;
@@ -870,11 +865,20 @@ public final class GboardExpressiveLookRuntime {
      * sunburst behind it.
      */
     static final class SunburstRipple extends RippleDrawable {
-        SunburstRipple(int fillColor, View hostView, boolean animateIcons) {
+        SunburstRipple(int fillColor, View hostView, boolean voiceToolbar) {
             super(ColorStateList.valueOf(RIPPLE_COLOR),
-                    new SunburstDrawable(fillColor, hostView, animateIcons),
+                    new SunburstDrawable(fillColor, hostView, voiceToolbar),
                     null);
         }
+    }
+
+    static float sunburstDiameter(int shortSide, float density, boolean voiceToolbar) {
+        float diameter = shortSide * SUNBURST_SCALE;
+        if (voiceToolbar) {
+            return diameter;
+        }
+        // A bigger touch target on a wide or tall layout shouldn't grow the visible button.
+        return Math.min(diameter, STOCK_HEADER_CIRCLE_DP * density) * HEADER_SUNBURST_ENLARGEMENT;
     }
 
     /** Wave depth the shape settles at: sunburst at rest, clover while active. */
@@ -910,7 +914,8 @@ public final class GboardExpressiveLookRuntime {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private final WeakReference<View> hostRef;
-        private final boolean animateIcons;
+        private final boolean voiceToolbar;
+        private final float density;
 
         private boolean pressed;
         private boolean activated;
@@ -924,10 +929,11 @@ public final class GboardExpressiveLookRuntime {
         private float lastBuiltCloverDepth = -1f;
         private ValueAnimator activeAnimator;
 
-        SunburstDrawable(int color, View hostView, boolean animateIcons) {
+        SunburstDrawable(int color, View hostView, boolean voiceToolbar) {
             paint.setColor(color);
             this.hostRef = new WeakReference<View>(hostView);
-            this.animateIcons = animateIcons;
+            this.voiceToolbar = voiceToolbar;
+            this.density = hostView.getResources().getDisplayMetrics().density;
         }
 
         @Override
@@ -978,9 +984,6 @@ public final class GboardExpressiveLookRuntime {
                 activeAnimator.cancel();
                 activeAnimator = null;
             }
-            if (pressChanged && animateIcons) {
-                animateHostIcons(host, pressed);
-            }
             if (host == null || !M3ExpressiveMotion.shouldAnimate(context)) {
                 currentScale = targetScale;
                 currentDepth = targetDepth;
@@ -1018,49 +1021,6 @@ public final class GboardExpressiveLookRuntime {
             animator.start();
         }
 
-        private static void animateHostIcons(View host, boolean toPressed) {
-            if (host == null || !host.isAttachedToWindow()) {
-                return;
-            }
-            float target = SUNBURST_ICON_SCALE * (toPressed ? 0.90f : 1.0f);
-            if (host instanceof ViewGroup) {
-                ViewGroup group = (ViewGroup) host;
-                for (int i = 0; i < group.getChildCount(); i++) {
-                    View child = group.getChildAt(i);
-                    animateIconView(child, target, toPressed);
-                }
-            }
-        }
-
-        private static void animateIconView(View view, float targetScale, boolean toPressed) {
-            if (view instanceof ImageView) {
-                view.animate().cancel();
-                if (!M3ExpressiveMotion.shouldAnimate(view.getContext())) {
-                    view.setScaleX(targetScale);
-                    view.setScaleY(targetScale);
-                    return;
-                }
-                long duration = toPressed
-                        ? M3ExpressiveMotion.DURATION_SUNBURST_PRESS_MS
-                        : M3ExpressiveMotion.DURATION_FAST_SPATIAL_MS;
-                sunburstIconAnimatingUntilMs.put(
-                        view, Long.valueOf(System.currentTimeMillis() + duration + 40L));
-                view.animate()
-                        .scaleX(targetScale)
-                        .scaleY(targetScale)
-                        .setDuration(duration)
-                        .setInterpolator(toPressed
-                                ? M3ExpressiveMotion.pressIn()
-                                : M3ExpressiveMotion.spatialFast())
-                        .start();
-            } else if (view instanceof ViewGroup) {
-                ViewGroup group = (ViewGroup) view;
-                for (int i = 0; i < group.getChildCount(); i++) {
-                    animateIconView(group.getChildAt(i), targetScale, toPressed);
-                }
-            }
-        }
-
         @Override
         protected void onBoundsChange(Rect bounds) {
             lastBuiltDepth = -1f;
@@ -1083,7 +1043,7 @@ public final class GboardExpressiveLookRuntime {
             lastBuiltCloverWeight = currentCloverWeight;
             lastBuiltCloverDepth = currentCloverDepth;
             buildSunburstPath(path, bounds.exactCenterX(), bounds.exactCenterY(),
-                    Math.min(bounds.width(), bounds.height()) / 2f * SUNBURST_SCALE,
+                    sunburstDiameter(Math.min(bounds.width(), bounds.height()), density, voiceToolbar) / 2f,
                     currentDepth, currentCloverWeight, currentCloverDepth);
         }
 

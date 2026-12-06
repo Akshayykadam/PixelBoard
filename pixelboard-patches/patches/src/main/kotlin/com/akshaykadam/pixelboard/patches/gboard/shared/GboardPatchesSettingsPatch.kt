@@ -73,7 +73,7 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
 
     finalize {
         applyPatchesSettingsPatch(
-            includeUpdater = System.getProperty("pixelboard.includeUpdater", "true").toBoolean(),
+            includeUpdater = java.lang.Boolean.getBoolean("pixelboard.includeUpdater"),
         )
     }
 }

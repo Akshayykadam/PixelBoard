@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 
 import com.akshaykadam.pixelboard.extension.settings.GboardEmojiSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardGoogleSansSettings;
+import com.akshaykadam.pixelboard.extension.settings.GboardExpressiveLookSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardRoundedKeysSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardUndoSettings;
 
@@ -172,8 +173,8 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
     public void roundedKeysFlagsEnforceTrueWhenEnabledAndLogDiagnostics() throws Exception {
         Context context = RuntimeEnvironment.getApplication();
         staticField("applicationContext").set(null, context);
-        SharedPreferences preferences = GboardRoundedKeysSettings.preferences(context);
-        GboardRoundedKeysSettings.writeEnabled(preferences, false);
+        SharedPreferences preferences = GboardExpressiveLookSettings.preferences(context);
+        GboardExpressiveLookSettings.writeEnabled(preferences, false);
 
         RoundedKeysFlagReceiver receiver = new RoundedKeysFlagReceiver();
 
@@ -184,7 +185,7 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
                 "flag=belka_rounded_keyboard, original=Boolean(false), enforced=Boolean(true)"));
 
         // 2. When enabled, Boolean.FALSE is overridden to Boolean.TRUE with diagnostics log
-        GboardRoundedKeysSettings.writeEnabled(preferences, true);
+        GboardExpressiveLookSettings.writeEnabled(preferences, true);
         ShadowLog.clear();
 
         Object enforced = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(

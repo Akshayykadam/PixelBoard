@@ -73,7 +73,6 @@ public class GboardExpressiveLookRuntimeTest {
                 GboardExpressiveLookRuntime.TOOLBAR_SIDE_SPACING_DP,
                 GboardExpressiveLookRuntime.toolbarSideSpacingDp(true));
         Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarSideSpacingDp(false));
-        Assert.assertTrue(GboardExpressiveLookRuntime.SUNBURST_ICON_SCALE > 1.0f);
         Assert.assertTrue(GboardExpressiveLookRuntime.TOOLBAR_ACCESS_POINT_ICON_SCALE > 1.0f);
     }
 
@@ -87,8 +86,15 @@ public class GboardExpressiveLookRuntimeTest {
     }
 
     @Test
-    public void sunburstFitsInsideTheKey() {
-        Assert.assertTrue(GboardExpressiveLookRuntime.SUNBURST_SCALE > 0.5f);
-        Assert.assertTrue(GboardExpressiveLookRuntime.SUNBURST_SCALE < 1f);
+    public void headerSunburstIsFifteenPercentWiderAndFitsInsideTheKey() {
+        Assert.assertEquals(36.8f, GboardExpressiveLookRuntime.sunburstDiameter(40, 1f, false), 0.001f);
+        Assert.assertEquals(32f, GboardExpressiveLookRuntime.sunburstDiameter(40, 1f, true), 0.001f);
+    }
+
+    @Test
+    public void headerSunburstStopsGrowingAboveTheStockCircleSize() {
+        Assert.assertEquals(39.1f, GboardExpressiveLookRuntime.sunburstDiameter(60, 1f, false), 0.001f);
+        Assert.assertEquals(78.2f, GboardExpressiveLookRuntime.sunburstDiameter(120, 2f, false), 0.001f);
+        Assert.assertEquals(48f, GboardExpressiveLookRuntime.sunburstDiameter(60, 1f, true), 0.001f);
     }
 }
