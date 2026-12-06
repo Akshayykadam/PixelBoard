@@ -25,6 +25,31 @@ public final class GboardPatchesSettingsActivitySourceTest {
     }
 
     @Test
+    public void choiceAndConfirmDialogsUseACleanTheme() throws Exception {
+        String source = readSource(
+                "src/main/java/com/akshaykadam/pixelboard/extension/settings/"
+                        + "GboardPatchesSettingsActivity.java");
+
+        Assert.assertTrue(source.contains("getResources().newTheme()"));
+        Assert.assertTrue(source.contains("AlertDialog dialog = dialogBuilder(this)\n"
+                + "                .setTitle(title)\n"
+                + "                .setSingleChoiceItems("));
+        Assert.assertTrue(source.contains("AlertDialog dialog = dialogBuilder(this)\n"
+                + "                .setTitle(title)\n"
+                + "                .setMessage(message)"));
+    }
+
+    @Test
+    public void rootScreenLinksToRamblerRecordings() throws Exception {
+        String source = readSource(
+                "src/main/java/com/akshaykadam/pixelboard/extension/settings/"
+                        + "GboardPatchesSettingsActivity.java");
+
+        Assert.assertTrue(source.contains("new GboardRamblerRecordingsSettingsFeature(context)"));
+        Assert.assertTrue(source.contains("openFeature(ramblerRecordings)"));
+    }
+
+    @Test
     public void contractAndActivitySupportVideoPreviewMedia() throws Exception {
         String contractSource = readSource(
                 "src/main/java/com/akshaykadam/pixelboard/extension/settings/"
