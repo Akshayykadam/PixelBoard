@@ -10,6 +10,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEm
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.addInstruction
 import com.akshaykadam.pixelboard.patches.shared.addInstructionsWithLabels
@@ -45,9 +46,15 @@ internal val gboardEmojiSearchFallbackPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        val is18610 = packageMetadata.versionName == GBOARD_18610_RELEASE
-        val dataTarget = if (is18610) emojiDataFileTarget18610 else emojiDataFileTarget
-        val readyTarget = if (is18610) emojiSearchReadyTarget18610 else emojiSearchReadyTarget
+        val (dataTarget, readyTarget, logger) = when (packageMetadata.versionName) {
+            GBOARD_1883_RELEASE -> Triple(
+                GboardMethodTarget("Lgmu;", "d", listOf("Z", "Ljava/util/Locale;", "Lgmv;"), "Ljava/io/File;"),
+                GboardMethodTarget("Ljfk;", "f", emptyList(), "Z"),
+                "Lgmu;->l:Locc;",
+            )
+            GBOARD_18610_RELEASE -> Triple(emojiDataFileTarget18610, emojiSearchReadyTarget18610, "Ljvg;->l:Lrgg;")
+            else -> Triple(emojiDataFileTarget, emojiSearchReadyTarget, "Lghz;->l:Lnti;")
+        }
         val dataMethod = findMutableMethodOrNull(dataTarget) ?: return@execute
         val readyMethod = findMutableMethodOrNull(readyTarget) ?: return@execute
         val dataImplementation = dataMethod.implementation ?: return@execute
@@ -62,7 +69,6 @@ internal val gboardEmojiSearchFallbackPatch = bytecodePatch(
                 "requested file: status=failed, locale=%s, type=%s"
         }
         val failureIndex = failureLogIndex - 1
-        val logger = if (is18610) "Ljvg;->l:Lrgg;" else "Lghz;->l:Lnti;"
         val dataType = dataTarget.parameterTypes.last()
         val requestIndex = readyInstructions.indexOfFirst { it.isMethodReference(dataTarget.reference) }
         val readyReturn = readyInstructions.getOrNull(requestIndex + 1)

@@ -6,6 +6,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.isFieldReference
 import com.akshaykadam.pixelboard.patches.gboard.shared.isInvoke
 import com.akshaykadam.pixelboard.patches.gboard.shared.isRegisterOperation
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.MutableMethod
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
@@ -18,9 +19,25 @@ private val editsPromptLimit = GboardMethodTarget(
 )
 
 internal val gboardRamblerEditsPromptPatch = bytecodePatch(
-    description = "Enable Rambler’s stock Edits prompt in Gboard 18.6.10.",
+    description = "Enable Rambler’s stock Edits prompt in supported Gboard versions.",
 ) {
     execute {
+        if (packageMetadata.versionName == GBOARD_1883_RELEASE) {
+            val prompt = findMutableMethodOrThrow(GboardMethodTarget("Lfjc;", "a", listOf("I", "Ljava/lang/Runnable;"), "V"))
+            val limit = findMutableMethodOrThrow(GboardMethodTarget(
+                "Lfhw;", "apply", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;",
+            ))
+            val versionResult = prompt.findEditsFlagResult(
+                "Lndf;->am:Lomh;", "intValue()I", "MOVE_RESULT", 8, "Lomh;",
+            )
+            val limitResult = limit.findEditsFlagResult(
+                "Lndf;->an:Lomh;", "longValue()J", "MOVE_RESULT_WIDE", 9, "Lomh;",
+            )
+            prompt.allowShortDrafts("Lpfg;", "Lpgo;")
+            prompt.enablePromptVersion(versionResult)
+            limit.allowPromptImpressions(limitResult, 7)
+            return@execute
+        }
         if (packageMetadata.versionName != GBOARD_18610_RELEASE) return@execute
 
         val prompt = findMutableMethodOrThrow(editsPrompt)
@@ -33,27 +50,35 @@ internal val gboardRamblerEditsPromptPatch = bytecodePatch(
         )
 
         prompt.allowShortDrafts()
-        // Use version 1 when the prompt is disabled by default. The next instruction overwrites v1.
-        prompt.addInstructions(
-            versionResult + 1,
-            """
-                const/4 v1, 0x1
-                invoke-static {v0, v1}, Ljava/lang/Math;->max(II)I
-                move-result v0
-            """.trimIndent(),
-        )
-        // The impression count belongs to the prompt. Keep the native onboarding and edit session.
-        check(limit.implementation!!.instructions[limitResult + 3].isInvoke(
-            "INVOKE_STATIC", "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;", 7,
-        )) { "Could not identify Rambler Edits impression result" }
-        limit.addInstructions(limitResult + 3, "const/4 v7, 0x1")
+        prompt.enablePromptVersion(versionResult)
+        limit.allowPromptImpressions(limitResult, 7)
     }
 }
 
-private fun MutableMethod.allowShortDrafts() {
+private fun MutableMethod.enablePromptVersion(versionResult: Int) {
+    // Use version 1 when the prompt is disabled by default.
+    addInstructions(
+        versionResult + 1,
+        """
+            const/4 v1, 0x1
+            invoke-static {v0, v1}, Ljava/lang/Math;->max(II)I
+            move-result v0
+        """.trimIndent(),
+    )
+}
+
+private fun MutableMethod.allowPromptImpressions(limitResult: Int, resultRegister: Int) {
+    val resultIndex = limitResult + 3
+    check(implementation!!.instructions[resultIndex].isInvoke(
+        "INVOKE_STATIC", "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;", resultRegister,
+    )) { "Could not identify Rambler Edits impression result" }
+    addInstructions(resultIndex, "const/4 v$resultRegister, 0x1")
+}
+
+private fun MutableMethod.allowShortDrafts(contextProvider: String = "Lsji;", editorContext: String = "Lskr;") {
     val instructions = checkNotNull(implementation).instructions
     val contextRead = instructions.indices.single { index ->
-        instructions[index].isInvoke("INVOKE_INTERFACE", "Lsji;->m(III)Lskr;", 2, 3, 3, 4) &&
+        instructions[index].isInvoke("INVOKE_INTERFACE", "${contextProvider}->m(III)$editorContext", 2, 3, 3, 4) &&
             instructions[index + 1].isRegisterOperation("MOVE_RESULT_OBJECT", 2) &&
             instructions[index + 2].isRegisterOperation("IF_EQZ", 2)
     }
@@ -68,7 +93,7 @@ private fun MutableMethod.allowShortDrafts() {
         """
             const/4 v1, 0x0
             if-eqz v2, :missing_context
-            iget-object v3, v2, Lskr;->b:Ljava/lang/CharSequence;
+            iget-object v3, v2, ${editorContext}->b:Ljava/lang/CharSequence;
             invoke-interface {v3}, Ljava/lang/CharSequence;->length()I
             move-result v3
             goto :compare_length
@@ -83,6 +108,7 @@ private fun MutableMethod.findEditsFlagResult(
     unboxMethod: String,
     moveResultOpcode: String,
     registerCount: Int,
+    flagType: String = "Lrqg;",
 ): Int {
     val body = checkNotNull(implementation)
     check(body.registerCount == registerCount) { "Unexpected Rambler Edits register count in $definingClass->$name" }
@@ -90,12 +116,12 @@ private fun MutableMethod.findEditsFlagResult(
     val loadIndex = (0 until instructions.size - 6).singleOrNull { index ->
         instructions[index].isRegisterOperation("SGET_OBJECT", 0) &&
             instructions[index].isFieldReference(flagField) &&
-            instructions[index + 1].isInvoke("INVOKE_INTERFACE", "Lrqg;->g()Ljava/lang/Object;", 0) &&
+            instructions[index + 1].isInvoke("INVOKE_INTERFACE", "${flagType}->g()Ljava/lang/Object;", 0) &&
             instructions[index + 4].isInvoke("INVOKE_VIRTUAL", "Ljava/lang/Long;->$unboxMethod", 0) &&
             instructions[index + 5].isRegisterOperation(moveResultOpcode, 0) &&
             if (moveResultOpcode == "MOVE_RESULT") {
                 instructions[index + 6].isRegisterOperation("IGET_BOOLEAN", 1, 5) &&
-                    instructions[index + 6].isFieldReference("Lisp;->g:Z")
+                    instructions[index + 6].isFieldReference("${definingClass}->g:Z")
             } else {
                 instructions[index + 6].isRegisterOperation("CMP_LONG", 7, 7, 0)
             }

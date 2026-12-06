@@ -231,7 +231,9 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        setTheme(resolveActivityTheme());
+        boolean useLegacyThemeResources = !"18.8.3.1022711984-release-arm64-v8a"
+                .equals(targetPackageVersionName(getPackageName()));
+        setTheme(resolveActivityTheme(useLegacyThemeResources));
         try {
             int dynamicAttr = getResources().getIdentifier("dynamicColorThemeOverlay", "attr", getPackageName());
             if (dynamicAttr != 0) {
@@ -242,12 +244,14 @@ public final class GboardPatchesSettingsActivity extends Activity
             }
         } catch (Throwable ignored) {
         }
-        try {
-            int settingsOverlay = getResources().getIdentifier("style_0x7f1504f7", "style", getPackageName());
-            if (settingsOverlay != 0) {
-                getTheme().applyStyle(settingsOverlay, true);
+        if (useLegacyThemeResources) {
+            try {
+                int settingsOverlay = getResources().getIdentifier("style_0x7f1504f7", "style", getPackageName());
+                if (settingsOverlay != 0) {
+                    getTheme().applyStyle(settingsOverlay, true);
+                }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
         }
         super.onCreate(savedInstanceState);
         try {
@@ -1618,21 +1622,23 @@ public final class GboardPatchesSettingsActivity extends Activity
         }
     }
 
-    private int resolveActivityTheme() {
-        try {
-            int expressiveTheme = getResources().getIdentifier(
-                    Build.VERSION.SDK_INT >= 36 ? "style_0x7f150337" : "style_0x7f150336",
-                    "style", getPackageName());
-            if (expressiveTheme == 0) {
-                expressiveTheme = getResources().getIdentifier("style_0x7f150336", "style", getPackageName());
+    private int resolveActivityTheme(boolean useLegacyThemeResources) {
+        if (useLegacyThemeResources) {
+            try {
+                int expressiveTheme = getResources().getIdentifier(
+                        Build.VERSION.SDK_INT >= 36 ? "style_0x7f150337" : "style_0x7f150336",
+                        "style", getPackageName());
+                if (expressiveTheme == 0) {
+                    expressiveTheme = getResources().getIdentifier("style_0x7f150336", "style", getPackageName());
+                }
+                if (expressiveTheme == 0) {
+                    expressiveTheme = getResources().getIdentifier("style_0x7f150337", "style", getPackageName());
+                }
+                if (expressiveTheme != 0) {
+                    return expressiveTheme;
+                }
+            } catch (Throwable ignored) {
             }
-            if (expressiveTheme == 0) {
-                expressiveTheme = getResources().getIdentifier("style_0x7f150337", "style", getPackageName());
-            }
-            if (expressiveTheme != 0) {
-                return expressiveTheme;
-            }
-        } catch (Throwable ignored) {
         }
         try {
             ActivityInfo info = getPackageManager().getActivityInfo(

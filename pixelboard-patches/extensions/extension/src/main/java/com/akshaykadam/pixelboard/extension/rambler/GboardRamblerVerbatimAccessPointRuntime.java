@@ -33,9 +33,11 @@ public final class GboardRamblerVerbatimAccessPointRuntime {
     private static final String TAG = "PixelBoardVerbatim";
     static final String ACCESS_POINT_ID = "jetson_feedback";
     static final String LABEL_SHORT = "Verbatim";
+    private static final int MENU_HOLDER_ID_1883 = 0x7f0b2a6b;
     private static final int DEFAULT_MENU_HOLDER_ID_18610 = 0x7f0b2a2f;
 
     private static final String[][] ACCESS_POINT_TARGETS = new String[][]{
+            {"mvd", "muy", "mvp"}, // Gboard 18.8.3
             {"pzl", "pzg", "pzw"}, // Gboard 18.6.10
             {"mmm", "mmh", "mmw"}, // Gboard 18.6.3
             {"mtr", "mtm", "mub"}, // Gboard 18.5.3
@@ -107,7 +109,7 @@ public final class GboardRamblerVerbatimAccessPointRuntime {
                 Log.w(TAG, "buildAccessPointDef returned null");
                 return;
             }
-            int holderId = resolveMenuHolderId(appContext);
+            int holderId = resolveMenuHolderId(appContext, classes.defClass);
             classes.notifyUpdate.invoke(null, accessPointDef, Boolean.TRUE, new int[]{0, holderId});
             Log.i(TAG, "syncAccessPoint ok: enabled=" + enabled + ", holderIds=[0, 0x"
                     + Integer.toHexString(holderId) + "]");
@@ -185,7 +187,7 @@ public final class GboardRamblerVerbatimAccessPointRuntime {
         return classes.build.invoke(builder);
     }
 
-    private static int resolveMenuHolderId(Context context) {
+    private static int resolveMenuHolderId(Context context, Class<?> definitionClass) {
         try {
             int resolved = context.getResources().getIdentifier(
                     "access_points_menu", "id", context.getPackageName());
@@ -194,7 +196,7 @@ public final class GboardRamblerVerbatimAccessPointRuntime {
             }
         } catch (Throwable ignored) {
         }
-        return DEFAULT_MENU_HOLDER_ID_18610;
+        return "mvd".equals(definitionClass.getName()) ? MENU_HOLDER_ID_1883 : DEFAULT_MENU_HOLDER_ID_18610;
     }
 
     private static ResolvedClasses resolveClasses(ClassLoader classLoader) {

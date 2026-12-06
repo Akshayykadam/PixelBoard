@@ -73,6 +73,23 @@ private val RAMBLER_MINIMIZE_KEY_1863_TARGETS = RamblerMinimizeKeyTargets(
     removeAccessPoint = "Lmmy;->a(ILjava/lang/String;)V",
 )
 
+private val RAMBLER_MINIMIZE_KEY_1883_TARGETS = RamblerMinimizeKeyTargets(
+    headerCloseKey = GboardMethodTarget("Lfnm;", "I", emptyList(), "Lmvd;"),
+    headerTeardown = GboardMethodTarget("Lfmo;", "O", listOf("Lfmg;", "Landroid/view/View;", "Landroid/view/View;"), "V"),
+    headerHideSlots = GboardMethodTarget("Lfnm;", "aj", listOf("Landroid/view/ViewGroup;", "Z"), "V"),
+    widgetCloseKey = GboardMethodTarget("Lfnj;", "I", emptyList(), "Lmvd;"),
+    softKeyFactory = "Lfmo;->K(ILjava/lang/Runnable;)Lmvd;",
+    softKeyBuilder = "Lfmo;->H(ILjava/lang/Runnable;)Lmuy;",
+    setContentDescription = "Lmuy;->h(I)V",
+    buildSoftKey = "Lmuy;->a()Lmvd;",
+    minimizeKeyDescription = "0x7f1416bc",
+    showKeyboardKeyDescription = "0x7f1401a9",
+    closeIcon = "Lfmo;->w()I",
+    closeKey = "Lfmo;->J(I)Lmvd;",
+    addAccessPoint = "Lmvp;->a(ILmvd;)V",
+    removeAccessPoint = "Lmvr;->a(ILjava/lang/String;)V",
+)
+
 private val RAMBLER_MINIMIZE_KEY_18610_TARGETS = RamblerMinimizeKeyTargets(
     headerCloseKey = GboardMethodTarget("Liwp;", "G", emptyList(), "Lpzl;"),
     headerTeardown = GboardMethodTarget(
@@ -140,6 +157,7 @@ internal val gboardRamblerMinimizeKeyPatch = bytecodePatch(
 
     execute {
         val targets = listOf(
+            RAMBLER_MINIMIZE_KEY_1883_TARGETS,
             RAMBLER_MINIMIZE_KEY_18610_TARGETS,
             RAMBLER_MINIMIZE_KEY_1863_TARGETS,
             RAMBLER_MINIMIZE_KEY_1853_TARGETS,

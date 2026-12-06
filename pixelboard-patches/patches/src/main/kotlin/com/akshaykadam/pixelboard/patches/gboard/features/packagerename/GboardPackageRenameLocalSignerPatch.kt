@@ -5,6 +5,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.findMutableMethodOrThrow
 import com.akshaykadam.pixelboard.patches.gboard.shared.isInvoke
 import com.akshaykadam.pixelboard.patches.gboard.shared.isRegisterOperation
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_PATCHED_PACKAGE_NAME
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.addInstructionsWithLabels
@@ -14,7 +15,12 @@ import java.util.Locale
 
 internal const val SIGNING_CERTIFICATE_SHA256_OPTION = "signing_certificate_sha256"
 private val certificateDigestPattern = Regex("[0-9A-Fa-f]{64}")
-private val startupCheck = GboardMethodTarget("Lme;", "run", emptyList(), "V")
+private data class SigningCheck(val owner: String, val verifier: String, val hexEncoder: String)
+
+private val signingChecks = mapOf(
+    GBOARD_18610_RELEASE to SigningCheck("Lme;", "Lvmo;", "Laaig;"),
+    GBOARD_1883_RELEASE to SigningCheck("Lmi;", "Lslk;", "Lxnn;"),
+)
 
 internal fun isValidSigningCertificateSha256(value: String?): Boolean =
     value.isNullOrEmpty() || certificateDigestPattern.matches(value)
@@ -23,20 +29,21 @@ internal fun gboardLocalSigningCertificatePatch(signingCertificate: () -> String
     description = "Trust the configured PixelBoard certificate for the renamed app's startup check.",
 ) {
     execute {
-        if (packageMetadata.versionName != GBOARD_18610_RELEASE) return@execute
+        val version = packageMetadata.versionName
+        val (owner, verifier, hexEncoder) = signingChecks[version] ?: return@execute
 
         val digest = signingCertificate()?.uppercase(Locale.ROOT)
         check(digest != null && certificateDigestPattern.matches(digest)) {
-            "Package Rename requires the SHA-256 digest of the signing certificate for Gboard 18.6.10."
+            "Package Rename requires the SHA-256 digest of the signing certificate for Gboard $version."
         }
 
-        val method = findMutableMethodOrThrow(startupCheck)
+        val method = findMutableMethodOrThrow(GboardMethodTarget(owner, "run", emptyList(), "V"))
         val implementation = checkNotNull(method.implementation)
         check(implementation.registerCount == 15) { "Unexpected startup certificate check register count" }
         val instructions = implementation.instructions
         val checkIndex = instructions.indices.singleOrNull { index ->
             instructions[index].isInvoke(
-                "INVOKE_STATIC", "Lvmo;->a(Landroid/content/Context;Ljava/lang/String;)Z", 14, 0,
+                "INVOKE_STATIC", "${verifier}->a(Landroid/content/Context;Ljava/lang/String;)Z", 14, 0,
             ) &&
                 instructions.getOrNull(index - 1)?.isRegisterOperation("MOVE_RESULT_OBJECT", 0) == true &&
                 instructions.getOrNull(index - 2)?.isInvoke(
@@ -60,11 +67,11 @@ internal fun gboardLocalSigningCertificatePatch(signingCertificate: () -> String
                 invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
                 move-result v0
                 if-eqz v0, :stock_rejection
-                invoke-static {v14}, Lvmo;->b(Landroid/content/Context;)[B
+                invoke-static {v14}, ${verifier}->b(Landroid/content/Context;)[B
                 move-result-object v0
                 if-eqz v0, :stock_rejection
-                sget-object v1, Laaig;->f:Laaig;
-                invoke-virtual {v1, v0}, Laaig;->j([B)Ljava/lang/String;
+                sget-object v1, ${hexEncoder}->f:$hexEncoder
+                invoke-virtual {v1, v0}, ${hexEncoder}->j([B)Ljava/lang/String;
                 move-result-object v0
                 const-string v1, "$digest"
                 invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z

@@ -28,6 +28,12 @@ public final class GboardClipboardRetentionTextRuntime {
     static final int INTRO_CARD_1863 = 0x7f140191;
     static final int EMPTY_SUBTITLE_1863 = 0x7f14019d;
     static final int DESCRIPTION_1863 = 0x7f1401a0;
+    private static final String VERSION_18610 = "18.6.10.1002251336-release-arm64-v8a";
+    static final String VERSION_1883 = "18.8.3.1022711984-release-arm64-v8a";
+    static final int PIN_TIP_1883 = 0x7f1401a4;
+    static final int INTRO_CARD_BODY_1883 = 0x7f0b01af;
+    static final int EMPTY_SUBTITLE_1883 = 0x7f14019c;
+    static final int DESCRIPTION_1883 = 0x7f14019f;
     static final int PIN_TIP_18610 = 0x7f1401a3;
     static final int EMPTY_SUBTITLE_18610 = 0x7f14019b;
     static final int DESCRIPTION_18610 = 0x7f14019e;
@@ -64,7 +70,10 @@ public final class GboardClipboardRetentionTextRuntime {
                     || GboardClipboardHistorySettings.isOneHourRetention(card.getContext())) {
                 return;
             }
-            View body = card.findViewById(is18610(card.getContext()) ? INTRO_CARD_BODY_18610 : INTRO_CARD_BODY_ID);
+            String version = gboardVersion(card.getContext());
+            int bodyId = VERSION_1883.equals(version) ? INTRO_CARD_BODY_1883
+                    : VERSION_18610.equals(version) ? INTRO_CARD_BODY_18610 : INTRO_CARD_BODY_ID;
+            View body = card.findViewById(bodyId);
             if (body instanceof TextView) {
                 int descriptionRes = resolveDescriptionRes(card.getContext());
                 if (descriptionRes != 0) {
@@ -76,7 +85,11 @@ public final class GboardClipboardRetentionTextRuntime {
     }
 
     static int replacementFor(Context context, int resId) {
-        if (resId == PIN_TIP || resId == PIN_TIP_1863 || resId == PIN_TIP_18610) {
+        boolean is1883 = VERSION_1883.equals(gboardVersion(context));
+        if (is1883 && resId == EMPTY_SUBTITLE_1883) {
+            return DESCRIPTION_1883;
+        }
+        if (is1883 ? resId == PIN_TIP_1883 : resId == PIN_TIP || resId == PIN_TIP_1863 || resId == PIN_TIP_18610) {
             int tip = string(context, pinTipName(
                     GboardClipboardHistorySettings.readGboardDuration(context)));
             if (tip == 0) {
@@ -98,7 +111,11 @@ public final class GboardClipboardRetentionTextRuntime {
 
     static int resolveDescriptionRes(Context context) {
         try {
-            if (is18610(context)) {
+            String version = gboardVersion(context);
+            if (VERSION_1883.equals(version)) {
+                return DESCRIPTION_1883;
+            }
+            if (VERSION_18610.equals(version)) {
                 return DESCRIPTION_18610;
             }
             if (context != null) {
@@ -110,15 +127,14 @@ public final class GboardClipboardRetentionTextRuntime {
         return DESCRIPTION;
     }
 
-    private static boolean is18610(Context context) {
+    private static String gboardVersion(Context context) {
         if (context == null) {
-            return false;
+            return null;
         }
         try {
-            String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
-            return "18.6.10.1002251336-release-arm64-v8a".equals(version);
+            return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
         } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
-            return false;
+            return null;
         }
     }
 

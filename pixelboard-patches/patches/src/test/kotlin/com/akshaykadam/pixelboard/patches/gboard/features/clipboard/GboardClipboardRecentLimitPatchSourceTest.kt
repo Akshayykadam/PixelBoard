@@ -57,7 +57,7 @@ class GboardClipboardRecentLimitPatchSourceTest {
                 "shared/GboardPatchesSettingsPatch.kt",
         )
         assertTrue(settings.contains("        gboardClipboardRetentionTextPatch,\n"))
-        assertTrue(settings.contains("addPinTips(text, file.parentFile.name, is18610)"))
+        assertTrue(settings.contains("addPinTips(text, file.parentFile.name, version)"))
     }
 
     @Test

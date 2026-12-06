@@ -73,11 +73,16 @@ internal val gboardClipboardRetentionTextPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
+        findMutableMethodOrNull(GboardMethodTarget("Lfqz;", "f", emptyList(), "I"))?.resolveStringAfterLoad(0x7f1401a4)
+        findMutableMethodOrNull(GboardMethodTarget("Lful;", "apply", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;"))
+            ?.resolveStringAfterLoad(0x7f14019c)
         findMutableMethodOrNull(CLIPBOARD_PIN_TIP_18610)?.resolveStringAfterLoad(0x7f1401a3)
         findMutableMethodOrNull(CLIPBOARD_EMPTY_STATE_18610)?.resolveStringAfterLoad(0x7f14019b)
         findMutableMethodOrNull(CLIPBOARD_TIP_TEXT)?.resolveStringAfterLoad(PIN_TIP_STRING)
         findMutableMethodOrNull(CLIPBOARD_EMPTY_STATE)?.resolveStringAfterLoad(EMPTY_SUBTITLE_STRING)
-        findMutableMethodOrNull(CLIPBOARD_INTRO_CARD)?.applyIntroCardTextAfterInflate()
+        findMutableMethodOrNull(CLIPBOARD_INTRO_CARD)?.applyIntroCardTextAfterInflate(INTRO_CARD_LAYOUT)
+        findMutableMethodOrNull(GboardMethodTarget(CLIPBOARD_INTRO_CARD.ownerDescriptor, "ar", emptyList(), "V"))
+            ?.applyIntroCardTextAfterInflate(0x7f0e0062)
 
         findMutableMethodOrNull(CLIPBOARD_TIP_TEXT_1863_ADAPTER)?.resolveStringAfterLoad(PIN_TIP_STRING_1863)
         findMutableMethodOrNull(CLIPBOARD_TIP_TEXT_1863_TRIM)?.resolveStringAfterLoad(PIN_TIP_STRING_1863)
@@ -105,12 +110,12 @@ private fun MutableMethod.resolveStringAfterLoad(stringId: Int) {
 }
 
 // Hand the freshly inflated card to the runtime so it can replace the "1 hour" text.
-private fun MutableMethod.applyIntroCardTextAfterInflate() {
+private fun MutableMethod.applyIntroCardTextAfterInflate(layoutId: Int) {
     val call = RuntimeCallId.CLIPBOARD_RETENTION_TEXT_RUNTIME_APPLY_INTRO_CARD_TEXT
     val instructions = implementation?.instructions ?: return
     if (instructions.any { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }) return
     val layoutIndex = instructions.indexOfFirst {
-        it.isOpcode("CONST") && (it as NarrowLiteralInstruction).narrowLiteral == INTRO_CARD_LAYOUT
+        it.isOpcode("CONST") && (it as NarrowLiteralInstruction).narrowLiteral == layoutId
     }
     if (layoutIndex == -1) return
     val inflateIndex = (layoutIndex until instructions.size).firstOrNull {

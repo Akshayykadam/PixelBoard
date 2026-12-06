@@ -34,6 +34,11 @@ private data class LanguageCycleTarget(
 
 private val LANGUAGE_CYCLE_TARGETS = listOf(
     LanguageCycleTarget(
+        GboardMethodTarget("Lpiq;", "u", listOf("Z", "Lpib;"), "Z"),
+        "Lrig;->e(Lpho;Z)Lpho;",
+        "Lpho;",
+    ),
+    LanguageCycleTarget(
         method = GboardMethodTarget(
             classType = "Lozt;",
             name = "t",

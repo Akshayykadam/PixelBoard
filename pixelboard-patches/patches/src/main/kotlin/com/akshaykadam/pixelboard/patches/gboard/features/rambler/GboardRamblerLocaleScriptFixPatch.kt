@@ -58,6 +58,9 @@ internal val gboardRamblerLocaleScriptFixPatch = bytecodePatch(
         findMutableMethodOrNull(s3RequestMutatorTarget18610)?.patchS3PrimaryLanguage(
             "Loaa;", "Lvma;", "Ladfo;->h(Lvma;)Ladyu;",
         )
+        findMutableMethodOrNull(GboardMethodTarget("Lkup;", "a", listOf("Laaxb;"), "V"))?.patchS3PrimaryLanguage(
+            "Lktt;", "Lskw;", "Laakf;->h(Lskw;)Labjc;",
+        )
     }
 }
 
@@ -70,12 +73,13 @@ private fun MutableMethod.patchS3PrimaryLanguage(
     val call = RuntimeCallId.RAMBLER_VOICE_SCRIPT_QUALIFY_S3_PRIMARY
     if (instructions.any { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }) return
 
-    val primaryIndex = instructions.indexOfFirst { it.isFieldReference("$sessionType->b:$languageType") }
-    val primary = instructions.getOrNull(primaryIndex) as? TwoRegisterInstruction ?: return
-    val encodeIndex = (primaryIndex + 1 until instructions.size).firstOrNull {
-        instructions[it].isMethodReference(serializeLocale)
-    } ?: return
-    val tagRegister = instructions[encodeIndex].invokeRegisters(serializeLocale)?.singleOrNull() ?: return
+    val encodeIndex = instructions.indexOfFirst { it.isMethodReference(serializeLocale) }
+    val encoder = instructions.getOrNull(encodeIndex) ?: return
+    val tagRegister = encoder.invokeRegisters(serializeLocale)?.singleOrNull() ?: return
+    val primary = instructions.subList(0, encodeIndex).lastOrNull {
+        it.isFieldReference("$sessionType->b:$languageType") &&
+            (it as? TwoRegisterInstruction)?.registerA == tagRegister
+    } as? TwoRegisterInstruction ?: return
     val result = instructions.getOrNull(encodeIndex + 1) as? OneRegisterInstruction ?: return
     if (!result.isOpcode("MOVE_RESULT_OBJECT") || result.registerA > 15 ||
         primary.registerB > 15 || tagRegister != primary.registerA || result.registerA == tagRegister

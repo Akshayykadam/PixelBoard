@@ -169,6 +169,22 @@ PY
     -r="$BUILD_STAGE/patching-result.json" \
     "$INPUT_APK"
 
+python3 - "$BUILD_STAGE/patching-result.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as file:
+    result = json.load(file)
+required = {"Advanced Voice Typing", "AI Writing Tools", "Package Rename"}
+applied = {patch["name"] for patch in result["appliedPatches"]}
+missing = required - applied
+if missing or result["failedPatches"] or not all(step["success"] for step in result["patchingSteps"]):
+    sys.exit(
+        f"PixelBoard patching failed for {result['packageVersion']}. "
+        f"Required patches missing: {', '.join(sorted(missing)) or 'none'}."
+    )
+PY
+
 python3 tools/sanitize_apk_resources.py "$BUILD_STAGE/PixelBoard.apk" "$INPUT_APK" "$KEYSTORE_PATH"
 mv "$BUILD_STAGE/PixelBoard.apk" output/PixelBoard.apk
 mv "$BUILD_STAGE/patching-result.json" output/patching-result.json

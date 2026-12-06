@@ -7,6 +7,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.isRegisterOperation
 import com.akshaykadam.pixelboard.patches.shared.BytecodePatchContext
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.addInstruction
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
 import com.akshaykadam.pixelboard.patches.shared.bytecodePatch
@@ -31,8 +32,12 @@ internal val gboardClipboardTextLimitPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     execute {
-        val is18610 = packageMetadata.versionName == GBOARD_18610_RELEASE
-        val builder = if (is18610) clipboardItemBuilder18610 else clipboardItemBuilder
+        val (builder, binder) = when (packageMetadata.versionName) {
+            GBOARD_1883_RELEASE -> GboardMethodTarget("Lfsl;", "b", clipboardItemBuilderParameters, "Lfqz;") to
+                GboardMethodTarget("Lfsc;", "p", listOf("Lku;", "I"), "V")
+            GBOARD_18610_RELEASE -> clipboardItemBuilder18610 to clipboardCardBinder18610
+            else -> clipboardItemBuilder to clipboardCardBinder
+        }
         val method = findMutableMethodOrNull(builder) ?: return@execute
         val instructions = method.implementation?.instructions ?: return@execute
         val compareIndex = (2 until instructions.lastIndex).firstOrNull { index ->
@@ -45,7 +50,6 @@ internal val gboardClipboardTextLimitPatch = bytecodePatch(
         } ?: return@execute
 
         method.addInstruction(compareIndex, "const v8, $CLIPBOARD_TEXT_LIMIT")
-        val binder = if (is18610) clipboardCardBinder18610 else clipboardCardBinder
         limitClipboardCardPreview(binder, builder.returnType)
     }
 }
@@ -53,17 +57,20 @@ internal val gboardClipboardTextLimitPatch = bytecodePatch(
 private fun BytecodePatchContext.limitClipboardCardPreview(binder: GboardMethodTarget, clipboardItemType: String) {
     val method = findMutableMethodOrNull(binder) ?: return
     val implementation = method.implementation ?: return
-    if (implementation.registerCount != 15) return
+    val is1883 = binder.ownerDescriptor == "Lfsc;"
+    if (implementation.registerCount != if (is1883) 16 else 15) return
+    val clip = if (is1883) 2 else 3
+    val text = if (is1883) 14 else 13
     val instructions = implementation.instructions
     val textIndex = (0 until instructions.size - 5).firstOrNull { index ->
-        instructions[index].isInvoke("INVOKE_VIRTUAL", "$clipboardItemType->i()Ljava/lang/String;", 3) &&
-            instructions[index + 1].isRegisterOperation("MOVE_RESULT_OBJECT", 13) &&
+        instructions[index].isInvoke("INVOKE_VIRTUAL", "$clipboardItemType->i()Ljava/lang/String;", clip) &&
+            instructions[index + 1].isRegisterOperation("MOVE_RESULT_OBJECT", text) &&
             instructions[index + 2].isInvoke(
-                "INVOKE_STATIC", "Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z", 13,
+                "INVOKE_STATIC", "Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z", text,
             ) &&
             instructions[index + 3].isRegisterOperation("MOVE_RESULT", 0) &&
             instructions[index + 4].isRegisterOperation("IF_NEZ", 0) &&
-            instructions[index + 5].isInvoke("INVOKE_VIRTUAL", "$clipboardItemType->m()Z", 3)
+            instructions[index + 5].isInvoke("INVOKE_VIRTUAL", "$clipboardItemType->m()Z", clip)
     } ?: return
 
     // Bound the text handed to TextView. The card's click listener still holds the full clip item.

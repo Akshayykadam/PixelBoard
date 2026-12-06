@@ -47,6 +47,7 @@ private val CLIPBOARD_RETENTION_GETTER_18610 = GboardMethodTarget(
 private val CLIPBOARD_RETENTION_GETTERS = listOf(
     CLIPBOARD_RETENTION_GETTER,
     CLIPBOARD_RETENTION_GETTER_1863,
+    GboardMethodTarget("Lfsg;", "a", listOf("Landroid/content/Context;"), "J"),
     CLIPBOARD_RETENTION_GETTER_18610,
 )
 

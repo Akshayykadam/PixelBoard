@@ -2,6 +2,7 @@ package com.akshaykadam.pixelboard.patches.gboard.features.clipboard
 
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.BytecodePatchContext
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
@@ -22,6 +23,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private val clipboardOnStartInputViewTargets = listOf(
+    GboardMethodTarget(
+        "Lfsp;", "fH", listOf("Lpho;", "Landroid/view/inputmethod/EditorInfo;", "Z", "Ljava/util/Map;", "Lojw;"), "Z",
+    ),
     GboardMethodTarget(
         classType = "Lfrc;",
         name = "ft",
@@ -65,7 +69,8 @@ internal val gboardClipboardSyncPatch = bytecodePatch(
         }
 
         val igetFIndex = instructions.indexOfFirst { instruction ->
-            instruction.isFieldReference("Lfrc;->f:Lfqx;") ||
+            instruction.isFieldReference("Lfsp;->f:Lfsl;") ||
+                instruction.isFieldReference("Lfrc;->f:Lfqx;") ||
                 instruction.isFieldReference("Lfml;->f:Lfmg;") ||
                 (instruction.opcode == Opcode.IGET_OBJECT &&
                     ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.name == "f")
@@ -86,16 +91,31 @@ internal val gboardClipboardSyncPatch = bytecodePatch(
     }
 }
 
+private data class ScreenshotObserverTargets(
+    val handler: String,
+    val importer: String,
+    val start: String,
+    val stop: String,
+)
+
 private fun BytecodePatchContext.installScreenshotClipboardObserver() {
-    val is18610 = packageMetadata.versionName == GBOARD_18610_RELEASE
-    val handler = if (is18610) "Ljbn;" else "Lfok;"
-    val importerOwner = if (is18610) "Lipj;" else "Lfch;"
-    val stopReceiver = if (is18610) 5 else 4
-    val importScratch = if (is18610) "v2" else "v1"
+    val version = packageMetadata.versionName
+    val (handler, importerOwner, startName, stopName) = when (version) {
+        GBOARD_1883_RELEASE -> ScreenshotObserverTargets("Lfsl;", "Lffi;", "v", "s")
+        GBOARD_18610_RELEASE -> ScreenshotObserverTargets("Ljbn;", "Lipj;", "q", "n")
+        else -> ScreenshotObserverTargets("Lfok;", "Lfch;", "q", "n")
+    }
+    val stopReceiver = if (version == GBOARD_1883_RELEASE || version == GBOARD_18610_RELEASE) 5 else 4
+    val importScratch = if (stopReceiver == 5) "v2" else "v1"
     val observerField = "$handler->p:Landroid/database/ContentObserver;"
-    val contextField = "$handler->c:Landroid/content/Context;"
-    val startMethod = findMutableMethodOrNull(GboardMethodTarget(handler, "q", listOf("Z"), "V")) ?: return
-    val stopMethod = findMutableMethodOrNull(GboardMethodTarget(handler, "n", emptyList(), "V")) ?: return
+    val is1883 = version == GBOARD_1883_RELEASE
+    val contextField = "$handler->${if (is1883) "b" else "c"}:Landroid/content/Context;"
+    val importUri = if (is1883) "v9" else "v4"
+    val importName = if (is1883) "v1" else "p0"
+    val importNameRegister = if (is1883) 1 else 13
+    val importRegisterCount = if (is1883) 10 else 14
+    val startMethod = findMutableMethodOrNull(GboardMethodTarget(handler, startName, listOf("Z"), "V")) ?: return
+    val stopMethod = findMutableMethodOrNull(GboardMethodTarget(handler, stopName, emptyList(), "V")) ?: return
     val importMethod = findMutableMethodOrNull(
         GboardMethodTarget(importerOwner, "call", emptyList(), "Ljava/lang/Object;"),
     ) ?: return
@@ -103,7 +123,7 @@ private fun BytecodePatchContext.installScreenshotClipboardObserver() {
     val start = startMethod.implementation ?: return
     val stop = stopMethod.implementation ?: return
     val importer = importMethod.implementation ?: return
-    if (start.registerCount != 8 || stop.registerCount != stopReceiver + 1 || importer.registerCount != 14) return
+    if (start.registerCount != 8 || stop.registerCount != stopReceiver + 1 || importer.registerCount != importRegisterCount) return
 
     val startIndex = start.instructions.indexOfFirst {
         it.isFieldReference(observerField) && it.opcode == Opcode.IPUT_OBJECT &&
@@ -115,7 +135,7 @@ private fun BytecodePatchContext.installScreenshotClipboardObserver() {
     }
     val importIndex = importer.instructions.indexOfFirst {
         it.isFieldReference("$handler->q:Ljava/lang/String;") && it.opcode == Opcode.IPUT_OBJECT &&
-            (it as? TwoRegisterInstruction)?.registerA == 13 && it.registerB == 0
+            (it as? TwoRegisterInstruction)?.registerA == importNameRegister && it.registerB == 0
     }
     if (startIndex < 0 || stopIndex < 0 || importIndex < 1) return
     val existingGuard = importer.instructions[importIndex - 1] as? BuilderOffsetInstruction ?: return
@@ -140,7 +160,7 @@ private fun BytecodePatchContext.installScreenshotClipboardObserver() {
         importIndex,
         """
             iget-object $importScratch, v0, $contextField
-            ${RuntimeCallEmitter.invoke(RuntimeCallId.SCREENSHOT_CLIPBOARD_SHOULD_IMPORT, "$importScratch, v4, p0")}
+            ${RuntimeCallEmitter.invoke(RuntimeCallId.SCREENSHOT_CLIPBOARD_SHOULD_IMPORT, "$importScratch, $importUri, $importName")}
             move-result $importScratch
             if-eqz $importScratch, :pixelboard_skip_screenshot
         """.trimIndent(),

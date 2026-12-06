@@ -19,6 +19,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEm
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
 import java.util.WeakHashMap
 
 internal enum class GboardFlagFamilyArgumentShape {
@@ -174,6 +175,10 @@ private val gboardFlagFamilyComposerPatch = bytecodePatch(
         )
 
         val (targetMethod, targetField) = when {
+            packageMetadata.versionName == GBOARD_1883_RELEASE -> {
+                GboardMethodTarget("Lomn;", "g", emptyList(), "Ljava/lang/Object;") to
+                    GboardFieldTarget("Lomn;", "a", "Ljava/lang/String;")
+            }
             packageMetadata.versionName == GBOARD_18610_RELEASE -> {
                 targetMethod18610Release to targetField18610Release
             }
@@ -206,7 +211,11 @@ private val gboardFlagFamilyComposerPatch = bytecodePatch(
         )
 
         val targetFallbackMethod = GboardMethodTarget(
-            classType = if (targetMethod == targetMethod18610Release) "Lrqd;" else "Lodf;",
+            classType = when (packageMetadata.versionName) {
+                GBOARD_1883_RELEASE -> "Lome;"
+                GBOARD_18610_RELEASE -> "Lrqd;"
+                else -> "Lodf;"
+            },
             name = "g",
             parameterTypes = emptyList(),
             returnType = "Ljava/lang/Object;",
@@ -556,7 +565,8 @@ private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction
             field.definingClass == "Loeg;" && field.name == "a" ||
             field.definingClass == "Lokr;" && field.name == "a" ||
             field.definingClass == "Lody;" && field.name == "a" ||
-            field.definingClass == "Lrqx;" && field.name == "a") &&
+            field.definingClass == "Lrqx;" && field.name == "a" ||
+            field.definingClass == "Lomw;" && field.name == "a") &&
         field.type == "Ljava/lang/Object;"
 }
 
