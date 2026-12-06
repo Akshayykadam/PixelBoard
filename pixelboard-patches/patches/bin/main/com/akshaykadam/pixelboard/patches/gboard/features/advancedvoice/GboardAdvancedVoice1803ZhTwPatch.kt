@@ -60,9 +60,17 @@ internal val gboardAdvancedVoice1803ZhTwPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
-        // Verified against 18.4.1, 18.5.3, and 18.6.3 release-arm64-v8a.
+        // The fused split readiness check is used by the newer release builds.
         // Keep the old locale/MDD hooks restricted to their 18.0.3 targets.
         val fusedReadiness = findMutableMethodOrNull(
+            GboardMethodTarget("Lsye;", "a", emptyList(), "Z"),
+        ) ?: findMutableMethodOrNull(
+            GboardMethodTarget("Lvzb;", "a", emptyList(), "Z"),
+        )?.takeIf { method ->
+            val body = method.implementation?.instructions.orEmpty()
+            body.any { it.isMethodReference("Ltsn;->e(Ltsj;)Z") } &&
+                body.any { it.isFieldReference("Lrpd;->b:Ltsj;") }
+        } ?: findMutableMethodOrNull(
             GboardMethodTarget("Lsmi;", "a", emptyList(), "Z"),
         )?.takeIf { method ->
             val body = method.implementation?.instructions.orEmpty()

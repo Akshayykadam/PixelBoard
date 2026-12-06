@@ -16,8 +16,12 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.akshaykadam.pixelboard.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFeatureMarkerPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.applyGboardApplicationDisplayName
+import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.gboardLocalSigningCertificatePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.gboardPackageRenameResourcePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.isValidGboardAppDisplayName
+import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.isValidSigningCertificateSha256
+import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.SIGNING_CERTIFICATE_SHA256_OPTION
+import com.akshaykadam.pixelboard.patches.gboard.features.phenotype.gboardPhenotypeBaselinePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingToolsFeatureMarkerPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingTools1803AutoFixAcceptancePatch
@@ -25,10 +29,12 @@ import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiW
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingTools1803GenAiInitPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingTools1803GenAiRefreshPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingTools1803SmartEditInitPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingTools1883HandlerTagPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import com.akshaykadam.pixelboard.patches.gboard.shared.gboardPatchesSettingsPatch
 import com.akshaykadam.pixelboard.patches.gboard.shared.generated.GboardTargetAdmission
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD_SIGNATURE_BYPASS
 
 private fun gboardPublicResourcePatch(
     featureId: String,
@@ -80,6 +86,7 @@ val gboardAiWritingToolsPatch = gboardPublicResourcePatch(
         gboardAiWritingTools1803GenAiInitPatch,
         gboardAiWritingTools1803GenAiRefreshPatch,
         gboardAiWritingTools1803SmartEditInitPatch,
+        gboardAiWritingTools1883HandlerTagPatch,
     )
 }
 
@@ -89,7 +96,7 @@ val gboardSignatureBypassPatch = gboardPublicResourcePatch(
     description = "Bypass Gboard signature whitelist checks and force them to pass.",
     default = true
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(COMPATIBILITY_GBOARD_SIGNATURE_BYPASS)
 
     dependsOn(
         gboardSignatureBypassBytecodePatch
@@ -121,9 +128,18 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
     ) { value ->
         isValidGboardAppDisplayName(value)
     }
+    val signingCertificate = stringOption(
+        key = SIGNING_CERTIFICATE_SHA256_OPTION,
+        title = "Signing certificate SHA-256",
+        description = "Optional SHA-256 digest of the certificate used to sign PixelBoard for Gboard 18.6.10 and 18.8.3.",
+    ) { value ->
+        isValidSigningCertificateSha256(value)
+    }
 
     dependsOn(
-        gboardPackageRenameResourcePatch
+        gboardPackageRenameResourcePatch,
+        gboardLocalSigningCertificatePatch { signingCertificate.value },
+        gboardPhenotypeBaselinePatch,
     )
 
     finalize {

@@ -199,7 +199,7 @@ private fun BytecodePatchContext.suppressRamblerFeedbackAccessPoint() {
                 .firstOrNull() ?: return@run null
             val itemClass = mutableClassDefByOrNull(itemType) ?: return@run null
             itemClass.methods.firstOrNull {
-                it.name == "a" && it.returnType == "Z" && it.parameterTypes == listOf("Landroid/content/Context;")
+                it.returnType == "Z" && it.parameterTypes == listOf("Landroid/content/Context;")
             }
         } ?: return
 

@@ -2,6 +2,8 @@ package com.akshaykadam.pixelboard.patches.gboard.registry
 
 import com.google.gson.JsonParser
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.gboardPackageRenameResourcePatch
+import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.SIGNING_CERTIFICATE_SHA256_OPTION
+import com.akshaykadam.pixelboard.patches.gboard.features.phenotype.gboardPhenotypeBaselinePatch
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_PACKAGE_NAME
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_PATCHED_PACKAGE_NAME
@@ -24,7 +26,7 @@ class GboardPackageRenamePatchContractTest {
         assertEquals("Package Rename", patch.name)
         assertEquals(PACKAGE_RENAME_DESCRIPTION, patch.description)
         assertTrue(patch.default)
-        assertEquals(setOf(APP_DISPLAY_NAME_OPTION_KEY), patch.options.keys)
+        assertEquals(setOf(APP_DISPLAY_NAME_OPTION_KEY, SIGNING_CERTIFICATE_SHA256_OPTION), patch.options.keys)
         val option = patch.options[APP_DISPLAY_NAME_OPTION_KEY]
         assertEquals(APP_DISPLAY_NAME_OPTION_DESCRIPTION, option.description)
         assertEquals(APP_DISPLAY_NAME_DEFAULT, option.default)
@@ -32,8 +34,10 @@ class GboardPackageRenamePatchContractTest {
         assertTrue(option.required)
         assertEquals("kotlin.String", option.type.toString())
         assertEquals(APP_DISPLAY_NAME_PRESETS, option.values)
-        assertEquals(1, patch.dependencies.size)
-        assertSame(gboardPackageRenameResourcePatch, patch.dependencies.single())
+        assertFalse(patch.options[SIGNING_CERTIFICATE_SHA256_OPTION].required)
+        assertEquals(3, patch.dependencies.size)
+        assertTrue(patch.dependencies.contains(gboardPackageRenameResourcePatch))
+        assertTrue(patch.dependencies.contains(gboardPhenotypeBaselinePatch))
         assertEquals("com.google.android.inputmethod.latin", GBOARD_PACKAGE_NAME)
         assertEquals("com.akshaykadam.pixelboard", GBOARD_PATCHED_PACKAGE_NAME)
 
@@ -42,7 +46,16 @@ class GboardPackageRenamePatchContractTest {
         assertSame(COMPATIBILITY_GBOARD, compatibilities.single())
         assertEquals(GBOARD_PACKAGE_NAME, compatibilities.single().packageName)
         assertEquals(
-            listOf(TARGET_VERSION, TARGET_VERSION_1831, TARGET_VERSION_1831_RELEASE, TARGET_VERSION_1841_RELEASE, TARGET_VERSION_1853_RELEASE, TARGET_VERSION_1863_RELEASE),
+            listOf(
+                TARGET_VERSION,
+                TARGET_VERSION_1831,
+                TARGET_VERSION_1831_RELEASE,
+                TARGET_VERSION_1841_RELEASE,
+                TARGET_VERSION_1853_RELEASE,
+                TARGET_VERSION_1863_RELEASE,
+                TARGET_VERSION_18610_RELEASE,
+                TARGET_VERSION_1883_RELEASE,
+            ),
             compatibilities.single().targets.map { target -> target.version },
         )
         assertTrue(compatibilities.single().targets.none { target -> target.isExperimental })
@@ -60,8 +73,8 @@ class GboardPackageRenamePatchContractTest {
         assertEquals(PACKAGE_RENAME_DESCRIPTION, row.get("description").asString)
         assertTrue(row.getAsJsonArray("dependencies").isEmpty)
         val options = row.getAsJsonArray("options")
-        assertEquals(1, options.size())
-        val option = options.single().asJsonObject
+        assertEquals(2, options.size())
+        val option = options.map { it.asJsonObject }.single { it.get("key").asString == APP_DISPLAY_NAME_OPTION_KEY }
         assertEquals(APP_DISPLAY_NAME_OPTION_KEY, option.get("key").asString)
         assertEquals(APP_DISPLAY_NAME_OPTION_TITLE, option.get("title").asString)
         assertEquals(APP_DISPLAY_NAME_OPTION_DESCRIPTION, option.get("description").asString)
@@ -77,7 +90,16 @@ class GboardPackageRenamePatchContractTest {
         val packages = row.getAsJsonObject("compatiblePackages")
         assertEquals(setOf(GBOARD_PACKAGE_NAME), packages.keySet())
         assertEquals(
-            listOf(TARGET_VERSION, TARGET_VERSION_1831, TARGET_VERSION_1831_RELEASE, TARGET_VERSION_1841_RELEASE, TARGET_VERSION_1853_RELEASE, TARGET_VERSION_1863_RELEASE),
+            listOf(
+                TARGET_VERSION,
+                TARGET_VERSION_1831,
+                TARGET_VERSION_1831_RELEASE,
+                TARGET_VERSION_1841_RELEASE,
+                TARGET_VERSION_1853_RELEASE,
+                TARGET_VERSION_1863_RELEASE,
+                TARGET_VERSION_18610_RELEASE,
+                TARGET_VERSION_1883_RELEASE,
+            ),
             packages.getAsJsonArray(GBOARD_PACKAGE_NAME).map { it.asString },
         )
     }
@@ -134,6 +156,8 @@ class GboardPackageRenamePatchContractTest {
         const val TARGET_VERSION_1841_RELEASE = "18.4.1.985164140-release-arm64-v8a"
         const val TARGET_VERSION_1853_RELEASE = "18.5.3.993608717-release-arm64-v8a"
         const val TARGET_VERSION_1863_RELEASE = "18.6.3.1002251336-release-arm64-v8a"
+        const val TARGET_VERSION_18610_RELEASE = "18.6.10.1002251336-release-arm64-v8a"
+        const val TARGET_VERSION_1883_RELEASE = "18.8.3.1022711984-release-arm64-v8a"
         const val PACKAGE_RENAME_DESCRIPTION =
             "Rename the package to com.akshaykadam.pixelboard " +
                 "and allow a custom app name so it can be installed alongside " +

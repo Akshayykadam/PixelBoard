@@ -8,6 +8,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.PIXELBOARD_SETTINGS_TITL
 import com.akshaykadam.pixelboard.patches.gboard.shared.PIXELBOARD_SPELL_CHECKER_LABEL
 import com.akshaykadam.pixelboard.patches.gboard.shared.PIXELBOARD_SPELL_CHECKER_SETTINGS_LABEL
 import com.akshaykadam.pixelboard.patches.gboard.shared.applyGboardPatchesSettings
+import com.akshaykadam.pixelboard.patches.gboard.shared.applyLauncherIconDefaultValue
 import com.akshaykadam.pixelboard.patches.gboard.shared.applyPixelboardBranding
 import com.akshaykadam.pixelboard.patches.gboard.shared.readGboardSettingsStringValues
 import java.io.ByteArrayInputStream
@@ -517,7 +518,7 @@ class GboardPackageRenameTransformTest {
         val launcherActivity = elements(manifest, "activity").single { activity ->
             androidAttribute(activity, "name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
         }
-        assertEquals("false", androidAttribute(launcherActivity, "enabled"))
+        assertEquals("true", androidAttribute(launcherActivity, "enabled"))
 
         settings.forEach { document ->
             assertEquals(PIXELBOARD_SETTINGS_TITLE, androidAttribute(document.documentElement, "title"))
@@ -635,11 +636,29 @@ class GboardPackageRenameTransformTest {
         val launcherActivity = elements(manifest, "activity").single { activity ->
             androidAttribute(activity, "name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
         }
-        assertEquals("false", androidAttribute(launcherActivity, "enabled"))
+        assertEquals("true", androidAttribute(launcherActivity, "enabled"))
 
         settings.forEach { document ->
             assertEquals(PIXELBOARD_SETTINGS_TITLE, androidAttribute(document.documentElement, "title"))
         }
+    }
+
+    @Test
+    fun `applyLauncherIconDefaultValue sets defaultValue true for show_launcher_icon switch`() {
+        val preferencesXml = parse(
+            """<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+                <SwitchPreferenceCompat android:key="@string/string_0x7f140a83" android:persistent="true" />
+                <SwitchPreferenceCompat android:key="@string/other_pref" android:persistent="true" />
+            </PreferenceScreen>""",
+            namespaceAware = true,
+        )
+        val stringValues = mapOf("string_0x7f140a83" to "show_launcher_icon")
+
+        applyLauncherIconDefaultValue(preferencesXml, stringValues)
+
+        val switches = elements(preferencesXml, "SwitchPreferenceCompat")
+        assertEquals("true", androidAttribute(switches[0], "defaultValue"))
+        assertEquals(null, androidAttribute(switches[1], "defaultValue"))
     }
 
     @Test

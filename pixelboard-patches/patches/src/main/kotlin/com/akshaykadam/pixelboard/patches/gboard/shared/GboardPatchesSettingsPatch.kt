@@ -135,6 +135,7 @@ private fun applyPatchesSettingsPatch(includeUpdater: Boolean) = with(context) {
     applySpellCheckerXmlOverride()
     applyEmojiSuggestionXmlOverride(settingsStringValues)
     applyClipboardXmlOverride(settingsStringValues)
+    applyLauncherIconXmlOverride(settingsStringValues)
     applyPixelboardStringsOverride(includeUpdater)
 }
 
@@ -324,7 +325,7 @@ internal fun applyPixelboardBranding(
     val launcherActivity = application.childElements("activity").firstOrNull {
         it.androidAttribute("name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
     }
-    launcherActivity?.setAndroidAttribute("enabled", "false")
+    launcherActivity?.setAndroidAttribute("enabled", "true")
 
     val settingsActivity = application.childElements("activity").firstOrNull {
         it.androidAttribute("name") == GBOARD_SETTINGS_ACTIVITY_CLASS
@@ -402,6 +403,29 @@ internal fun applyClipboardXmlOverride(stringValues: Map<String, String>) = with
             }
         }
     } catch (_: Throwable) {
+    }
+}
+
+context(context: ResourcePatchContext)
+internal fun applyLauncherIconXmlOverride(stringValues: Map<String, String>) = with(context) {
+    try {
+        document("res/xml/setting_preferences.xml").use { doc ->
+            applyLauncherIconDefaultValue(doc, stringValues)
+        }
+    } catch (_: Throwable) {
+    }
+}
+
+internal fun applyLauncherIconDefaultValue(
+    doc: Document,
+    stringValues: Map<String, String>,
+) {
+    val switches = doc.getElementsByTagName("SwitchPreferenceCompat")
+    for (i in 0 until switches.length) {
+        val element = switches.item(i) as? Element ?: continue
+        if (resolveGboardSettingsKey(element.androidAttribute("key"), stringValues) == "show_launcher_icon") {
+            element.setAndroidAttribute("defaultValue", "true")
+        }
     }
 }
 

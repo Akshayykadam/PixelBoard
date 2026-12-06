@@ -8,6 +8,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.PIXELBOARD_SETTINGS_TITL
 import com.akshaykadam.pixelboard.patches.gboard.shared.PIXELBOARD_SPELL_CHECKER_LABEL
 import com.akshaykadam.pixelboard.patches.gboard.shared.PIXELBOARD_SPELL_CHECKER_SETTINGS_LABEL
 import com.akshaykadam.pixelboard.patches.gboard.shared.applyGboardPatchesSettings
+import com.akshaykadam.pixelboard.patches.gboard.shared.applyLauncherIconDefaultValue
 import com.akshaykadam.pixelboard.patches.gboard.shared.applyPixelboardBranding
 import com.akshaykadam.pixelboard.patches.gboard.shared.readGboardSettingsStringValues
 import java.io.ByteArrayInputStream
@@ -449,7 +450,7 @@ class GboardPackageRenameTransformTest {
         val settings = loadSettingsDocuments()
 
         applyGboardPackageRename(manifest, settings)
-        applyGboardPatchesSettings(manifest, settings)
+        applyGboardPatchesSettings(manifest, settings, includeUpdater = true)
         val beforeSecondRename = listOf(manifest, *settings.toTypedArray()).map(::serialize)
         val secondResult = applyGboardPackageRename(manifest, settings)
 
@@ -458,7 +459,7 @@ class GboardPackageRenameTransformTest {
             beforeSecondRename,
             listOf(manifest, *settings.toTypedArray()).map(::serialize),
         )
-        assertFinalSettingsIdentity(manifest, settings)
+        assertFinalSettingsIdentity(manifest, settings, includeUpdater = true)
     }
 
     @Test
@@ -469,7 +470,7 @@ class GboardPackageRenameTransformTest {
         applyGboardPatchesSettings(manifest, settings)
         applyGboardPackageRename(manifest, settings)
 
-        assertFinalSettingsIdentity(manifest, settings)
+        assertFinalSettingsIdentity(manifest, settings, includeUpdater = false)
     }
 
     @Test
@@ -513,6 +514,11 @@ class GboardPackageRenameTransformTest {
             androidAttribute(activity, "name") == GBOARD_SETTINGS_ACTIVITY_CLASS
         }
         assertEquals(PIXELBOARD_SETTINGS_TITLE, androidAttribute(settingsActivity, "label"))
+
+        val launcherActivity = elements(manifest, "activity").single { activity ->
+            androidAttribute(activity, "name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
+        }
+        assertEquals("true", androidAttribute(launcherActivity, "enabled"))
 
         settings.forEach { document ->
             assertEquals(PIXELBOARD_SETTINGS_TITLE, androidAttribute(document.documentElement, "title"))
@@ -567,12 +573,16 @@ class GboardPackageRenameTransformTest {
     }
 
     @Test
-    fun `settings cleanup removes exact promotional keys and preserves unknown headers`() {
+    fun `settings cleanup removes hidden keys and preserves unknown headers`() {
         val settings = loadSettingsDocuments()
         val headerTag = "com.google.android.libraries.inputmethod.settings.widget.HeaderPreference"
-        val keys = listOf(
+        val hiddenKeys = listOf(
             "settings_header_rate_us",
             "@string/feedback_alias",
+            "settings_header_privacy",
+            "@string/about_key",
+        )
+        val preservedKeys = listOf(
             "corporate_settings",
             "feedback_preferences",
             "@string/unresolved",
@@ -582,7 +592,7 @@ class GboardPackageRenameTransformTest {
             val category = elements(document, "androidx.preference.PreferenceCategory").lastOrNull()
                 ?: document.documentElement
             // These entries follow About and deliberately have no fragment attribute.
-            keys.forEach { key ->
+            (hiddenKeys + preservedKeys).forEach { key ->
                 val entry = document.createElement(headerTag)
                 entry.setAttributeNS(ANDROID_NS, "android:key", key)
                 entry.setAttributeNS(ANDROID_NS, "android:title", "@string/string_0x7f140bd7")
@@ -592,6 +602,7 @@ class GboardPackageRenameTransformTest {
         val stringValues = mapOf(
             "feedback_alias" to "@string/feedback_key",
             "feedback_key" to "settings_header_help_and_feedback",
+            "about_key" to "settings_header_about",
             "cycle_a" to "@string/cycle_b",
             "cycle_b" to "@string/cycle_a",
         )
@@ -600,9 +611,8 @@ class GboardPackageRenameTransformTest {
 
         settings.forEach { document ->
             val remainingKeys = elements(document, headerTag).map { androidAttribute(it, "key") }
-            assertFalse(remainingKeys.contains(keys[0]))
-            assertFalse(remainingKeys.contains(keys[1]))
-            keys.drop(2).forEach { key -> assertTrue("Missing non-promotional header $key", remainingKeys.contains(key)) }
+            hiddenKeys.forEach { key -> assertFalse("Visible hidden header $key", remainingKeys.contains(key)) }
+            preservedKeys.forEach { key -> assertTrue("Missing header $key", remainingKeys.contains(key)) }
         }
     }
 
@@ -623,9 +633,32 @@ class GboardPackageRenameTransformTest {
         }
         assertEquals(PIXELBOARD_SETTINGS_TITLE, androidAttribute(settingsActivity, "label"))
 
+        val launcherActivity = elements(manifest, "activity").single { activity ->
+            androidAttribute(activity, "name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
+        }
+        assertEquals("true", androidAttribute(launcherActivity, "enabled"))
+
         settings.forEach { document ->
             assertEquals(PIXELBOARD_SETTINGS_TITLE, androidAttribute(document.documentElement, "title"))
         }
+    }
+
+    @Test
+    fun `applyLauncherIconDefaultValue sets defaultValue true for show_launcher_icon switch`() {
+        val preferencesXml = parse(
+            """<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+                <SwitchPreferenceCompat android:key="@string/string_0x7f140a83" android:persistent="true" />
+                <SwitchPreferenceCompat android:key="@string/other_pref" android:persistent="true" />
+            </PreferenceScreen>""",
+            namespaceAware = true,
+        )
+        val stringValues = mapOf("string_0x7f140a83" to "show_launcher_icon")
+
+        applyLauncherIconDefaultValue(preferencesXml, stringValues)
+
+        val switches = elements(preferencesXml, "SwitchPreferenceCompat")
+        assertEquals("true", androidAttribute(switches[0], "defaultValue"))
+        assertEquals(null, androidAttribute(switches[1], "defaultValue"))
     }
 
     @Test
@@ -649,6 +682,7 @@ class GboardPackageRenameTransformTest {
     private fun assertFinalSettingsIdentity(
         manifest: Document,
         settings: List<Document>,
+        includeUpdater: Boolean,
     ) {
         assertEquals(FINAL_PACKAGE, manifest.documentElement.getAttribute("package"))
         assertFalse(serialize(manifest).contains(DOUBLE_PREFIX))
@@ -666,7 +700,12 @@ class GboardPackageRenameTransformTest {
             val matchingIntents = elements(document, "intent").filter { intent ->
                 androidAttribute(intent, "targetClass") == SETTINGS_ACTIVITY_CLASS
             }
-            assertEquals(2, matchingIntents.size)
+            val expectedActions = if (includeUpdater) {
+                listOf("android.intent.action.MAIN", "com.akshaykadam.pixelboard.action.UPDATES")
+            } else {
+                listOf("android.intent.action.MAIN")
+            }
+            assertEquals(expectedActions, matchingIntents.map { androidAttribute(it, "action") })
             matchingIntents.forEach { intent ->
                 assertEquals(FINAL_PACKAGE, androidAttribute(intent, "targetPackage"))
             }

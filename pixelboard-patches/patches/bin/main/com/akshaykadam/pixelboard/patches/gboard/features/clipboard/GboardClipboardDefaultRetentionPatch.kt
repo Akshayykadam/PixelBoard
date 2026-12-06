@@ -38,9 +38,17 @@ private val CLIPBOARD_RETENTION_GETTER_1863 = GboardMethodTarget(
     listOf("Landroid/content/Context;"),
     "J",
 )
+private val CLIPBOARD_RETENTION_GETTER_18610 = GboardMethodTarget(
+    "Ljbi;",
+    "a",
+    listOf("Landroid/content/Context;"),
+    "J",
+)
 private val CLIPBOARD_RETENTION_GETTERS = listOf(
     CLIPBOARD_RETENTION_GETTER,
     CLIPBOARD_RETENTION_GETTER_1863,
+    GboardMethodTarget("Lfsg;", "a", listOf("Landroid/content/Context;"), "J"),
+    CLIPBOARD_RETENTION_GETTER_18610,
 )
 
 internal val gboardClipboardDefaultRetentionPatch = bytecodePatch(
@@ -49,8 +57,9 @@ internal val gboardClipboardDefaultRetentionPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     execute {
-        findMutableMethodOrNull(CLIPBOARD_RETENTION_GETTER)?.useDefaultRetention()
-        findMutableMethodOrNull(CLIPBOARD_RETENTION_GETTER_1863)?.useDefaultRetention()
+        CLIPBOARD_RETENTION_GETTERS.forEach { target ->
+            findMutableMethodOrNull(target)?.useDefaultRetention()
+        }
     }
 }
 

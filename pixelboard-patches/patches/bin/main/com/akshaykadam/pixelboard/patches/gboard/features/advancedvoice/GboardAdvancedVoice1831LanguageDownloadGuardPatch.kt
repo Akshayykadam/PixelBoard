@@ -14,8 +14,23 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-/** LanguageDownloadQueue.enqueue(languageTag, source, durationConsumer) in 18.3.1 and 18.4.1. */
+/** LanguageDownloadQueue.enqueue(languageTag, source, durationConsumer). */
 private val languageDownloadEnqueueTargets = listOf(
+    GboardMethodTarget("Ltdk;", "c", listOf("Ljava/lang/String;", "Ltee;", "Ljava/util/function/Consumer;"), "V"),
+    // 18.6.10 release
+    GboardMethodTarget(
+        classType = "Lwei;",
+        name = "c",
+        parameterTypes = listOf("Ljava/lang/String;", "Lwfa;", "Ljava/util/function/Consumer;"),
+        returnType = "V",
+    ),
+    // 18.6.3 release
+    GboardMethodTarget(
+        classType = "Lsrp;",
+        name = "c",
+        parameterTypes = listOf("Ljava/lang/String;", "Lssh;", "Ljava/util/function/Consumer;"),
+        returnType = "V",
+    ),
     // 18.5.3 release
     GboardMethodTarget(
         classType = "Lsxs;",

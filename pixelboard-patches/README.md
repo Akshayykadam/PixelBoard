@@ -3,8 +3,8 @@
 <div align="center">
 
 [![Build](https://img.shields.io/badge/Build-Passing-brightgreen?style=flat-square)](https://github.com/Akshayykadam/PixelBoard)
-[![Version](https://img.shields.io/badge/Patch%20Version-1.3.8-blue?style=flat-square)](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.3.8)
-[![Target](https://img.shields.io/badge/Gboard-v18.6.3.100_Release-orange?style=flat-square&logo=google)](https://github.com/Akshayykadam/PixelBoard)
+[![Version](https://img.shields.io/badge/Patch%20Version-1.3.9-blue?style=flat-square)](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.3.9)
+[![Target](https://img.shields.io/badge/Gboard-v18.8.3_Release-orange?style=flat-square&logo=google)](https://github.com/Akshayykadam/PixelBoard)
 [![Author](https://img.shields.io/badge/Author-Akshay%20Kadam-9cf?style=flat-square&logo=github)](https://github.com/Akshayykadam)
 
 **PixelBoard Patch Source for Gboard**
@@ -16,20 +16,20 @@
 **You don't need to build from source unless you want to customize patches:**
 
 <p>
-  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.3.8/PixelBoard-1.3.8.apk">
-    <img src="https://img.shields.io/badge/📥_Download_Stable_APK-v1.3.8_(121_MB)-00C853?style=for-the-badge&logo=android&logoColor=white" height="40" alt="Download PixelBoard Stable APK"/>
+  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.3.9/PixelBoard-1.3.9.apk">
+    <img src="https://img.shields.io/badge/📥_Download_Stable_APK-v1.3.9_(83_MB)-00C853?style=for-the-badge&logo=android&logoColor=white" height="40" alt="Download PixelBoard Stable APK"/>
   </a>
   &nbsp;&nbsp;
-  <a href="https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-6-3-1002251336-release/">
-    <img src="https://img.shields.io/badge/🌐_Stock_Base_APK-APKMirror_(v18.6.3.100)-FF6F00?style=for-the-badge&logo=google&logoColor=white" height="40" alt="Download Stock Gboard Base APK from APKMirror"/>
+  <a href="https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/gboard-the-google-keyboard-18-8-3-1022711984-release-arm64-v8a-android-apk-download/">
+    <img src="https://img.shields.io/badge/🌐_Stock_Base_APK-APKMirror_(v18.8.3)-FF6F00?style=for-the-badge&logo=google&logoColor=white" height="40" alt="Download stock Gboard 18.8.3 arm64-v8a from APKMirror"/>
   </a>
   &nbsp;&nbsp;
-  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.3.8/patches-1.3.8.mpp">
-    <img src="https://img.shields.io/badge/📦_Download_Patch_Bundle-patches--1.3.8.mpp_(1.2_MB)-2979FF?style=for-the-badge&logo=android&logoColor=white" height="40" alt="Download PixelBoard Patch Bundle"/>
+  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.3.9/patches-1.3.9.mpp">
+    <img src="https://img.shields.io/badge/📦_Download_Patch_Bundle-patches--1.3.9.mpp_(1.9_MB)-2979FF?style=for-the-badge&logo=android&logoColor=white" height="40" alt="Download PixelBoard Patch Bundle"/>
   </a>
 </p>
 
-[**⬇️ Direct Download Stable APK (v1.3.8)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.3.8/PixelBoard-1.3.8.apk) • [**🌐 Stock Base APK (APKMirror)**](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-6-3-1002251336-release/) • [**📦 Patch Bundle (.mpp)**](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) • [**📦 Versioned Patch (v1.3.8)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.3.8/patches-1.3.8.mpp) • [**📦 GitHub Releases**](https://github.com/Akshayykadam/PixelBoard/releases)
+[**⬇️ Direct Download Stable APK (v1.3.9)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.3.9/PixelBoard-1.3.9.apk) • [**🌐 Stock Gboard 18.8.3 (APKMirror)**](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/gboard-the-google-keyboard-18-8-3-1022711984-release-arm64-v8a-android-apk-download/) • [**📦 Patch Bundle (.mpp)**](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) • [**📦 Versioned Patch (v1.3.9)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.3.9/patches-1.3.9.mpp) • [**📦 GitHub Releases**](https://github.com/Akshayykadam/PixelBoard/releases)
 
 ---
 
@@ -45,22 +45,22 @@ This repository contains the patch definitions and extension bytecode for **Pixe
 - **Emoji Palette V2 & Super Insert Hub**: Dedicated recent/frequent tabs, rich multi-view super insert, and in-line Smart Compose ghost autocompletion.
 - **Stable AI Writing Assistant**: Proofread and tone rewrite without unwanted experimental prompt bars, ensuring reliable Google server-backed generation.
 - **Device-Gated Backend Selector**: Selectable inference engine (`GBOARD_SERVER`, `PRIVATE_INFERENCE_AICORE`, `PRIVATE_INFERENCE_ASTREA`) on supported Pixel devices.
-- **Material 3 Expressive Rounded Keys**: Belka rounded keyboard styling toggle with runtime Phenotype flag enforcement (#14).
+- **Material 3 Expressive Rounded Keys**: The Expressive look toggle enables Belka rounded keycaps alongside rounded top corners and sunburst toolbar buttons.
 - **Restored Emoji Size Slider & Vibrant Candidate Emojis**: Restores missing emoji scale slider setting and ensures 100% opacity for candidate emojis (#26).
 - **Extended Clipboard History Retention (New Feature)**: Break free from the stock 24-hour limit! Save copied items for 1 hour, 24 hours, 7 days, 30 days, or permanently (Never), integrated into Gboard preferences and PixelBoard Settings with crash-free value migration.
 - **Verbatim Voice Dictation**: Fixed speech dictation in Rambler mode committing spoken prompts verbatim without triggering AI answer responses.
 - **Clipboard History Sync**: Foreground clipboard sync fix for Samsung One UI & Vivo devices (#17).
 - **Multilingual UI & Bloatware Removal**: Fully translated Advanced Settings across 20+ locales with promotional clutter removed and native Personal Dictionary & Physical Keyboard preferences preserved (#91, #94).
 - **Complete Arabic (ar) Localization**: Full Arabic translation for Advanced Settings and AI features (#53).
-- **Standalone Coexistence & Signature Bypass**: Safe side-by-side installation with stock Gboard and bypassed signature checks.
+- **Standalone Installation**: PixelBoard uses its own package ID and signing certificate so it can coexist with stock Gboard.
 - **TalkBack & Screen Reader Accessibility**: Settings rows read as single controls with correct role and state, focus preserved across screen rebuilds, heading navigation, spoken warnings, and restart announcements (#65, #66, #67).
 
 - **App Label**: `PixelBoard`
 - **Package ID**: `com.akshaykadam.pixelboard`
-- **Target App**: Google Keyboard (Gboard) `v18.6.3.100` (`18.6.3.1002251336-release-arm64-v8a` only)
+- **Target App**: Google Keyboard (Gboard), including `18.6.3.1002251336-release-arm64-v8a`, `18.6.10.1002251336-release-arm64-v8a`, and `18.8.3.1022711984-release-arm64-v8a`.
 
 > [!IMPORTANT]
-> **Gboard Version Requirement**: This patch bundle strictly requires Gboard version **18.6.3.100**. Patching older versions (e.g. 18.5 or earlier) will result in missing flag evaluation hooks (`Lodf.g`) and inactive mods.
+> **Gboard 18.6.10 and 18.8.3** use Package Rename, AI Writing Tools, and Advanced Voice Typing. `signing_certificate_sha256` is optional in Morphe Manager (leave blank for on-device signing), while `build.sh` supplies the PixelBoard release certificate’s SHA-256 digest automatically.
 
 > [!NOTE]
 > **Google Pixel Device Requirement**: New features (**Writing Tools V2** and **On-Device AICore / Astrea inference**) are available **only on Google Pixel devices**. Core Rambler Voice Typing, spell checker chips, OCR, and AI writing tools work across all Android devices.
@@ -76,7 +76,7 @@ Build the Android patch bundle (`.mpp`):
 
 The compiled patch bundle will be located at:
 ```text
-patches/build/libs/patches-1.3.8.mpp
+patches/build/libs/patches-1.3.9.mpp
 ```
 
 Run tests to verify all patch contracts and bytecode transformations:
@@ -97,6 +97,7 @@ Run tests to verify all patch contracts and bytecode transformations:
 ## Credits & Upstream Acknowledgements
 
 - **Screen Rotation Grace Period for Rambler Dictation**: Diagnosed and resolved by Francisco Valentim Castilho ([@franciscovalentim](https://github.com/franciscovalentim)) to keep Rambler voice dictation alive across display orientation changes ([#146](https://github.com/Akshayykadam/PixelBoard/issues/146), [#165](https://github.com/Akshayykadam/PixelBoard/pull/165)).
+- **Material 3 Expressive Keyboard Look & Motion**: Designed and contributed by Brantley-Wyche ([@Brantley-Wyche](https://github.com/Brantley-Wyche)) — bringing top rounded corners, animated toolbar container shapes, spring key/panel motion, and the Expressive look setting ([#133](https://github.com/Akshayykadam/PixelBoard/issues/133), [#150](https://github.com/Akshayykadam/PixelBoard/pull/150)).
 - **Original Gboard Patches**: Developed by Jason Wu ([@jasonwu1994](https://github.com/jasonwu1994)).
 - **Rambler Voice Toolbar Minimize & TalkBack Labels**: Contributed by AnhDuck ([@AnhDuck](https://github.com/AnhDuck)) to restore the voice toolbar minimize action and label voice keys for TalkBack ([#108](https://github.com/Akshayykadam/PixelBoard/pull/108)).
 - **Personal Dictionary & Settings Key Resolution**: Diagnosed and resolved by Akash Mahedy ([@akashmahedy](https://github.com/akashmahedy)) to preserve native Personal Dictionary and Physical Keyboard settings across shifting Gboard base resource IDs ([#91](https://github.com/Akshayykadam/PixelBoard/issues/91), [#94](https://github.com/Akshayykadam/PixelBoard/pull/94)).

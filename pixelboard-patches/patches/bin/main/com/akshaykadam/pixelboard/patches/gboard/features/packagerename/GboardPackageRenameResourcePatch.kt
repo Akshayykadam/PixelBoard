@@ -567,16 +567,16 @@ private fun validateSettingsIdentity(
     }
 
     val hasProvider = providerAuthority != null
+    val expectedIntentCount = targetPackagesByDocument.firstOrNull()?.size ?: 0
     val hasAllSettingsIntents =
-        settingsDocuments.isNotEmpty() && targetPackagesByDocument.all { it.size == 2 }
+        expectedIntentCount in 1..2 && targetPackagesByDocument.all { it.size == expectedIntentCount }
     val hasAnySettingsIntent = targetPackagesByDocument.any { it.isNotEmpty() }
     check(
         (!hasProvider && !hasAnySettingsIntent) ||
             (hasProvider && hasAllSettingsIntents),
     ) {
         "Partial Gboard patches settings identity: provider=$hasProvider, " +
-            "settingsIntents=${targetPackagesByDocument.sumOf { it.size }}/" +
-            (settingsDocuments.size * 2)
+            "settingsIntents=${targetPackagesByDocument.map { it.size }}"
     }
 
     return SettingsIdentity(

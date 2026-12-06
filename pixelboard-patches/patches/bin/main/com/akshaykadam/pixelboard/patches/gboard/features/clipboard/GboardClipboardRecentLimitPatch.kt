@@ -51,6 +51,20 @@ private val CLIPBOARD_LEGACY_LIST_BUILDER_1863 = GboardMethodTarget(
 )
 private val CLIPBOARD_LIVE_TRIM_1863 = GboardMethodTarget("Lfob;", "F", emptyList(), "V")
 
+private val CLIPBOARD_LIST_BUILDER_18610 = GboardMethodTarget(
+    "Ljbi;",
+    "k",
+    listOf("Landroid/content/Context;", "Z"),
+    "Lzty;",
+)
+private val CLIPBOARD_LEGACY_LIST_BUILDER_18610 = GboardMethodTarget(
+    "Ljae;",
+    "call",
+    emptyList(),
+    "Ljava/lang/Object;",
+)
+private val CLIPBOARD_LIVE_TRIM_18610 = GboardMethodTarget("Ljbe;", "F", emptyList(), "V")
+
 internal val gboardClipboardRecentLimitPatch = bytecodePatch(
     description = "Show unpinned clips from the last 100 copies instead of the last 5.",
 ) {
@@ -64,6 +78,16 @@ internal val gboardClipboardRecentLimitPatch = bytecodePatch(
         findMutableMethodOrNull(CLIPBOARD_LIST_BUILDER_1863)?.raiseLimitReusedByArray()
         findMutableMethodOrNull(CLIPBOARD_LEGACY_LIST_BUILDER_1863)?.raiseLimitBeforeCompare("IF_GT")
         findMutableMethodOrNull(CLIPBOARD_LIVE_TRIM_1863)?.raiseLimitBeforeCompare("IF_GT")
+
+        findMutableMethodOrNull(GboardMethodTarget(
+            "Lfsg;", "k", listOf("Landroid/content/Context;", "Z"), "Lwyx;",
+        ))?.raiseLimitReusedByArray()
+        findMutableMethodOrNull(GboardMethodTarget("Lfsc;", "F", emptyList(), "V"))
+            ?.raiseLimitBeforeCompare("IF_GT")
+
+        findMutableMethodOrNull(CLIPBOARD_LIST_BUILDER_18610)?.raiseLimitReusedByArray()
+        findMutableMethodOrNull(CLIPBOARD_LEGACY_LIST_BUILDER_18610)?.raiseLimitBeforeCompare("IF_GT")
+        findMutableMethodOrNull(CLIPBOARD_LIVE_TRIM_18610)?.raiseLimitBeforeCompare("IF_GT")
     }
 }
 

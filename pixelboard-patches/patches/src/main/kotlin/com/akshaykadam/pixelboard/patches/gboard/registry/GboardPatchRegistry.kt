@@ -131,7 +131,7 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
     val signingCertificate = stringOption(
         key = SIGNING_CERTIFICATE_SHA256_OPTION,
         title = "Signing certificate SHA-256",
-        description = "SHA-256 digest of the certificate used to sign PixelBoard for Gboard 18.6.10 and 18.8.3.",
+        description = "Optional SHA-256 digest of the certificate used to sign PixelBoard for Gboard 18.6.10 and 18.8.3.",
     ) { value ->
         isValidSigningCertificateSha256(value)
     }

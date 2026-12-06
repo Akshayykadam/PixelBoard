@@ -57,7 +57,7 @@ class GboardClipboardRecentLimitPatchSourceTest {
                 "shared/GboardPatchesSettingsPatch.kt",
         )
         assertTrue(settings.contains("        gboardClipboardRetentionTextPatch,\n"))
-        assertTrue(settings.contains("val withPinTips = addPinTips(text, file.parentFile.name)"))
+        assertTrue(settings.contains("addPinTips(text, file.parentFile.name, version)"))
     }
 
     @Test
@@ -85,6 +85,26 @@ class GboardClipboardRecentLimitPatchSourceTest {
                 "clipboard/GboardClipboardHistorySettings.java",
         )
         assertTrue(extensionSettings.contains("DEFAULT_DURATION = DURATION_24_HOURS;"))
+    }
+
+    @Test
+    fun `clipboard clear patch adds icon buttons and is wired into the bundle`() {
+        val source = read(
+            "patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/" +
+                "features/clipboard/GboardClipboardClearPatch.kt",
+        )
+        assertTrue(source.contains("ic_pixelboard_clipboard_clear_unpinned.xml"))
+        assertTrue(source.contains("ic_pixelboard_clipboard_clear_all.xml"))
+        assertTrue(source.contains("CLIPBOARD_CLEAR_RUNTIME_CONFIGURE"))
+        assertTrue(source.contains("CLIPBOARD_CLEAR_RUNTIME_ON_ACTIVATED"))
+        assertTrue(source.contains("CLIPBOARD_CLEAR_RUNTIME_ON_VIEW_STATE_CHANGED"))
+        assertTrue(source.contains("CLIPBOARD_CLEAR_RUNTIME_ON_DATA_UPDATED"))
+
+        val settings = read(
+            "patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/" +
+                "shared/GboardPatchesSettingsPatch.kt",
+        )
+        assertTrue(settings.contains("        gboardClipboardClearBytecodePatch,\n"))
     }
 
     private fun read(relativePath: String): String =
