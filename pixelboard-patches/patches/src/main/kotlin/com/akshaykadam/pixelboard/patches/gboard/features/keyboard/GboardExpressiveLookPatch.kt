@@ -18,6 +18,9 @@ import com.android.tools.smali.dexlib2.AccessFlags
 private const val SOFT_KEY_VIEW = "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;"
 private const val BASIC_POPUP_VIEW = "Lcom/google/android/libraries/inputmethod/popup/BasicPopupView;"
 
+private const val COMPANION_WIDGET_VIEW =
+    "Lcom/google/android/libraries/inputmethod/companionwidget/widget/WidgetSoftKeyboardView;"
+
 private val basicPopupViewShowParameterTypes = listOf(
     "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyboardView;",
     "Landroid/view/View;",
@@ -63,6 +66,7 @@ internal val gboardExpressiveLookPatch = bytecodePatch(
 
     execute {
         hookTopRoundedKeyboardOutline()
+        hookCompanionWidgetLayout()
         hookSoftKeyViewPressed()
         hookBasicPopupViewShow()
     }
@@ -85,6 +89,18 @@ private fun BytecodePatchContext.hookTopRoundedKeyboardOutline() {
         }
         // p0 = module, p1 = KeyboardViewType, p2 = View
         method.addInstructions(0, RuntimeCallEmitter.invoke(call, "p2"))
+    }
+}
+
+// The floating voice toolbar is a companion widget outside the keyboard header.
+private fun BytecodePatchContext.hookCompanionWidgetLayout() {
+    val method = findMutableMethodOrNull(
+        GboardMethodTarget(COMPANION_WIDGET_VIEW, "onLayout", listOf("Z", "I", "I", "I", "I"), "V"),
+    ) ?: return
+    val implementation = method.implementation ?: return
+    val call = RuntimeCallId.EXPRESSIVE_LOOK_RUNTIME_ON_COMPANION_WIDGET
+    if (implementation.instructions.none { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }) {
+        method.addInstructions(0, RuntimeCallEmitter.invoke(call, "p0 .. p0"))
     }
 }
 

@@ -71,6 +71,11 @@ public final class GboardExpressiveLookRuntime {
     static final String MENU_KEY_ID = "key_pos_header_access_points_menu";
     static final String MIC_KEY_ID = "key_pos_header_power_key";
     static final String TOOLBAR_HOLDER_ID = "keyboard_header_view_holder";
+    // Obfuscated resource IDs for the keyboard and voice-action slots in the companion widget.
+    private static final int[][] VOICE_TOOLBAR_KEYS = {
+            {0x7f0b2a71, 0x7f0b2a81}, // Gboard 18.8.3
+            {0x7f0b2a35, 0x7f0b2a45}, // Gboard 18.6.3
+    };
     /** android:tag on the emoji row (fast access bar) container in Gboard's layout. */
     static final String EMOJI_ROW_DIVIDER_TAG = ".divider.horizontal.for-fast-access-bar";
     /** Extra space above the toolbar when it is the top row, clear of the rounded corners. */
@@ -155,6 +160,50 @@ public final class GboardExpressiveLookRuntime {
         }
     }
 
+    private static final class VoiceToolbar implements View.OnAttachStateChangeListener,
+            ViewTreeObserver.OnPreDrawListener {
+        private final View widget;
+        private final int keyboardId;
+        private final int actionId;
+        private ViewTreeObserver observer;
+
+        VoiceToolbar(View widget, int keyboardId, int actionId) {
+            this.widget = widget;
+            this.keyboardId = keyboardId;
+            this.actionId = actionId;
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            observer = view.getViewTreeObserver();
+            observer.addOnPreDrawListener(this);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            if (observer != null && observer.isAlive()) {
+                observer.removeOnPreDrawListener(this);
+            }
+            observer = null;
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            try {
+                if (widget.isShown()) {
+                    // Gboard rebinds the same action slot as microphone, Done, or editor action.
+                    styleSunburst(widget.findViewById(keyboardId), true);
+                    styleSunburst(widget.findViewById(actionId), true);
+                }
+            } catch (Throwable throwable) {
+                Log.w(TAG, "[expressive] voice toolbar styling failed", throwable);
+            }
+            return true;
+        }
+    }
+
+    private static final Map<View, Boolean> voiceToolbars =
+            Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
     private static final Map<View, Targets> targetsByRoot =
             Collections.synchronizedMap(new WeakHashMap<View, Targets>());
     private static final Map<View, Boolean> activeKeyboardViews =
@@ -183,6 +232,29 @@ public final class GboardExpressiveLookRuntime {
             view.post(() -> applySafely(view));
         } catch (Throwable throwable) {
             Log.w(TAG, "[expressive] failed to schedule", throwable);
+        }
+    }
+
+    public static void onCompanionWidget(View widget) {
+        try {
+            if (widget == null || voiceToolbars.containsKey(widget)
+                    || !GboardExpressiveLookSettings.isEnabled(widget.getContext())) {
+                return;
+            }
+            for (int[] keyIds : VOICE_TOOLBAR_KEYS) {
+                if (widget.findViewById(keyIds[0]) instanceof ViewGroup
+                        && widget.findViewById(keyIds[1]) instanceof ViewGroup) {
+                    VoiceToolbar toolbar = new VoiceToolbar(widget, keyIds[0], keyIds[1]);
+                    widget.addOnAttachStateChangeListener(toolbar);
+                    voiceToolbars.put(widget, Boolean.TRUE);
+                    if (widget.isAttachedToWindow()) {
+                        toolbar.onViewAttachedToWindow(widget);
+                    }
+                    return;
+                }
+            }
+        } catch (Throwable throwable) {
+            Log.w(TAG, "[expressive] voice toolbar setup failed", throwable);
         }
     }
 
@@ -679,24 +751,32 @@ public final class GboardExpressiveLookRuntime {
      * Gboard has reset; unchanged views are left alone to avoid redraw loops.
      */
     private static void styleSunburst(View button) {
+        styleSunburst(button, false);
+    }
+
+    private static void styleSunburst(View button, boolean voiceToolbar) {
         if (button == null || !button.isAttachedToWindow()
                 || button.getVisibility() != View.VISIBLE) {
             return;
         }
         int[] colors = sunburstColors(button.getContext());
         if (!(button.getBackground() instanceof SunburstRipple)) {
-            button.setBackground(new SunburstRipple(colors[0], button));
+            button.setBackground(new SunburstRipple(colors[0], button, !voiceToolbar));
         }
         if (button instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) button;
             for (int i = 0; i < group.getChildCount(); i++) {
-                clearDecoration(group.getChildAt(i), colors[1]);
+                clearDecoration(group.getChildAt(i), colors[1], voiceToolbar);
             }
         }
     }
 
     /** Drops the key's own circle so only the sunburst shows, and tints its icon. */
-    private static void clearDecoration(View view, int iconColor) {
+    private static void clearDecoration(View view, int iconColor, boolean voiceToolbar) {
+        if (voiceToolbar && view.getTag() instanceof String
+                && ((String) view.getTag()).startsWith(".icon.for-voice-")) {
+            return;
+        }
         if (view.getBackground() != null) {
             view.setBackground(null);
         }
@@ -714,7 +794,7 @@ public final class GboardExpressiveLookRuntime {
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                clearDecoration(group.getChildAt(i), iconColor);
+                clearDecoration(group.getChildAt(i), iconColor, voiceToolbar);
             }
         }
     }
@@ -790,9 +870,9 @@ public final class GboardExpressiveLookRuntime {
      * sunburst behind it.
      */
     static final class SunburstRipple extends RippleDrawable {
-        SunburstRipple(int fillColor, View hostView) {
+        SunburstRipple(int fillColor, View hostView, boolean animateIcons) {
             super(ColorStateList.valueOf(RIPPLE_COLOR),
-                    new SunburstDrawable(fillColor, hostView),
+                    new SunburstDrawable(fillColor, hostView, animateIcons),
                     null);
         }
     }
@@ -830,6 +910,7 @@ public final class GboardExpressiveLookRuntime {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private final WeakReference<View> hostRef;
+        private final boolean animateIcons;
 
         private boolean pressed;
         private boolean activated;
@@ -843,9 +924,10 @@ public final class GboardExpressiveLookRuntime {
         private float lastBuiltCloverDepth = -1f;
         private ValueAnimator activeAnimator;
 
-        SunburstDrawable(int color, View hostView) {
+        SunburstDrawable(int color, View hostView, boolean animateIcons) {
             paint.setColor(color);
             this.hostRef = new WeakReference<View>(hostView);
+            this.animateIcons = animateIcons;
         }
 
         @Override
@@ -896,7 +978,7 @@ public final class GboardExpressiveLookRuntime {
                 activeAnimator.cancel();
                 activeAnimator = null;
             }
-            if (pressChanged) {
+            if (pressChanged && animateIcons) {
                 animateHostIcons(host, pressed);
             }
             if (host == null || !M3ExpressiveMotion.shouldAnimate(context)) {
