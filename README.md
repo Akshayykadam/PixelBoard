@@ -32,16 +32,21 @@
 
 ## Overview
 
-**PixelBoard** is a sleek, ultra-clean enhancement of Google's flagship keyboard. Tailored for pure productivity, PixelBoard strips away unnecessary bloatware and focuses strictly on powerhouse capabilities: **Gemini Rambler Natural Voice Dictation**, **AI Writing Assistant**, **Modern Spell Checker Suggestion Chips & Grammar Checking**, **Scan Text Camera OCR**, **Screenshot Floating Suggestions**, **Material 3 Expressive Rounded Keys**, **Google Sans Flex Keycap Typography**, **Proactive Undo in Suggestion Strip**, **Emoji Palette V2**, **Super Insert Quick Hub**, **Restored Emoji Size Slider & Vibrant Emojis**, **Samsung & Vivo Clipboard History Sync**, and **Automatic Zero-Restart Instant Activation**.
+Your favourite Google keyboard, reimagined with smarter features, a cleaner look, and none of the unnecessary bloat.
 
-PixelBoard is engineered with an independent coexistence package ID (`com.akshaykadam.pixelboard`), allowing you to install and use it **side-by-side with your factory Gboard** without replacing, uninstalling, or risking system keyboard stability.
+Talk naturally with Gemini Rambler, polish your messages with AI Writing Assistant, fix typos with smarter spelling and grammar suggestions, or grab text straight from your camera with Scan Text.
+
+Enjoy a fresh Material 3 Expressive design, rounded keys, Google Sans Flex typography, floating screenshot suggestions, smarter undo, revamped emojis, Super Insert, adjustable emoji sizes, and Samsung & Vivo clipboard history sync. Everything activates instantly, no restarts needed.
 
 ---
 
 ## Screenshots
 
 <div align="center">
-  <img src="docs/images/showcase.png" alt="PixelBoard Feature Showcase - Rambler Voice Typing, AI Writing Tools & Advanced Settings" width="100%" />
+  <img width="24%" alt="Screenshot 2" src="https://github.com/user-attachments/assets/500713f7-8916-4ab8-a538-0a336bd195fb" />
+  <img width="24%" alt="Screenshot 1" src="https://github.com/user-attachments/assets/f46e2a13-b8c4-4921-99db-2966d147fd8f" /> 
+  <img width="24%" alt="Screenshot 3" src="https://github.com/user-attachments/assets/dc3799db-8f4b-424d-b527-d97d7b226f7f" />
+  <img width="24%" alt="Screenshot 4" src="https://github.com/user-attachments/assets/9b5731c9-d2a5-4520-82db-5cf55d22f2fd" />
 </div>
 
 ---
