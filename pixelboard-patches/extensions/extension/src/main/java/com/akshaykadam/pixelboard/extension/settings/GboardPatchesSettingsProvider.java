@@ -85,8 +85,10 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
             Intent sendIntent = new Intent(Intent.ACTION_SEND);
             sendIntent.setType("application/vnd.android.package-archive");
             sendIntent.putExtra(Intent.EXTRA_STREAM, uri);
+            sendIntent.setClipData(android.content.ClipData.newRawUri("PixelBoard.apk", uri));
             sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             Intent chooser = Intent.createChooser(sendIntent, "Share PixelBoard");
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             if (!(context instanceof Activity)) {
                 chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }

@@ -701,7 +701,11 @@ class GboardPackageRenameTransformTest {
                 androidAttribute(intent, "targetClass") == SETTINGS_ACTIVITY_CLASS
             }
             val expectedActions = if (includeUpdater) {
-                listOf("android.intent.action.MAIN", "com.akshaykadam.pixelboard.action.UPDATES")
+                listOf(
+                    "android.intent.action.MAIN",
+                    "com.akshaykadam.pixelboard.action.UPDATES",
+                    "com.akshaykadam.pixelboard.action.SHARE",
+                )
             } else {
                 listOf("android.intent.action.MAIN")
             }

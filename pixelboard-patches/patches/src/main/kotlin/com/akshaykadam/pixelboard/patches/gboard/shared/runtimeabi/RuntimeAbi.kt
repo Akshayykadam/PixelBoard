@@ -62,6 +62,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     EXPRESSIVE_LOOK_RUNTIME_ON_POPUP_VIEW("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardExpressiveLookRuntime;->onPopupView(Landroid/view/View;)V"),
     LANGUAGE_CYCLE_RUNTIME_NEXT_ENTRY("Lcom/akshaykadam/pixelboard/extension/language/GboardLanguageCycleRuntime;->nextEntry(Ljava/lang/Object;Ljava/lang/Object;Z)Ljava/lang/Object;"),
     PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE("Lcom/akshaykadam/pixelboard/extension/phenotype/GboardPhenotypeRuntime;->applyBaselineFlagValue(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
+    SHARE_PIXELBOARD_APK("Lcom/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsProvider;->sharePixelBoardApk(Landroid/content/Context;)V"),
 }
 
 internal data class RuntimeAbi(

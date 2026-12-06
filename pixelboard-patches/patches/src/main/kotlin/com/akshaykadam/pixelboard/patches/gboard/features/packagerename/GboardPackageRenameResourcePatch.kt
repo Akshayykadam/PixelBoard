@@ -552,8 +552,8 @@ private fun validateSettingsIdentity(
                     GBOARD_PATCHES_SETTINGS_ACTIVITY_CLASS
             }
             .toList()
-        check(matchingIntents.size <= 2) {
-            "Expected at most two Gboard patches settings intents, found ${matchingIntents.size}"
+        check(matchingIntents.size <= 3) {
+            "Expected at most three Gboard patches settings intents, found ${matchingIntents.size}"
         }
         matchingIntents.map { intent ->
             val targetPackage = intent.androidAttribute("targetPackage")
@@ -569,7 +569,7 @@ private fun validateSettingsIdentity(
     val hasProvider = providerAuthority != null
     val expectedIntentCount = targetPackagesByDocument.firstOrNull()?.size ?: 0
     val hasAllSettingsIntents =
-        expectedIntentCount in 1..2 && targetPackagesByDocument.all { it.size == expectedIntentCount }
+        expectedIntentCount in 1..3 && targetPackagesByDocument.all { it.size == expectedIntentCount }
     val hasAnySettingsIntent = targetPackagesByDocument.any { it.isNotEmpty() }
     check(
         (!hasProvider && !hasAnySettingsIntent) ||

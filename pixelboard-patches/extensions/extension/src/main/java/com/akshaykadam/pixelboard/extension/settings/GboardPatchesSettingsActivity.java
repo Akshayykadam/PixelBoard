@@ -159,6 +159,8 @@ public final class GboardPatchesSettingsActivity extends Activity
     private static final String DOCUMENT_READ_FAILED = "Failed to import file.";
     public static final String ACTION_UPDATES =
             "com.akshaykadam.pixelboard.action.UPDATES";
+    public static final String ACTION_SHARE =
+            "com.akshaykadam.pixelboard.action.SHARE";
     private boolean standaloneFeatureMode;
     private Palette palette;
     private FrameLayout toolbarView;
@@ -2950,6 +2952,11 @@ public final class GboardPatchesSettingsActivity extends Activity
             return false;
         }
         standaloneFeatureMode = false;
+        if (ACTION_SHARE.equals(intent.getAction())) {
+            GboardPatchesSettingsProvider.sharePixelBoardApk(this);
+            finish();
+            return true;
+        }
         if (ACTION_UPDATES.equals(intent.getAction())) {
             for (GboardPatchesSettingsContract.Feature feature : features) {
                 if (feature instanceof PixelBoardUpdateFeature) {
@@ -3270,6 +3277,13 @@ public final class GboardPatchesSettingsActivity extends Activity
                 () -> showLanguageDialog(host)));
         List<GboardPatchesSettingsContract.Row> aboutRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
+        if (isReleaseApkSharingAvailable(context)) {
+            aboutRows.add(new GboardPatchesSettingsContract.CommandRow(
+                    "Share PixelBoard APK",
+                    "Send the installed PixelBoard APK directly to another device",
+                    true,
+                    () -> GboardPatchesSettingsProvider.sharePixelBoardApk(context)));
+        }
         aboutRows.add(new GboardPatchesSettingsContract.CommandRow(
                 GboardSettingsText.get(context, R.string.gboard_patches_about_author_title),
                 aboutAuthor,
@@ -3300,6 +3314,11 @@ public final class GboardPatchesSettingsActivity extends Activity
                                 GboardSettingsText.get(context,
                                         R.string.gboard_patches_section_preferences),
                                 preferenceRows)));
+    }
+
+    private static boolean isReleaseApkSharingAvailable(Context context) {
+        return context != null && context.getResources().getIdentifier(
+                "pixelboard_patches_updates_title", "string", context.getPackageName()) != 0;
     }
 
     private static void showLanguageDialog(GboardPatchesSettingsContract.FeatureHost host) {
