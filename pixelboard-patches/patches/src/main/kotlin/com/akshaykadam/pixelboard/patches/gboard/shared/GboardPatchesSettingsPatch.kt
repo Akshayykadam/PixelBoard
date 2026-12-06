@@ -18,6 +18,7 @@ import org.w3c.dom.Element
 
 import com.akshaykadam.pixelboard.patches.gboard.features.emoji.gboardCandidateEmojiVibrancyPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.emoji.gboardEmojiSearchFallbackPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipboardClearBytecodePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipboardSyncPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipboardHistorySliderPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipboardRecentLimitPatch
@@ -30,6 +31,7 @@ import com.akshaykadam.pixelboard.patches.gboard.features.accessibility.gboardFe
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerDictationPromptFixPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerLocaleScriptFixPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerMinimizeKeyPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardExpressiveLookPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardSymbolKeyLabelPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardHapticPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardSelectionCapsPatch
@@ -47,6 +49,7 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
         gboardPatchesExtensionCarrierPatch,
         gboardCandidateEmojiVibrancyPatch,
         gboardEmojiSearchFallbackPatch,
+        gboardClipboardClearBytecodePatch,
         gboardClipboardSyncPatch,
         gboardClipboardHistorySliderPatch,
         gboardClipboardRecentLimitPatch,
@@ -62,13 +65,16 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
         gboardKeyboardHapticPatch,
         gboardKeyboardSelectionCapsPatch,
         gboardKeyboardPopupGuardPatch,
+        gboardExpressiveLookPatch,
         gboardLauncherIconVisibilityPatch,
         gboardLanguageCycleDedupePatch,
         gboardPhenotypeBaselinePatch,
     )
 
     finalize {
-        applyPatchesSettingsPatch(includeUpdater = java.lang.Boolean.getBoolean("pixelboard.includeUpdater"))
+        applyPatchesSettingsPatch(
+            includeUpdater = System.getProperty("pixelboard.includeUpdater", "true").toBoolean(),
+        )
     }
 }
 

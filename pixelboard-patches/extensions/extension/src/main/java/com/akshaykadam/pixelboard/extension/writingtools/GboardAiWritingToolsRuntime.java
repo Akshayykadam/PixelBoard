@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 
 import com.akshaykadam.pixelboard.extension.settings.GboardEmojiSettings;
+import com.akshaykadam.pixelboard.extension.settings.GboardExpressiveLookSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardGoogleSansSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardRoundedKeysSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardUndoSettings;
@@ -707,6 +708,18 @@ public final class GboardAiWritingToolsRuntime {
                 }
                 return target;
             }
+            if (GboardExpressiveLookSettings.isExpressiveLookPhenotypeFlag(flagName)) {
+                boolean enabled = GboardExpressiveLookSettings.isEnabled(context);
+                Object target = GboardExpressiveLookSettings.computeOverrideValue(
+                        flagName, originalResult, enabled);
+                if (target != null && !target.equals(originalResult)) {
+                    logLimited(FLAG_LOG_COUNT,
+                            "flag=" + flagName
+                                    + ", original=" + describe(originalResult)
+                                    + ", enforced=" + describe(target));
+                }
+                return target;
+            }
             if (GboardUndoSettings.isUndoPhenotypeFlag(flagName)) {
                 boolean enabled = GboardUndoSettings.isEnabled(context);
                 Object target = GboardUndoSettings.computeOverrideValue(flagName, originalResult, enabled);
@@ -1108,9 +1121,10 @@ public final class GboardAiWritingToolsRuntime {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean(PREF_KEY_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE, true);
             }
-            if (!prefs.contains(PREF_KEY_ENABLE_ENTITY_EXTRACTION)) {
+            if (!prefs.contains(PREF_KEY_ENABLE_ENTITY_EXTRACTION)
+                    || prefs.getBoolean(PREF_KEY_ENABLE_ENTITY_EXTRACTION, false)) {
                 if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_ENABLE_ENTITY_EXTRACTION, true);
+                editor.putBoolean(PREF_KEY_ENABLE_ENTITY_EXTRACTION, false);
             }
             if (!prefs.contains(PREF_KEY_JARVIS_CONSENT_HISTORY)) {
                 if (editor == null) editor = prefs.edit();

@@ -55,6 +55,33 @@ class GboardKeyboardSelectionCapsAndPopupPatchSourceTest {
         assertTrue(settings.contains("gboardKeyboardPopupGuardPatch"))
     }
 
+    @Test
+    fun `expressive look patch targets 18_8_3 top rounded keyboard and is wired`() {
+        val source = read(
+            "patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/" +
+                "features/keyboard/GboardExpressiveLookPatch.kt",
+        )
+        assertTrue(source.contains("classType = \"Lrfo;\""))
+        assertTrue(source.contains("listOf(\"Lqgi;\", \"Landroid/view/View;\")"))
+        assertTrue(source.contains("EXPRESSIVE_LOOK_RUNTIME_ON_KEYBOARD_VIEW"))
+        assertTrue(source.contains("EXPRESSIVE_LOOK_RUNTIME_ON_SOFT_KEY_PRESSED"))
+        assertTrue(source.contains("EXPRESSIVE_LOOK_RUNTIME_ON_POPUP_VIEW"))
+
+        val abi = read(
+            "patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/" +
+                "shared/runtimeabi/RuntimeAbi.kt",
+        )
+        assertTrue(abi.contains("EXPRESSIVE_LOOK_RUNTIME_ON_KEYBOARD_VIEW"))
+        assertTrue(abi.contains("EXPRESSIVE_LOOK_RUNTIME_ON_SOFT_KEY_PRESSED"))
+        assertTrue(abi.contains("EXPRESSIVE_LOOK_RUNTIME_ON_POPUP_VIEW"))
+
+        val settings = read(
+            "patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/" +
+                "shared/GboardPatchesSettingsPatch.kt",
+        )
+        assertTrue(settings.contains("        gboardExpressiveLookPatch,\n"))
+    }
+
     private fun read(relativePath: String): String =
         Files.readString(repositoryRoot().resolve(relativePath), StandardCharsets.UTF_8)
             .replace("\r\n", "\n")

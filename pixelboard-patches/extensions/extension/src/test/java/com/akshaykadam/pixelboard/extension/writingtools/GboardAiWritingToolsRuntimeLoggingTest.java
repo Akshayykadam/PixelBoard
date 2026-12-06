@@ -908,7 +908,12 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
         Assert.assertTrue(prefs.getBoolean("enable_auto_paste_chips", false));
         Assert.assertTrue(prefs.getBoolean("enable_screenshot_in_clipboard", false));
         Assert.assertTrue(prefs.getBoolean("clipboard_screenshot_enabled_at_least_once", false));
-        Assert.assertTrue(prefs.getBoolean("enable_entity_extraction", false));
+        Assert.assertFalse(prefs.getBoolean("enable_entity_extraction", true));
+
+        prefs.edit().putBoolean("enable_entity_extraction", true).commit();
+        staticField("applicationContext").set(null, null);
+        GboardAiWritingToolsRuntime.resolveContext();
+        Assert.assertFalse(prefs.getBoolean("enable_entity_extraction", true));
     }
 
     private static final class MinCharNumLimitFlagReceiver {

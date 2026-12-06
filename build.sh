@@ -155,7 +155,7 @@ with open(output, "w") as file:
     json.dump(profiles, file)
 PY
 
-"$JAVA_BIN" -Dpixelboard.includeUpdater=true -jar tools/patcher.jar patch \
+"$JAVA_BIN" -jar tools/patcher.jar patch \
     --patches="$MPP_PATH" \
     --options-file="$BUILD_STAGE/options.json" \
     --striplibs=arm64-v8a \

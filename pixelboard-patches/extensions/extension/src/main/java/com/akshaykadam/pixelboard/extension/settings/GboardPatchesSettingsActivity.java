@@ -3134,6 +3134,7 @@ public final class GboardPatchesSettingsActivity extends Activity
             GboardRoundedKeysSettings.ensureDefaults(context, patchesPrefs);
             GboardGoogleSansSettings.ensureDefaults(context, patchesPrefs);
             GboardUndoSettings.ensureDefaults(context, patchesPrefs);
+            GboardExpressiveLookSettings.ensureDefaults(context, patchesPrefs);
         }
 
         boolean aiWritingToolsEnabled = writingPrefs == null
@@ -3146,6 +3147,8 @@ public final class GboardPatchesSettingsActivity extends Activity
         boolean verbatimModeEnabled = GboardRamblerSettings.isVerbatimModeEnabled(context);
         boolean roundedKeysEnabled = patchesPrefs == null
                 || GboardRoundedKeysSettings.readEnabled(patchesPrefs);
+        boolean expressiveLookEnabled = patchesPrefs == null
+                || GboardExpressiveLookSettings.readEnabled(patchesPrefs);
         boolean frequentEmojisEnabled = patchesPrefs != null
                 && GboardEmojiSettings.readFrequentEmojisEnabled(patchesPrefs);
         boolean skipDuplicateLanguagePairs = patchesPrefs != null
@@ -3221,6 +3224,18 @@ public final class GboardPatchesSettingsActivity extends Activity
                     if (patchesPrefs != null) {
                         GboardRoundedKeysSettings.writeEnabled(patchesPrefs, value);
                         GboardRoundedKeysSettings.applyToGboardPreferences(context, value);
+                        renderCurrentScreenSafely();
+                    }
+                }));
+
+        uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                "Expressive look",
+                "Rounded top corners and sunburst toolbar buttons. Takes effect when the keyboard restarts.",
+                true,
+                expressiveLookEnabled,
+                value -> {
+                    if (patchesPrefs != null) {
+                        GboardExpressiveLookSettings.writeEnabled(patchesPrefs, value);
                         renderCurrentScreenSafely();
                     }
                 }));

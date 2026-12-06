@@ -106,11 +106,16 @@ internal val gboardCandidateEmojiVibrancyPatch = bytecodePatch(
             if (implementation.registerCount != 4 || selectIndex < 0 ||
                 instructions.getOrNull(selectIndex + 1)?.opcode != Opcode.RETURN_VOID
             ) return@let
+            val contextFieldName = mutableClassDefByOrNull(ABSTRACT_IME_TYPE)
+                ?.instanceFields
+                ?.firstOrNull { it.type == "Landroid/content/Context;" }
+                ?.name
+                ?: return@let
 
             method.addInstructions(
                 selectIndex + 1,
                 """
-                    iget-object v0, p0, $ABSTRACT_IME_TYPE->C:Landroid/content/Context;
+                    iget-object v0, p0, $ABSTRACT_IME_TYPE->$contextFieldName:Landroid/content/Context;
                     ${RuntimeCallEmitter.invoke(call, "v0, p1, p2")}
                 """.trimIndent()
             )

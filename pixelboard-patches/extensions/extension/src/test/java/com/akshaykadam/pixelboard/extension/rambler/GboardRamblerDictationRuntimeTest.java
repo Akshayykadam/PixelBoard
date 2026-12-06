@@ -534,6 +534,126 @@ public final class GboardRamblerDictationRuntimeTest {
         Assert.assertEquals("dictated speech", span.c);
     }
 
+    public static class FakeSurroundingText1883 {
+        private final CharSequence textBefore;
+        private final CharSequence selectedText;
+        private final CharSequence textAfter;
+
+        FakeSurroundingText1883(CharSequence before, CharSequence selected, CharSequence after) {
+            this.textBefore = before;
+            this.selectedText = selected;
+            this.textAfter = after;
+        }
+
+        public CharSequence o() {
+            return textBefore;
+        }
+
+        public CharSequence m() {
+            return selectedText;
+        }
+
+        public CharSequence n() {
+            return textAfter;
+        }
+    }
+
+    public static class FakeExtension1883 {
+        public FakeSurroundingText1883 j;
+        public android.view.inputmethod.EditorInfo h;
+
+        FakeExtension1883(CharSequence before, CharSequence selected, CharSequence after) {
+            this.j = new FakeSurroundingText1883(before, selected, after);
+        }
+    }
+
+    @Test
+    public void test1883SurroundingTextFieldJExtractsTextAndClearsErrantDiff() {
+        FakeExtension1883 ext = new FakeExtension1883(
+                "Mi je boltoy te type hotoy na ata clearly?", "", "");
+
+        FakeAction action = new FakeAction();
+        action.b = 0x10;
+        action.c = 3;
+        action.d = "new words";
+
+        FakeDiff diff = new FakeDiff();
+        diff.c = "";
+        diff.d = "Mi je boltoy te type hotoy na ata clearly?";
+        diff.e = "";
+        action.e = diff;
+
+        FakeSpan span = new FakeSpan();
+        span.c = "new words";
+        span.j = action;
+
+        FakeProto proto = new FakeProto();
+        proto.b = Collections.singletonList(span);
+
+        GboardRamblerDictationRuntime.filterVoiceText(ext, proto);
+
+        Assert.assertNull(action.e);
+        Assert.assertEquals(0, action.c);
+        Assert.assertEquals("new words", span.c);
+    }
+
+    @Test
+    public void stripsEchoedBeforePrefixFollowedByNewWords() {
+        String existing = "Mi je boltoy te type hotoy na ata clearly?";
+        FakeExtension1883 ext = new FakeExtension1883(existing + " ", "", "");
+
+        FakeAction action = new FakeAction();
+        action.c = 3;
+        action.d = existing + " Ani ata navin vakya";
+
+        FakeSpan span = new FakeSpan();
+        span.c = existing + " Ani ata navin vakya";
+        span.j = action;
+
+        FakeProto proto = new FakeProto();
+        proto.b = Collections.singletonList(span);
+
+        GboardRamblerDictationRuntime.filterVoiceText(ext, proto);
+
+        Assert.assertEquals("Ani ata navin vakya", span.c);
+        Assert.assertEquals(0, action.c);
+    }
+
+    @Test
+    public void preservesWordsThatOnlyStartWithThePreviousText() {
+        Assert.assertEquals("there is more",
+                GboardRamblerDictationRuntime.stripExistingBeforePrefix("there is more", "the"));
+        Assert.assertEquals("café today",
+                GboardRamblerDictationRuntime.stripExistingBeforePrefix("café today", "cafe"));
+        Assert.assertEquals("can't wait",
+                GboardRamblerDictationRuntime.stripExistingBeforePrefix("can't wait", "can"));
+        Assert.assertEquals("next line",
+                GboardRamblerDictationRuntime.stripExistingBeforePrefix("the next line", "the"));
+        Assert.assertEquals("next line",
+                GboardRamblerDictationRuntime.stripExistingBeforePrefix("the\u00a0next line", "the"));
+    }
+
+    @Test
+    public void keepsDistinctSpanWhenTranscriptOnlyEchoesBefore() {
+        String existing = "Mi je boltoy te type hotoy na ata clearly?";
+        FakeExtension1883 ext = new FakeExtension1883(existing, "", "");
+
+        FakeAction action = new FakeAction();
+        action.c = 3;
+        action.d = existing;
+
+        FakeSpan span = new FakeSpan();
+        span.c = "freshly spoken sentence";
+        span.j = action;
+
+        FakeProto proto = new FakeProto();
+        proto.b = Collections.singletonList(span);
+
+        GboardRamblerDictationRuntime.filterVoiceText(ext, proto);
+
+        Assert.assertEquals("freshly spoken sentence", span.c);
+    }
+
     @Test
     public void handlesNullOrMalformedGracefully() {
         GboardRamblerDictationRuntime.filterVoiceText(null);
