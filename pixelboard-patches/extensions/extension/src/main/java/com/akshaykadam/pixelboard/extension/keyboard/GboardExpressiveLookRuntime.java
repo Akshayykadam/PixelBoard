@@ -413,7 +413,8 @@ public final class GboardExpressiveLookRuntime {
         // exposes a lighter strip of the keyboard background above the header.
         boolean hostsSunburstToolbar = isShownInside(menuKey, toolbarHolder)
                 || isShownInside(micKey, toolbarHolder);
-        boolean hostsCandidates = hasShownPrimeHeaderOrCandidates(toolbarHolder);
+        boolean hostsCandidates = !hostsSunburstToolbar
+                && hasShownPrimeHeaderOrCandidates(toolbarHolder);
         int sideSpacing = dp(toolbarHolder, toolbarSideSpacingDp(hostsSunburstToolbar));
         int topSpacing = dp(toolbarHolder, toolbarTopSpacingDp(
                 isFirstVisibleChild(toolbarHolder), hostsSunburstToolbar, hostsCandidates));
@@ -706,52 +707,11 @@ public final class GboardExpressiveLookRuntime {
     }
 
     private static View findShownViewByIdName(View view, String idName) {
-        if (view.getVisibility() != View.VISIBLE) {
-            return null;
-        }
-        int id = view.getId();
-        if (id != View.NO_ID && (id >>> 24) != 0x01) {
-            try {
-                if (idName.equals(view.getResources().getResourceEntryName(id))) {
-                    return view;
-                }
-            } catch (Resources.NotFoundException ignored) {
-                // Generated ids have no entry name.
-            }
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = group.getChildCount() - 1; i >= 0; i--) {
-                View found = findShownViewByIdName(group.getChildAt(i), idName);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
+        return GboardHeaderLookupCache.findShownViewByIdName(view, idName);
     }
 
     private static View findViewByIdName(View view, String idName) {
-        int id = view.getId();
-        if (id != View.NO_ID && (id >>> 24) != 0x01) {
-            try {
-                if (idName.equals(view.getResources().getResourceEntryName(id))) {
-                    return view;
-                }
-            } catch (Resources.NotFoundException ignored) {
-                // Generated ids have no entry name.
-            }
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View found = findViewByIdName(group.getChildAt(i), idName);
-                if (found != null) {
-                    return found;
-                }
-            }
-        }
-        return null;
+        return GboardHeaderLookupCache.findViewByIdName(view, idName);
     }
 
     private static int[] sunburstColors(View button, boolean voiceToolbar) {
