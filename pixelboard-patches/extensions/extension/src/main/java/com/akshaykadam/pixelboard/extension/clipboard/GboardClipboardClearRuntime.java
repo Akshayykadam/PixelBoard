@@ -26,6 +26,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
+import com.akshaykadam.pixelboard.extension.keyboard.KeyboardThemeColors;
 import com.akshaykadam.pixelboard.extension.settings.GboardExpressiveLookSettings;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -385,7 +386,11 @@ public final class GboardClipboardClearRuntime {
             return;
         }
 
-        int fillColor = resolveSurfacePillColor(context, iconColor);
+        int keyboardBg = KeyboardThemeColors.extractKeyboardBackgroundColor(headerView.getRootView());
+        if (keyboardBg != 0) {
+            holder.resolvedSurfaceBg = keyboardBg;
+        }
+        int fillColor = resolveSurfacePillColor(holder.resolvedSurfaceBg, context, iconColor);
         float cornerRadius = dp(context, 12);
         ensureSquirclePill(holder.clearMenuRipple, fillColor, rippleColor, cornerRadius);
 
@@ -493,21 +498,19 @@ public final class GboardClipboardClearRuntime {
     }
 
     static int resolveSurfacePillColor(Context context, int iconColor) {
-        boolean darkTheme = Color.luminance(iconColor) > 0.45f;
-        if (Build.VERSION.SDK_INT >= 31 && context != null) {
-            try {
-                return context.getResources().getColor(
-                        darkTheme
-                                ? android.R.color.system_neutral2_800
-                                : android.R.color.system_neutral2_100,
-                        null);
-            } catch (Throwable ignored) {
-            }
+        return resolveSurfacePillColor(0, context, iconColor);
+    }
+
+    static int resolveSurfacePillColor(int keyboardBg, Context context, int iconColor) {
+        if (keyboardBg != 0) {
+            return KeyboardThemeColors.deriveSurfaceColor(keyboardBg, iconColor, 0.16f);
         }
+        boolean darkTheme = Color.luminance(iconColor) > 0.45f;
         return darkTheme ? 0xFF2D2E32 : 0xFFE4E5E9;
     }
 
-    private static final class SquirclePillDrawable extends RippleDrawable {
+    private static final class SquirclePillDrawable extends RippleDrawable
+            implements KeyboardThemeColors.ModOwnedDrawable {
         final int fillColor;
         final int rippleColor;
 
@@ -587,10 +590,16 @@ public final class GboardClipboardClearRuntime {
         }
 
         Context context = anchor.getContext();
-        int textColor = holder.resolvedIconColor != 0 ? holder.resolvedIconColor : 0xFFE3E3E3;
-        boolean darkTheme = Color.luminance(textColor) > 0.45f;
-        int cardBg = resolveMenuSurfaceColor(context, darkTheme);
-        int badgeBg = resolveMenuBadgeColor(context, darkTheme);
+        int keyboardBg = holder.resolvedSurfaceBg != 0
+                ? holder.resolvedSurfaceBg
+                : KeyboardThemeColors.extractKeyboardBackgroundColor(anchor.getRootView());
+        int rawTextColor = holder.resolvedIconColor != 0 ? holder.resolvedIconColor : 0xFFE3E3E3;
+        boolean darkTheme = keyboardBg != 0
+                ? KeyboardThemeColors.isDark(keyboardBg)
+                : Color.luminance(rawTextColor) > 0.45f;
+        int cardBg = resolveMenuSurfaceColor(keyboardBg, context, darkTheme, rawTextColor);
+        int textColor = KeyboardThemeColors.ensureContrastingIcon(cardBg, rawTextColor);
+        int badgeBg = resolveMenuBadgeColor(cardBg, keyboardBg, context, darkTheme, textColor);
         int strokeColor = (textColor & 0x00FFFFFF) | (darkTheme ? 0x29000000 : 0x1A000000);
         int rippleColor = (textColor & 0x00FFFFFF) | 0x26000000;
         int subtitleColor = (textColor & 0x00FFFFFF) | 0xB3000000;
@@ -751,29 +760,25 @@ public final class GboardClipboardClearRuntime {
     }
 
     static int resolveMenuSurfaceColor(Context context, boolean darkTheme) {
-        if (Build.VERSION.SDK_INT >= 31 && context != null) {
-            try {
-                return context.getResources().getColor(
-                        darkTheme
-                                ? android.R.color.system_neutral2_800
-                                : android.R.color.system_neutral1_50,
-                        null);
-            } catch (Throwable ignored) {
-            }
+        return resolveMenuSurfaceColor(0, context, darkTheme, 0);
+    }
+
+    static int resolveMenuSurfaceColor(
+            int keyboardBg, Context context, boolean darkTheme, int iconColor) {
+        if (keyboardBg != 0) {
+            return KeyboardThemeColors.deriveMenuCardColor(keyboardBg, iconColor);
         }
         return darkTheme ? 0xFF2B2C30 : 0xFFF7F8FA;
     }
 
     static int resolveMenuBadgeColor(Context context, boolean darkTheme) {
-        if (Build.VERSION.SDK_INT >= 31 && context != null) {
-            try {
-                return context.getResources().getColor(
-                        darkTheme
-                                ? android.R.color.system_neutral2_700
-                                : android.R.color.system_neutral2_200,
-                        null);
-            } catch (Throwable ignored) {
-            }
+        return resolveMenuBadgeColor(0, 0, context, darkTheme, 0);
+    }
+
+    static int resolveMenuBadgeColor(
+            int cardBg, int keyboardBg, Context context, boolean darkTheme, int iconColor) {
+        if (keyboardBg != 0 && cardBg != 0) {
+            return KeyboardThemeColors.deriveSurfaceColor(cardBg, iconColor, 0.14f);
         }
         return darkTheme ? 0xFF3E4046 : 0xFFE1E2E8;
     }
@@ -1020,6 +1025,7 @@ public final class GboardClipboardClearRuntime {
         boolean hasAny;
         float activeAlpha = 1.0f;
         int resolvedIconColor;
+        int resolvedSurfaceBg;
 
         HeaderHolder(
                 ViewGroup container,

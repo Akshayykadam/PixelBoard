@@ -21,18 +21,18 @@ import android.view.animation.PathInterpolator;
  * and panel/toolbar transitions).
  */
 public final class M3ExpressiveMotion {
-    public static final long DURATION_PRESS_IN_MS = 65L;
+    public static final long DURATION_PRESS_IN_MS = 50L;
     public static final long DURATION_SUNBURST_PRESS_MS = 110L;
-    public static final long DURATION_FAST_SPATIAL_MS = 190L;
-    public static final long DURATION_DEFAULT_SPATIAL_MS = 280L;
+    public static final long DURATION_FAST_SPATIAL_MS = 135L;
+    public static final long DURATION_DEFAULT_SPATIAL_MS = 200L;
     public static final long DURATION_EFFECTS_FAST_MS = 140L;
     /** Long, calm glide for layout shifts the eye follows, such as toolbar rows moving. */
     public static final long DURATION_SMOOTH_SPATIAL_MS = 420L;
 
-    static final float FAST_SPATIAL_DAMPING = 0.58f;
-    static final float FAST_SPATIAL_CYCLES = 1.35f;
-    static final float DEFAULT_SPATIAL_DAMPING = 0.65f;
-    static final float DEFAULT_SPATIAL_CYCLES = 1.25f;
+    static final float FAST_SPATIAL_DAMPING = 0.92f;
+    static final float FAST_SPATIAL_CYCLES = 0.95f;
+    static final float DEFAULT_SPATIAL_DAMPING = 0.92f;
+    static final float DEFAULT_SPATIAL_CYCLES = 0.95f;
     /** Near-critical damping: eases in and settles without a visible bounce. */
     static final float SMOOTH_SPATIAL_DAMPING = 0.92f;
     static final float SMOOTH_SPATIAL_CYCLES = 0.95f;

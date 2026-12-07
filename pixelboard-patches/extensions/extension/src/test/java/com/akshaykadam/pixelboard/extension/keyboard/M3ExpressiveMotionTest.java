@@ -16,13 +16,16 @@ public class M3ExpressiveMotionTest {
     }
 
     @Test
-    public void fastSpatialSpringOvershootsBeforeSettling() {
-        float peak = 0f;
+    public void fastSpatialSpringSettlesSmoothlyWithoutBounce() {
+        float prev = 0f;
         for (int i = 1; i < 100; i++) {
             float t = i / 100f;
-            peak = Math.max(peak, M3ExpressiveMotion.spatialFast().getInterpolation(t));
+            float value = M3ExpressiveMotion.spatialFast().getInterpolation(t);
+            assertTrue("Expected non-bouncing fast spatial spring <= 1.005, was " + value + " at t=" + t,
+                    value <= 1.005f);
+            assertTrue("Expected monotonic rise without wobble near t=" + t, value >= prev - 0.002f);
+            prev = value;
         }
-        assertTrue("Expected expressive overshoot above 1.0, was " + peak, peak > 1.04f && peak < 1.25f);
         assertEquals(1f, M3ExpressiveMotion.spatialFast().getInterpolation(1f), 0.0001f);
         assertEquals(1f, M3ExpressiveMotion.spatialDefault().getInterpolation(1f), 0.0001f);
     }
