@@ -60,6 +60,8 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     EXPRESSIVE_LOOK_RUNTIME_ON_COMPANION_WIDGET("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardExpressiveLookRuntime;->onCompanionWidget(Landroid/view/View;)V"),
     EXPRESSIVE_LOOK_RUNTIME_ON_SOFT_KEY_PRESSED("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardExpressiveLookRuntime;->onSoftKeyPressed(Landroid/view/View;Z)V"),
     EXPRESSIVE_LOOK_RUNTIME_ON_POPUP_VIEW("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardExpressiveLookRuntime;->onPopupView(Landroid/view/View;)V"),
+    FAST_ACCESS_BAR_IS_EXTENSION_CLASS("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardFastAccessBarRuntime;->isFastAccessBarExtensionClass(Ljava/lang/Class;)Z"),
+    FAST_ACCESS_BAR_SELECT_COLD_START_SEED("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardFastAccessBarRuntime;->selectColdStartSeed(Ljava/util/List;Ljava/util/List;)Ljava/util/List;"),
     LANGUAGE_CYCLE_RUNTIME_NEXT_ENTRY("Lcom/akshaykadam/pixelboard/extension/language/GboardLanguageCycleRuntime;->nextEntry(Ljava/lang/Object;Ljava/lang/Object;Z)Ljava/lang/Object;"),
     PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE("Lcom/akshaykadam/pixelboard/extension/phenotype/GboardPhenotypeRuntime;->applyBaselineFlagValue(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
     SHARE_PIXELBOARD_APK("Lcom/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsProvider;->sharePixelBoardApk(Landroid/content/Context;)V"),
