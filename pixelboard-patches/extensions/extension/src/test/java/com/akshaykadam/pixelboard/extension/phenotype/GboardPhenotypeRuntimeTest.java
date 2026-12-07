@@ -158,6 +158,20 @@ public class GboardPhenotypeRuntimeTest {
     }
 
     @Test
+    public void keepsServerEmojiSearchDisabledWhenGmsPhenotypeIsUnavailable() {
+        assertEquals(
+                "-",
+                GboardPhenotypeRuntime.applyBaselineFlagValue(
+                        new FakeFlagReceiver("supported_languages_for_emoji_search_from_server"),
+                        "en"));
+        assertEquals(
+                "-",
+                GboardPhenotypeRuntime.applyBaselineFlagValue(
+                        new FakeFlagReceiver("supported_languages_for_emoji_search_from_server"),
+                        "-"));
+    }
+
+    @Test
     public void restoresGlobalCjkJapaneseAndVoiceBaselines() {
         assertEquals(
                 Long.valueOf(2026111711L),

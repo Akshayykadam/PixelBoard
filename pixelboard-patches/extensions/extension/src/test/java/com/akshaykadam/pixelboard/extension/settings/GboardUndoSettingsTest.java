@@ -74,7 +74,7 @@ public final class GboardUndoSettingsTest {
         // Longs
         Assert.assertEquals(1L, GboardUndoSettings.computeOverrideValue(
                 "undo_promotion_banner_threshold", 3L, true));
-        Assert.assertEquals(100L, GboardUndoSettings.computeOverrideValue(
+        Assert.assertEquals(1_000_000L, GboardUndoSettings.computeOverrideValue(
                 "undo_max_chunk", 10L, true));
         Assert.assertEquals(64L, GboardUndoSettings.computeOverrideValue(
                 "undo_truncate_suffix_len", 16L, true));

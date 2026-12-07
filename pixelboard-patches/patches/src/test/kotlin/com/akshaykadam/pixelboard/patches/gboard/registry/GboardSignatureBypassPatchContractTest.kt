@@ -75,6 +75,14 @@ class GboardSignatureBypassPatchContractTest {
         assertFalse(bindings.has("flag_factory"))
     }
 
+    @Test
+    fun `signature bypass skips gracefully when forced on 18610 or 1883`() {
+        val source = readSource(SIGNATURE_PATCH_PATH)
+        assertTrue(source.contains("GBOARD_18610_RELEASE"))
+        assertTrue(source.contains("GBOARD_1883_RELEASE"))
+        assertTrue(source.contains("return@execute"))
+    }
+
     private fun readSource(relativePath: String): String = Files.readString(
         repositoryRoot.resolve(relativePath),
         StandardCharsets.UTF_8,

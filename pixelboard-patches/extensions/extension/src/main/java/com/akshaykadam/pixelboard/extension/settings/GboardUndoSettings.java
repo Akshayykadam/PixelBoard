@@ -142,7 +142,7 @@ public final class GboardUndoSettings {
             }
             if (FLAG_UNDO_MAX_CHUNK.equals(flagName)
                     && originalResult instanceof Long) {
-                return 100L;
+                return 1_000_000L;
             }
             if (FLAG_UNDO_TRUNCATE_SUFFIX_LEN.equals(flagName)
                     && originalResult instanceof Long) {

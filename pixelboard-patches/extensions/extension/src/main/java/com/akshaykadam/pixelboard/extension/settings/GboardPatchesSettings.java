@@ -57,4 +57,30 @@ public final class GboardPatchesSettings {
                     .apply();
         }
     }
+
+    /**
+     * Best-effort lookup of the running application {@link Context} for runtime hooks
+     * that do not receive a {@link Context} argument.
+     */
+    public static Context resolveApplicationContext() {
+        try {
+            Object application = Class.forName("android.app.ActivityThread")
+                    .getMethod("currentApplication")
+                    .invoke(null);
+            if (application instanceof Context) {
+                return (Context) application;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Object application = Class.forName("android.app.AppGlobals")
+                    .getMethod("getInitialApplication")
+                    .invoke(null);
+            if (application instanceof Context) {
+                return (Context) application;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
 }

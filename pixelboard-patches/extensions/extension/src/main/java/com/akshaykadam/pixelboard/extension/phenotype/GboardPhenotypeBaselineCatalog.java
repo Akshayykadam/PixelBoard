@@ -364,7 +364,9 @@ final class GboardPhenotypeBaselineCatalog {
         target.put("support_auto_float_in_landscape_in_apps", "-com.android.systemui");
         target.put("supported_languages_for_emoji_kitchen_search_in_browse", "*");
         target.put("supported_languages_for_emoji_kitchen_server_search_engine", "en");
-        target.put("supported_languages_for_emoji_search_from_server", "en");
+        // Server emoji search returns empty results on re-signed/renamed packages without tripping
+        // fallback; keep Gboard's "-" default so emoji search uses the offline JNI dictionary.
+        target.put("supported_languages_for_emoji_search_from_server", "-");
         target.put("supported_languages_for_proactive_emoji_kitchen_blocklist", "en");
         target.put("transformer_expression_supported_language_tags", "de,en,fr,it");
         target.put("use_replace_text_api_in_apps",

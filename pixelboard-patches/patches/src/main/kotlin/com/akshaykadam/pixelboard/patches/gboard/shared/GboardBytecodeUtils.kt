@@ -7,10 +7,12 @@ import com.akshaykadam.pixelboard.patches.shared.MutableField
 import com.akshaykadam.pixelboard.patches.shared.MutableMethod
 import com.akshaykadam.pixelboard.patches.shared.toMutable
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -230,4 +232,23 @@ internal fun MutableMethod.indexOfFirstFieldAccess(
             reference.type == type &&
             (opcodeName == null || instruction.isOpcode(opcodeName))
     }
+}
+
+internal fun BytecodePatchContext.findMethodByStringConstants(vararg required: String): MutableMethod? {
+    val ownerClass = mutableClassDefByOrNull { classDef ->
+        classDef.methods.any { method -> method.hasStringConstants(*required) }
+    } ?: return null
+    return ownerClass.methods.firstOrNull { method -> method.hasStringConstants(*required) }
+}
+
+internal fun Method.hasStringConstants(vararg required: String): Boolean {
+    val instructions = implementation?.instructions ?: return false
+    val remaining = required.toMutableSet()
+    for (instruction in instructions) {
+        val stringRef = (instruction as? ReferenceInstruction)?.reference as? StringReference
+            ?: continue
+        remaining.remove(stringRef.string)
+        if (remaining.isEmpty()) return true
+    }
+    return false
 }

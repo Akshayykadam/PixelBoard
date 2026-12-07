@@ -60,6 +60,11 @@ public final class GboardEmojiSettings {
         }
     }
 
+    /** Convenience overload for Gboard 18.8.3+ hooks without a Context parameter. */
+    public static boolean isFrequentEmojisEnabled() {
+        return isFrequentEmojisEnabled(GboardPatchesSettings.resolveApplicationContext());
+    }
+
     public static void invalidateCache() {
         cachedFrequentEmojisEnabled = null;
     }
