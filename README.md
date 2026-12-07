@@ -18,11 +18,11 @@
 <!-- Primary Action: 1-Click Direct Download Links -->
 <p>
   <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/PixelBoard-1.4.0.apk">
-    <img src="https://img.shields.io/badge/⚡_1--Click_Download_(APK)-v1.4.0_(83_MB)-00C853?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download Ready-to-Install APK"/>
+    <img src="docs/images/download-apk.svg" height="54" alt="Direct Download .APK File (v1.4.0, 83 MB)"/>
   </a>
   &nbsp;&nbsp;
   <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/patches-1.4.0.mpp">
-    <img src="https://img.shields.io/badge/📦_Morphe_Patch_(.mpp)-v1.4.0_(2.0_MB)-2979FF?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download Morphe Patch Bundle"/>
+    <img src="docs/images/download-mpp.svg" height="54" alt="Morphe Patch .MPP File (v1.4.0, 2.0 MB)"/>
   </a>
 </p>
 
