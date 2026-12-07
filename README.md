@@ -2,18 +2,7 @@
 
 # PixelBoard
 
-**Supercharged Gboard Mod featuring Google Pixel 11 series's Rambler Voice Typing & AI Writing Assistant [No Root].**
-
-<p>
-  <a href="https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.0">
-    <img src="https://img.shields.io/badge/Release-v1.4.0-8A2BE2?style=flat-square&logo=github&logoColor=white" alt="Latest Release"/>
-  </a>
-  <img src="https://img.shields.io/badge/Android-10%20to%2017-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android Support"/>
-  <img src="https://img.shields.io/badge/Architecture-arm64--v8a-blue?style=flat-square" alt="Arch Support"/>
-  <img src="https://img.shields.io/badge/Base%20App-Gboard%2018.8.3-orange?style=flat-square&logo=google" alt="Release base"/>
-  <img src="https://img.shields.io/badge/Root-Not%20Required-success?style=flat-square" alt="No Root"/>
-  <img src="https://img.shields.io/badge/License-GPL--3.0-lightgrey?style=flat-square" alt="License"/>
-</p>
+**Pixel 11 Series Rambler Voice Typing & AI Writing Assistant for any Android**
 
 <!-- Primary Action: 1-Click Direct Download Links -->
 <p>
