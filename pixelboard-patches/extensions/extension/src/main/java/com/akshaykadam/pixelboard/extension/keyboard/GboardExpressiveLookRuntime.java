@@ -70,6 +70,10 @@ public final class GboardExpressiveLookRuntime {
 
     static final String MENU_KEY_ID = "key_pos_header_access_points_menu";
     static final String MIC_KEY_ID = "key_pos_header_power_key";
+    static final String CANDIDATES_HOLDER_ID = "softkey_holder_fixed_candidates";
+    static final String SHOW_MORE_CANDIDATES_ID = "key_pos_show_more_candidates";
+    static final String PROACTIVE_SUGGESTIONS_ID = "key_pos_proactive_suggestions";
+    static final String KEYBOARD_HEADER_AREA_TAG = ".keyboard-header-area";
     static final String TOOLBAR_HOLDER_ID = "keyboard_header_view_holder";
     // Obfuscated resource IDs for the keyboard and voice-action slots in the companion widget.
     private static final int[][] VOICE_TOOLBAR_KEYS = {
@@ -569,8 +573,9 @@ public final class GboardExpressiveLookRuntime {
 
     /**
      * Adds a top margin to the toolbar row while it is the first visible row
-     * and symmetric horizontal margins while hosting the sunburst toolbar, so
-     * buttons sit clear of the rounded corners and screen edges.
+     * hosting the sunburst toolbar or suggestion strip (preserving consistent
+     * header height across toolbar <-> candidate transitions in all languages),
+     * and symmetric horizontal margins while hosting the sunburst toolbar.
      */
     private static void spaceToolbar(View toolbarHolder, View menuKey, View micKey) {
         if (toolbarHolder == null || !toolbarHolder.isAttachedToWindow()
@@ -582,6 +587,7 @@ public final class GboardExpressiveLookRuntime {
         // exposes a lighter strip of the keyboard background above the header.
         boolean hostsSunburstToolbar = isShownInside(menuKey, toolbarHolder)
                 || isShownInside(micKey, toolbarHolder);
+        boolean hostsCandidates = hasShownPrimeHeaderOrCandidates(toolbarHolder);
         ViewGroup.MarginLayoutParams params =
                 (ViewGroup.MarginLayoutParams) toolbarHolder.getLayoutParams();
 
@@ -593,8 +599,8 @@ public final class GboardExpressiveLookRuntime {
         int sideSpacing = dp(toolbarHolder, toolbarSideSpacingDp(hostsSunburstToolbar));
         int wantedLeft = baseMargins[0] + sideSpacing;
         int wantedRight = baseMargins[1] + sideSpacing;
-        int wantedTop = dp(toolbarHolder,
-                toolbarTopSpacingDp(isFirstVisibleChild(toolbarHolder), hostsSunburstToolbar));
+        int wantedTop = dp(toolbarHolder, toolbarTopSpacingDp(
+                isFirstVisibleChild(toolbarHolder), hostsSunburstToolbar, hostsCandidates));
 
         boolean initialized = Boolean.TRUE.equals(toolbarMarginInitialized.get(toolbarHolder));
         if (!initialized) {
@@ -623,7 +629,51 @@ public final class GboardExpressiveLookRuntime {
     }
 
     static int toolbarTopSpacingDp(boolean firstVisibleRow, boolean hostsSunburstToolbar) {
-        return firstVisibleRow && hostsSunburstToolbar ? TOOLBAR_TOP_SPACING_DP : 0;
+        return toolbarTopSpacingDp(firstVisibleRow, hostsSunburstToolbar, false);
+    }
+
+    static int toolbarTopSpacingDp(
+            boolean firstVisibleRow, boolean hostsSunburstToolbar, boolean hostsCandidates) {
+        return firstVisibleRow && (hostsSunburstToolbar || hostsCandidates)
+                ? TOOLBAR_TOP_SPACING_DP
+                : 0;
+    }
+
+    private static boolean hasShownPrimeHeaderOrCandidates(View toolbarHolder) {
+        if (toolbarHolder instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) toolbarHolder;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() == View.VISIBLE
+                        && KEYBOARD_HEADER_AREA_TAG.equals(child.getTag())) {
+                    return true;
+                }
+            }
+        }
+        return findShownViewByIdName(toolbarHolder, CANDIDATES_HOLDER_ID) != null
+                || findShownViewByIdName(toolbarHolder, SHOW_MORE_CANDIDATES_ID) != null
+                || findShownViewByIdName(toolbarHolder, PROACTIVE_SUGGESTIONS_ID) != null
+                || hasShownCandidateClass(toolbarHolder);
+    }
+
+    private static boolean hasShownCandidateClass(View view) {
+        if (view == null || view.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        String className = view.getClass().getSimpleName();
+        if (className.endsWith("CandidatesHolderView")
+                || className.endsWith("CandidatesRecyclerView")) {
+            return true;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasShownCandidateClass(group.getChildAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     static int toolbarSideSpacingDp(boolean hostsSunburstToolbar) {

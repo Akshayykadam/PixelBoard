@@ -61,10 +61,14 @@ public class GboardExpressiveLookRuntimeTest {
     public void toolbarTopSpacingOnlyAppliesToTheSunburstToolbarRow() {
         int spacing = GboardExpressiveLookRuntime.TOOLBAR_TOP_SPACING_DP;
         Assert.assertEquals(spacing, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, true));
-        // Emoji / GIF headers reuse the same holder but have no sunburst keys.
+        // Non-English candidate strips reuse the header without sunburst buttons and must keep the same top spacing.
+        Assert.assertEquals(spacing, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, false, true));
+        // Emoji / GIF headers reuse the same holder with neither sunburst keys nor candidates.
         Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, false));
+        Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, false, false));
         // Emoji row shown above the toolbar.
         Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(false, true));
+        Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(false, false, true));
     }
 
     @Test
