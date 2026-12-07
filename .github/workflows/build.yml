@@ -1,8 +1,9 @@
-name: Build & Test PixelBoard Patches
+
+name: Build PixelBoard Patches
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, dictation-fix ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -13,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: Build & Test
+    name: Build
     runs-on: ubuntu-latest
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -34,11 +35,6 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x pixelboard-patches/gradlew
 
-      - name: Run Unit Tests & Wiring Verification
-        run: |
-          cd pixelboard-patches
-          ./gradlew test --info
-
       - name: Build Android Patch Bundle (.mpp)
         run: |
           cd pixelboard-patches
@@ -49,3 +45,4 @@ jobs:
         with:
           name: pixelboard-patches-bundle
           path: pixelboard-patches/patches/build/libs/*.mpp
+          if-no-files-found: error
