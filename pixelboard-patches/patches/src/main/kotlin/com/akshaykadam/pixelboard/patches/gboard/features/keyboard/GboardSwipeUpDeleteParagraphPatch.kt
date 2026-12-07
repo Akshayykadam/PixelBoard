@@ -133,19 +133,23 @@ internal val gboardSwipeUpDeleteParagraphPatch = resourcePatch(
                     if (actions.any { it.getAttribute("type") == "SLIDE_UP" }) continue
                     if (!key.hasAttribute("popup_timing")) key.setAttribute("popup_timing", "ON_GESTURE")
                     if (!key.hasAttribute("slide_sensitivity")) key.setAttribute("slide_sensitivity", "LESS")
-                    key.appendChild(xml.createElement("action").apply {
+                    val action = xml.createElement("action").apply {
                         setAttribute("type", "SLIDE_UP")
                         setAttribute("keycode", DELETE_PARAGRAPH.toString())
                         setAttribute("popup_layout", "@layout/layout_0x7f0e064e")
-                        setAttribute("popup_label", "@string/pixelboard_delete_paragraph")
+                    }
+                    key.appendChild(xml.createElement("if").apply {
+                        setAttribute("language", "zh|zh-CN|zh-TW|zh-HK")
+                        appendChild((action.cloneNode(false) as Element).apply {
+                            setAttribute("popup_label", "删除整段")
+                        })
+                    })
+                    key.appendChild(xml.createElement("else").apply {
+                        action.setAttribute("popup_label", "Delete paragraph")
+                        appendChild(action)
                     })
                 }
             }
-        }
-        for ((directory, label) in mapOf("values" to "Delete paragraph", "values-zh" to "删除整段")) {
-            val strings = get("res/$directory/pixelboard_delete_paragraph.xml", false)
-            strings.parentFile.mkdirs()
-            strings.writeText("""<resources><string name="pixelboard_delete_paragraph">$label</string></resources>""")
         }
     }
 }
