@@ -186,7 +186,7 @@ For local builds without an explicit file argument, `./build.sh` checks `input/g
 | :--- | :--- | :--- | :--- |
 | `PixelBoard-1.4.0.apk` | `83 MB` | `d5bae05609a9a3f8b4de3b32cef71882ff009b4138b00c40056022e1f4645bce` | [Download APK](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/PixelBoard-1.4.0.apk) |
 | `patches-1.4.0.mpp` | `2.0 MB` | `888968316ff348664e5f571961748a9679b65f1aae697dd1c366fb95692661b4` | [Download Patch Bundle](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/patches-1.4.0.mpp) |
-| `PixelBoard.mpp` (`main`) | `2.0 MB` | `888968316ff348664e5f571961748a9679b65f1aae697dd1c366fb95692661b4` | [Raw Patch on `main`](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) |
+| `PixelBoard.mpp` (`main`) | `2.0 MB` | `929bc41d06c82becc10dff168b5966ea4de3da108ada5354d6b13a0e3652d178` | [Raw Patch on `main`](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) |
 
 - **Release Notes & Assets**: [PixelBoard v1.4.0 Release](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.0)
 - **Morphe Auto-Update Source**: `https://raw.githubusercontent.com/Akshayykadam/PixelBoard/main/patches-bundle.json`
