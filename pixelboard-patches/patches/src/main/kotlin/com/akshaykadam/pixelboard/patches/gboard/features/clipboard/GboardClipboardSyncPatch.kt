@@ -106,7 +106,11 @@ private fun BytecodePatchContext.installScreenshotClipboardObserver() {
         else -> ScreenshotObserverTargets("Lfok;", "Lfch;", "q", "n")
     }
     val stopReceiver = if (version == GBOARD_1883_RELEASE || version == GBOARD_18610_RELEASE) 5 else 4
-    val importScratch = if (stopReceiver == 5) "v2" else "v1"
+    val importScratch = when (version) {
+        GBOARD_1883_RELEASE -> "v4"
+        GBOARD_18610_RELEASE -> "v2"
+        else -> "v1"
+    }
     val observerField = "$handler->p:Landroid/database/ContentObserver;"
     val is1883 = version == GBOARD_1883_RELEASE
     val contextField = "$handler->${if (is1883) "b" else "c"}:Landroid/content/Context;"
