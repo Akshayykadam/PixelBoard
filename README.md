@@ -6,12 +6,12 @@
 
 <!-- Primary Action: 1-Click Direct Download Links -->
 <p>
-  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/PixelBoard-1.4.0.apk">
-    <img src="docs/images/download-apk.svg" height="54" alt="Direct Download .APK File (v1.4.0, 83 MB)"/>
+  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/PixelBoard-1.4.1.apk">
+    <img src="docs/images/download-apk.svg" height="54" alt="Direct Download .APK File (v1.4.1, 83 MB)"/>
   </a>
   &nbsp;&nbsp;
-  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/patches-1.4.0.mpp">
-    <img src="docs/images/download-mpp.svg" height="54" alt="Morphe Patch .MPP File (v1.4.0, 2.0 MB)"/>
+  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/patches-1.4.1.mpp">
+    <img src="docs/images/download-mpp.svg" height="54" alt="Morphe Patch .MPP File (v1.4.1, 2.1 MB)"/>
   </a>
 </p>
 
@@ -50,7 +50,8 @@ Enjoy a fresh Material 3 Expressive design, rounded keys, Google Sans Flex typog
 - **Restored Frequent Emojis & Vibrant Previews**: Restores proper sorting for frequently used emojis, supports cross-language emoji search, includes Super Insert, adjustable emoji sizes, and keeps candidate emojis at full opacity.
 - **Modern Spell Checker & Grammar Chips**: Interactive clickable suggestion chips, grammar checks, and native red squiggly underlines on misspelled words across all apps.
 - **Scan Text (Camera OCR)**: Direct camera viewfinder tool in the toolbar to capture and extract text directly at your cursor from real-world documents.
-- **Material 3 Expressive Styling**: Pill-shaped rounded keycaps (Belka UI), clean rounded top corners, sunburst toolbar buttons, floating voice toolbar styling, and clipboard surfaces automatically matched to your active keyboard theme without extra key bounce or exposed top margin bands, paired with Google Sans Flex typography.
+- **Material 3 Expressive Styling**: Pill-shaped rounded keycaps (Belka UI), clean rounded top corners, sunburst toolbar buttons, floating voice toolbar styling, and clipboard surfaces automatically matched to your active keyboard theme with smooth key press bounce and no exposed top margin bands, paired with Google Sans Flex typography.
+- **Native Custom Themes UI (`Theme > Custom themes`)**: Import Rboard `.pack`/`.zip` custom themes directly from Gboard's native Theme screen using the Android Files picker, preview them natively, switch key shapes (`Rounded` / `Default`) with full rounded keycap support, and delete imported themes in-place.
 - **Proactive Suggestion Strip Undo**: 1-tap Undo button right in the suggestion strip to instantly reverse unwanted autocorrections or accidental text deletions.
 - **Side-by-Side Coexistence & Phenotype Baseline**: Installs as an independent package (`com.akshaykadam.pixelboard`) alongside stock Gboard with restored Phenotype baseline flags even when GMS sync is unavailable.
 
@@ -125,7 +126,7 @@ PixelBoard features a clean, minimal preference screen modeled directly after th
 ## Installation Guide
 
 ### Option A: Direct Download on Your Phone (Easiest)
-1. Download [**PixelBoard Stable APK (v1.4.0, 83 MB)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/PixelBoard-1.4.0.apk) (or view the [**v1.4.0 Release Page**](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.0)).
+1. Download [**PixelBoard Stable APK (v1.4.1, 83 MB)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/PixelBoard-1.4.1.apk) (or view the [**v1.4.1 Release Page**](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.1)).
 2. Tap the downloaded `.apk` in your notification drawer or Downloads folder.
 3. If prompted, toggle **"Allow from this source"** and tap **Install**.
 4. Enable PixelBoard in **Settings > System > Languages & input > On-screen keyboard**.
@@ -133,7 +134,7 @@ PixelBoard features a clean, minimal preference screen modeled directly after th
 ### Option B: Sideload via ADB (For Developers)
 Connect your Android phone via USB with USB Debugging enabled:
 ```bash
-adb install -r PixelBoard-1.4.0.apk
+adb install -r PixelBoard-1.4.1.apk
 adb shell am force-stop com.akshaykadam.pixelboard
 ```
 *(If building from source locally, use `adb install -r output/PixelBoard.apk`)*
@@ -142,9 +143,9 @@ adb shell am force-stop com.akshaykadam.pixelboard
 You can patch your stock Gboard APK directly on your phone using **Morphe Manager**:
 1. Install **Morphe Manager** on your Android device.
 2. Get the two required files:
-   - **Patch Bundle**: [**PixelBoard.mpp**](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) (or versioned [**patches-1.4.0.mpp**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/patches-1.4.0.mpp))
+   - **Patch Bundle**: [**PixelBoard.mpp**](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) (or versioned [**patches-1.4.1.mpp**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/patches-1.4.1.mpp))
    - **Stock Base APK**: Download the official base bundle from [**APKMirror (Gboard 18.8.3 arm64-v8a)**](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/gboard-the-google-keyboard-18-8-3-1022711984-release-arm64-v8a-android-apk-download/).
-3. Load `PixelBoard.mpp` (or `patches-1.4.0.mpp`) as the patch source in Morphe Manager.
+3. Load `PixelBoard.mpp` (or `patches-1.4.1.mpp`) as the patch source in Morphe Manager.
 4. When Morphe offers to find the APK, choose **No, I already have it** (or select **Storage**) and pick the downloaded APKMirror `.apkm` or standalone `.apk`. Morphe verifies the original signature and merges splits when needed.
 5. Select **Package Rename**, **AI Writing Tools**, and **Advanced Voice Typing**, then tap **Patch** (leave **Signing certificate SHA-256** blank for Morphe Manager's on-device signing, or optionally set a 64-character hex digest).
 
@@ -155,13 +156,13 @@ PixelBoard Updates is available in APKs signed with the PixelBoard release key.
 
 ### Build from an APKMirror bundle
 
-Place `APKEditor.jar` in `tools/` and use the Gboard 18.8.3 arm64-v8a `.apkm` as input. The script merges the base and splits, patches the result, and signs `output/PixelBoard-18.8.3.apk` and `output/PixelBoard-1.4.0.apk`.
+Place `APKEditor.jar` in `tools/` and use the Gboard 18.8.3 arm64-v8a `.apkm` as input. The script merges the base and splits, patches the result, and signs `output/PixelBoard-18.8.3.apk` and `output/PixelBoard-1.4.1.apk`.
 
 ```bash
 ./build.sh "/path/to/gboard-18.8.3.apkm"
 ```
 
-For local builds without an explicit file argument, `./build.sh` checks `input/gboard-18.6.10-merged.apk` or `input/gboard.apk`. The published PixelBoard `1.4.0` APK is based on Gboard `18.8.3`.
+For local builds without an explicit file argument, `./build.sh` checks `input/gboard-18.6.10-merged.apk` or `input/gboard.apk`. The published PixelBoard `1.4.1` APK is based on Gboard `18.8.3`.
 
 > [!TIP]
 > You can also add PixelBoard as a custom auto-updating patch source in Morphe Manager by adding:
@@ -169,15 +170,15 @@ For local builds without an explicit file argument, `./build.sh` checks `input/g
 > https://raw.githubusercontent.com/Akshayykadam/PixelBoard/main/patches-bundle.json
 > ```
 
-### Downloads & Checksums (v1.4.0)
+### Downloads & Checksums (v1.4.1)
 
 | File | Size | SHA-256 | Download |
 | :--- | :--- | :--- | :--- |
-| `PixelBoard-1.4.0.apk` | `83 MB` | `d5bae05609a9a3f8b4de3b32cef71882ff009b4138b00c40056022e1f4645bce` | [Download APK](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/PixelBoard-1.4.0.apk) |
-| `patches-1.4.0.mpp` | `2.0 MB` | `888968316ff348664e5f571961748a9679b65f1aae697dd1c366fb95692661b4` | [Download Patch Bundle](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/patches-1.4.0.mpp) |
-| `PixelBoard.mpp` (`main`) | `2.0 MB` | `929bc41d06c82becc10dff168b5966ea4de3da108ada5354d6b13a0e3652d178` | [Raw Patch on `main`](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) |
+| `PixelBoard-1.4.1.apk` | `83 MB` | `5a03a7bd506bafe01cfad18323767328472194a22279f4428540c364f2a6619d` | [Download APK](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/PixelBoard-1.4.1.apk) |
+| `patches-1.4.1.mpp` | `2.1 MB` | `b38e919a4430ebd4e47b04c694817ffffe1314f7fe91062fe8a4fc17aa425026` | [Download Patch Bundle](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/patches-1.4.1.mpp) |
+| `PixelBoard.mpp` (`main`) | `2.1 MB` | `b38e919a4430ebd4e47b04c694817ffffe1314f7fe91062fe8a4fc17aa425026` | [Raw Patch on `main`](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) |
 
-- **Release Notes & Assets**: [PixelBoard v1.4.0 Release](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.0)
+- **Release Notes & Assets**: [PixelBoard v1.4.1 Release](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.1)
 - **Morphe Auto-Update Source**: `https://raw.githubusercontent.com/Akshayykadam/PixelBoard/main/patches-bundle.json`
 - **Stock Base APK (for patching)**: [Gboard 18.8.3 arm64-v8a (APKMirror)](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/gboard-the-google-keyboard-18-8-3-1022711984-release-arm64-v8a-android-apk-download/)
 
@@ -191,8 +192,8 @@ GBoardMod/
 ├── build.sh                   # 1-click automated build & patching script (100% offline)
 ├── options.json               # Patch configuration profile
 ├── patches/
-│   ├── PixelBoard.mpp         # Pre-bundled offline patch pack (~2.0 MB)
-│   ├── patches-1.4.0.mpp      # Versioned patch bundle
+│   ├── PixelBoard.mpp         # Pre-bundled offline patch pack (~2.1 MB)
+│   ├── patches-1.4.1.mpp      # Versioned patch bundle
 │   └── patches-bundle.json    # Morphe Manager repository metadata
 ├── input/
 │   └── gboard.apk             # Base stock Gboard APK / APKM (e.g. v18.8.3 Release)

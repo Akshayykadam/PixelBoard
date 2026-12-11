@@ -256,22 +256,26 @@ val generateSettingsText = tasks.register("generateSettingsText") {
             appendLine("    private static Map<String, Map<Integer, String>> createCatalogs() {")
             appendLine("        Map<String, Map<Integer, String>> catalogs = new HashMap<String, Map<Integer, String>>();")
             declaredLocales.forEach { locale ->
-                appendLine("        {")
-                appendLine("            Map<Integer, String> map = new HashMap<Integer, String>();")
+                val fn = locale.replace(Regex("[^a-zA-Z0-9_]"), "_")
+                appendLine("        catalogs.put(\"$locale\", createCatalog_$fn());")
+            }
+            appendLine("        return catalogs;")
+            appendLine("    }")
+            declaredLocales.forEach { locale ->
+                val fn = locale.replace(Regex("[^a-zA-Z0-9_]"), "_")
+                appendLine()
+                appendLine("    private static Map<Integer, String> createCatalog_$fn() {")
+                appendLine("        Map<Integer, String> map = new HashMap<Integer, String>();")
                 stringEntries.forEach { entry ->
-                    append("            map.put(R.string.")
+                    append("        map.put(R.string.")
                     append(entry.name)
                     append(", \"")
                     append(escapeJavaString(entry.translations.getValue(locale)))
                     appendLine("\");")
                 }
-                append("            catalogs.put(\"")
-                append(locale)
-                appendLine("\", map);")
-                appendLine("        }")
+                appendLine("        return map;")
+                appendLine("    }")
             }
-            appendLine("        return catalogs;")
-            appendLine("    }")
             appendLine("}")
         })
     }

@@ -41,6 +41,7 @@ import com.akshaykadam.pixelboard.patches.gboard.features.launchericon.gboardLau
 import com.akshaykadam.pixelboard.patches.gboard.features.language.gboardLanguageCycleDedupePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.phenotype.gboardPhenotypeBaselinePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.translate.gboardTranslateLimitPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.themes.gboardCustomThemePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.undo.gboardUndoUnlimitedPatch
 
 internal val gboardPatchesSettingsPatch = resourcePatch(
@@ -75,6 +76,7 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
         gboardPhenotypeBaselinePatch,
         gboardSharePixelBoardApkPatch,
         gboardTranslateLimitPatch,
+        gboardCustomThemePatch,
         gboardUndoUnlimitedPatch,
     )
 
@@ -100,6 +102,20 @@ private fun applyPatchesSettingsPatch(includeUpdater: Boolean) = with(context) {
     <path
         android:fillColor="@android:color/white"
         android:pathData="M12,2C12,7.52 16.48,12 22,12C16.48,12 12,16.48 12,22C12,16.48 7.52,12 2,12C7.52,12 12,7.52 12,2Z" />
+</vector>
+"""
+        )
+        val importThemeIconFile = get("res/drawable/ic_pixelboard_import_theme.xml", false)
+        importThemeIconFile.parentFile?.mkdirs()
+        importThemeIconFile.writeText(
+            """<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M18,15v3H6v-3H4v3c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2v-3H18zM17,11l-1.41,-1.41L13,12.17V4h-2v8.17L8.41,9.59L7,11l5,5L17,11z" />
 </vector>
 """
         )
@@ -207,6 +223,41 @@ internal fun applyGboardPatchesSettings(
         activity.setAndroidAttribute("theme", settingsTheme)
     }
 
+    val customThemesActivity = application.childElements("activity").firstOrNull {
+        it.getAttributeNS(ANDROID_NS, "name") == GBOARD_CUSTOM_THEMES_ACTIVITY_CLASS ||
+            it.getAttribute("android:name") == GBOARD_CUSTOM_THEMES_ACTIVITY_CLASS
+    } ?: manifestDocument.createElement("activity").also { createdActivity ->
+        application.appendChild(createdActivity)
+    }
+    customThemesActivity.setAndroidAttribute("name", GBOARD_CUSTOM_THEMES_ACTIVITY_CLASS)
+    customThemesActivity.setAndroidAttribute("exported", "true")
+    if (!settingsTheme.isNullOrBlank()) {
+        customThemesActivity.setAndroidAttribute("theme", settingsTheme)
+    }
+    val hasViewFilter = customThemesActivity.childElements("intent-filter").any { filter ->
+        filter.childElements("action").any {
+            it.androidAttribute("name") == "android.intent.action.VIEW"
+        }
+    }
+    if (!hasViewFilter) {
+        val intentFilter = manifestDocument.createElement("intent-filter")
+        val action = manifestDocument.createElement("action")
+        action.setAndroidAttribute("name", "android.intent.action.VIEW")
+        val catDefault = manifestDocument.createElement("category")
+        catDefault.setAndroidAttribute("name", "android.intent.category.DEFAULT")
+        val catBrowsable = manifestDocument.createElement("category")
+        catBrowsable.setAndroidAttribute("name", "android.intent.category.BROWSABLE")
+        val dataScheme = manifestDocument.createElement("data")
+        dataScheme.setAndroidAttribute("scheme", "content")
+        dataScheme.setAndroidAttribute("mimeType", "*/*")
+        dataScheme.setAndroidAttribute("pathPattern", ".*\\.pack")
+        intentFilter.appendChild(action)
+        intentFilter.appendChild(catDefault)
+        intentFilter.appendChild(catBrowsable)
+        intentFilter.appendChild(dataScheme)
+        customThemesActivity.appendChild(intentFilter)
+    }
+
     val provider = application.childElements("provider").firstOrNull {
         it.getAttributeNS(ANDROID_NS, "name") == GBOARD_PATCHES_SETTINGS_PROVIDER_CLASS ||
             it.getAttribute("android:name") == GBOARD_PATCHES_SETTINGS_PROVIDER_CLASS
@@ -247,6 +298,13 @@ internal fun applyGboardPatchesSettings(
                 entry.parentNode?.removeChild(entry)
             }
         }
+        // Custom themes import and browsing live directly inside Gboard's Theme section.
+        candidateEntries.firstOrNull {
+            it.androidAttribute("key") == CUSTOM_THEMES_ENTRY_KEY
+        }?.let { legacyCustomThemesEntry ->
+            legacyCustomThemesEntry.parentNode?.removeChild(legacyCustomThemesEntry)
+        }
+
         val existingEntry = candidateEntries.firstOrNull {
             it.androidAttribute("key") == PATCHES_SETTINGS_ENTRY_KEY
         }
@@ -571,8 +629,20 @@ internal fun applyPixelboardStringsOverride(includeUpdater: Boolean = false) = w
             }
         }
 
+        val localizedShareTitle = SHARE_TITLE_TRANSLATIONS[lang] ?: "Share PixelBoard"
+        if (!text.contains("name=\"pixelboard_custom_themes_title\"")) {
+            val localizedCustomThemesTitle = CUSTOM_THEMES_TITLE_TRANSLATIONS[lang] ?: "Custom themes"
+            val endResourcesIndex = text.lastIndexOf("</resources>")
+            if (endResourcesIndex >= 0) {
+                text = text.substring(0, endResourcesIndex) +
+                    "    <string name=\"pixelboard_custom_themes_title\">$localizedCustomThemesTitle</string>\n" +
+                    text.substring(endResourcesIndex)
+                modified = true
+            }
+        }
+
         if (includeUpdater && text.contains(">Share Gboard<")) {
-            text = text.replace(">Share Gboard<", ">Share PixelBoard<")
+            text = text.replace(">Share Gboard<", ">$localizedShareTitle<")
             modified = true
         }
 
@@ -591,7 +661,7 @@ internal fun applyPixelboardStringsOverride(includeUpdater: Boolean = false) = w
             val endResourcesIndex = text.lastIndexOf("</resources>")
             if (endResourcesIndex >= 0) {
                 text = text.substring(0, endResourcesIndex) +
-                    "    <string name=\"pixelboard_patches_share_title\">Share PixelBoard</string>\n" +
+                    "    <string name=\"pixelboard_patches_share_title\">$localizedShareTitle</string>\n" +
                     text.substring(endResourcesIndex)
                 modified = true
             }
@@ -657,9 +727,12 @@ internal const val GBOARD_SPELL_CHECKER_XML_PATH = "res/xml/spell_checker.xml"
 
 internal const val GBOARD_PATCHES_SETTINGS_ACTIVITY_CLASS =
     "com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettingsActivity"
+internal const val GBOARD_CUSTOM_THEMES_ACTIVITY_CLASS =
+    "com.akshaykadam.pixelboard.extension.themes.GboardCustomThemesActivity"
 internal const val GBOARD_PATCHES_SETTINGS_PROVIDER_CLASS =
     "com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettingsProvider"
 internal const val GBOARD_PATCHES_SETTINGS_PROVIDER_AUTHORITY_SUFFIX = ".gboard_patches"
+private const val CUSTOM_THEMES_ENTRY_KEY = "pixelboard_custom_themes_entry"
 private const val PATCHES_SETTINGS_ENTRY_KEY = "gboard_patches_entry"
 private const val PATCHES_SETTINGS_ENTRY_TITLE = "@string/pixelboard_patches_settings_title"
 private const val UPDATES_SETTINGS_ENTRY_KEY = "pixelboard_updates_entry"
@@ -726,4 +799,50 @@ private val UPDATES_TITLE_TRANSLATIONS = mapOf(
     "nl" to "PixelBoard-updates",
     "th" to "อัปเดต PixelBoard",
     "uk" to "Оновлення PixelBoard",
+)
+
+private val SHARE_TITLE_TRANSLATIONS = mapOf(
+    "en" to "Share PixelBoard",
+    "es" to "Compartir PixelBoard",
+    "fr" to "Partager PixelBoard",
+    "de" to "PixelBoard teilen",
+    "it" to "Condividi PixelBoard",
+    "pt" to "Compartilhar PixelBoard",
+    "ru" to "Поделиться PixelBoard",
+    "hi" to "PixelBoard साझा करें",
+    "ja" to "PixelBoard を共有",
+    "ko" to "PixelBoard 공유",
+    "zh" to "分享 PixelBoard",
+    "ar" to "مشاركة PixelBoard",
+    "in" to "Bagikan PixelBoard",
+    "id" to "Bagikan PixelBoard",
+    "tr" to "PixelBoard\\'u paylaş",
+    "vi" to "Chia sẻ PixelBoard",
+    "pl" to "Udostępnij PixelBoard",
+    "nl" to "PixelBoard delen",
+    "th" to "แชร์ PixelBoard",
+    "uk" to "Поділитися PixelBoard",
+)
+
+private val CUSTOM_THEMES_TITLE_TRANSLATIONS = mapOf(
+    "en" to "Custom themes",
+    "es" to "Temas personalizados",
+    "fr" to "Thèmes personnalisés",
+    "de" to "Benutzerdefinierte Designs",
+    "it" to "Temi personalizzati",
+    "pt" to "Temas personalizados",
+    "ru" to "Пользовательские темы",
+    "hi" to "कस्टम थीम",
+    "ja" to "カスタムテーマ",
+    "ko" to "맞춤 테마",
+    "zh" to "自定义主题",
+    "ar" to "السمات المخصصة",
+    "in" to "Tema kustom",
+    "id" to "Tema kustom",
+    "tr" to "Özel temalar",
+    "vi" to "Giao diện tùy chỉnh",
+    "pl" to "Własne motywy",
+    "nl" to "Aangepaste thema\\'s",
+    "th" to "ธีมที่กำหนดเอง",
+    "uk" to "Користувацькі теми",
 )

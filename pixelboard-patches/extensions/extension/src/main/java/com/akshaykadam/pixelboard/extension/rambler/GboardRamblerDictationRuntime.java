@@ -153,24 +153,28 @@ public final class GboardRamblerDictationRuntime {
                         textAfter = extracted[2];
                     }
 
-                    if (textBefore.isEmpty() && textAfter.isEmpty()) {
+                    if (textBefore.isEmpty() || textAfter.isEmpty()) {
                         Object operator = invokeZeroArg(extension, "w");
                         if (operator == null) {
                             operator = invokeZeroArg(extension, "v");
                         }
                         if (operator != null) {
-                            Method kMethod = findMethod(operator.getClass(), "K", int.class);
-                            if (kMethod != null) {
-                                Object beforeCs = kMethod.invoke(operator, 4000);
-                                if (beforeCs != null) {
-                                    textBefore = beforeCs.toString();
+                            if (textBefore.isEmpty()) {
+                                Method kMethod = findMethod(operator.getClass(), "K", int.class);
+                                if (kMethod != null) {
+                                    Object beforeCs = kMethod.invoke(operator, 4000);
+                                    if (beforeCs != null) {
+                                        textBefore = beforeCs.toString();
+                                    }
                                 }
                             }
-                            Method lOpMethod = findMethod(operator.getClass(), "L", int.class);
-                            if (lOpMethod != null && textAfter.isEmpty()) {
-                                Object afterCs = lOpMethod.invoke(operator, 4000);
-                                if (afterCs != null) {
-                                    textAfter = afterCs.toString();
+                            if (textAfter.isEmpty()) {
+                                Method lOpMethod = findMethod(operator.getClass(), "L", int.class);
+                                if (lOpMethod != null) {
+                                    Object afterCs = lOpMethod.invoke(operator, 4000);
+                                    if (afterCs != null) {
+                                        textAfter = afterCs.toString();
+                                    }
                                 }
                             }
                         }
@@ -308,9 +312,15 @@ public final class GboardRamblerDictationRuntime {
                         boolean spanStrippedBefore = !effectiveSpanText.equals(spanText);
                         boolean hasSurrounding = (textBefore != null && !textBefore.isEmpty())
                                 || (textAfter != null && !textAfter.isEmpty());
-                        if (spanStrippedBefore && (transcriptStrippedBefore || intent == 3)) {
+                        if (spanStrippedBefore
+                                && (transcriptStrippedBefore || intent == 3 || (!explicitCommand && hasSurrounding))) {
+                            String chosen = (!effectiveTranscript.isEmpty()
+                                    && !transcriptOnlyEchoedBefore
+                                    && (intent == 0 || intent == 5))
+                                    ? effectiveTranscript
+                                    : effectiveSpanText;
                             applyNonDestructiveDictation(action, intentField, intent, intent == 3,
-                                    textSpanField, span, effectiveSpanText, textBefore, textAfter, selectedText);
+                                    textSpanField, span, chosen, textBefore, textAfter, selectedText);
                         } else if ((intent == 0 || intent == 5)
                                 && !effectiveTranscript.isEmpty()
                                 && !transcriptOnlyEchoedBefore
@@ -367,12 +377,6 @@ public final class GboardRamblerDictationRuntime {
             return false;
         }
 
-        // 2. If there is text after the cursor in the editor, the user placed the cursor
-        // mid-sentence to edit or insert text (Issue #167).
-        if (textAfter != null && !textAfter.trim().isEmpty()) {
-            return false;
-        }
-
         String diffPrefix = "";
         String diffToReplace = "";
         String diffSuffix = "";
@@ -390,6 +394,19 @@ public final class GboardRamblerDictationRuntime {
                 diffSuffix = (String) eField.get(diff);
             }
         } catch (Throwable ignored) {
+        }
+
+        // 2. If there is text after the cursor in the editor, only preserve the server diff when it
+        // preserves a non-empty suffix (Issue #167) or is an explicit edit/rewrite command.
+        // If diff.e is empty while textAfter is non-empty, Gboard would delete all textAfter (Issue #263).
+        if (textAfter != null && !textAfter.trim().isEmpty()) {
+            if (intent == 1 || intent == 2 || explicitCommand) {
+                return false;
+            }
+            if (diffSuffix != null && !diffSuffix.trim().isEmpty()) {
+                return false;
+            }
+            return true;
         }
 
         // 3. If the diff has a non-empty suffix, the text being replaced is surrounded

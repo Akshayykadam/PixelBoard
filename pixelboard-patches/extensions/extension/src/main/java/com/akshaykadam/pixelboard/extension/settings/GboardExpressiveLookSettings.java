@@ -23,6 +23,8 @@ import android.content.SharedPreferences;
 public final class GboardExpressiveLookSettings {
     public static final String PREF_KEY_ENABLED = "expressive_look_enabled";
     public static final boolean DEFAULT_ENABLED = true;
+    public static final String PREF_KEY_KEY_BOUNCE_ENABLED = "expressive_key_bounce_enabled";
+    public static final boolean DEFAULT_KEY_BOUNCE_ENABLED = true;
 
     public static final String FLAG_TOP_ROUNDED_KEYBOARD = "top_rounded_keyboard";
     public static final String FLAG_ALWAYS_TOP_ROUNDED_KEYBOARD =
@@ -33,6 +35,7 @@ public final class GboardExpressiveLookSettings {
     public static final double TOP_CORNER_RADIUS_DP = 28.0d;
 
     private static volatile Boolean cachedEnabled;
+    private static volatile Boolean cachedKeyBounceEnabled;
 
     private GboardExpressiveLookSettings() {
     }
@@ -48,14 +51,29 @@ public final class GboardExpressiveLookSettings {
         return preferences.getBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED);
     }
 
+    public static boolean readKeyBounceEnabled(SharedPreferences preferences) {
+        if (preferences == null) {
+            return DEFAULT_KEY_BOUNCE_ENABLED;
+        }
+        return preferences.getBoolean(PREF_KEY_KEY_BOUNCE_ENABLED, DEFAULT_KEY_BOUNCE_ENABLED);
+    }
+
     public static void ensureDefaults(SharedPreferences preferences) {
         if (preferences == null) {
             return;
         }
+        SharedPreferences.Editor editor = null;
         if (!preferences.contains(PREF_KEY_ENABLED)) {
-            preferences.edit()
-                    .putBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED)
-                    .apply();
+            editor = preferences.edit().putBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED);
+        }
+        if (!preferences.contains(PREF_KEY_KEY_BOUNCE_ENABLED)) {
+            if (editor == null) {
+                editor = preferences.edit();
+            }
+            editor.putBoolean(PREF_KEY_KEY_BOUNCE_ENABLED, DEFAULT_KEY_BOUNCE_ENABLED);
+        }
+        if (editor != null) {
+            editor.apply();
         }
     }
 
@@ -80,8 +98,29 @@ public final class GboardExpressiveLookSettings {
         }
     }
 
+    public static boolean isKeyBounceEnabled(Context context) {
+        Boolean cached = cachedKeyBounceEnabled;
+        if (cached != null) {
+            return cached.booleanValue();
+        }
+        if (context == null) {
+            return DEFAULT_KEY_BOUNCE_ENABLED;
+        }
+        try {
+            SharedPreferences prefs = preferences(context);
+            boolean enabled = readKeyBounceEnabled(prefs);
+            if (prefs != null) {
+                cachedKeyBounceEnabled = Boolean.valueOf(enabled);
+            }
+            return enabled;
+        } catch (Throwable throwable) {
+            return DEFAULT_KEY_BOUNCE_ENABLED;
+        }
+    }
+
     public static void invalidateCache() {
         cachedEnabled = null;
+        cachedKeyBounceEnabled = null;
     }
 
     public static boolean writeEnabled(SharedPreferences preferences, boolean enabled) {
@@ -89,6 +128,15 @@ public final class GboardExpressiveLookSettings {
             return false;
         }
         boolean saved = preferences.edit().putBoolean(PREF_KEY_ENABLED, enabled).commit();
+        invalidateCache();
+        return saved;
+    }
+
+    public static boolean writeKeyBounceEnabled(SharedPreferences preferences, boolean enabled) {
+        if (preferences == null) {
+            return false;
+        }
+        boolean saved = preferences.edit().putBoolean(PREF_KEY_KEY_BOUNCE_ENABLED, enabled).commit();
         invalidateCache();
         return saved;
     }

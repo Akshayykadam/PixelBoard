@@ -22,9 +22,12 @@ import android.view.animation.PathInterpolator;
  */
 public final class M3ExpressiveMotion {
     public static final long DURATION_PRESS_IN_MS = 50L;
+    public static final long DURATION_BOUNCE_PRESS_IN_MS = 65L;
     public static final long DURATION_SUNBURST_PRESS_MS = 110L;
     public static final long DURATION_FAST_SPATIAL_MS = 135L;
+    public static final long DURATION_BOUNCE_FAST_SPATIAL_MS = 190L;
     public static final long DURATION_DEFAULT_SPATIAL_MS = 200L;
+    public static final long DURATION_BOUNCE_DEFAULT_SPATIAL_MS = 280L;
     public static final long DURATION_EFFECTS_FAST_MS = 140L;
     /** Long, calm glide for layout shifts the eye follows, such as toolbar rows moving. */
     public static final long DURATION_SMOOTH_SPATIAL_MS = 420L;
@@ -37,12 +40,22 @@ public final class M3ExpressiveMotion {
     static final float SMOOTH_SPATIAL_DAMPING = 0.92f;
     static final float SMOOTH_SPATIAL_CYCLES = 0.95f;
 
+    /** Expressive spring constants for key press, popup, and panel bounce animations. */
+    static final float BOUNCE_FAST_SPATIAL_DAMPING = 0.58f;
+    static final float BOUNCE_FAST_SPATIAL_CYCLES = 1.35f;
+    static final float BOUNCE_DEFAULT_SPATIAL_DAMPING = 0.65f;
+    static final float BOUNCE_DEFAULT_SPATIAL_CYCLES = 1.25f;
+
     private static final TimeInterpolator SPATIAL_FAST =
             new SpringInterpolator(FAST_SPATIAL_DAMPING, FAST_SPATIAL_CYCLES);
     private static final TimeInterpolator SPATIAL_DEFAULT =
             new SpringInterpolator(DEFAULT_SPATIAL_DAMPING, DEFAULT_SPATIAL_CYCLES);
     private static final TimeInterpolator SPATIAL_SMOOTH =
             new SpringInterpolator(SMOOTH_SPATIAL_DAMPING, SMOOTH_SPATIAL_CYCLES);
+    private static final TimeInterpolator BOUNCE_FAST =
+            new SpringInterpolator(BOUNCE_FAST_SPATIAL_DAMPING, BOUNCE_FAST_SPATIAL_CYCLES);
+    private static final TimeInterpolator BOUNCE_DEFAULT =
+            new SpringInterpolator(BOUNCE_DEFAULT_SPATIAL_DAMPING, BOUNCE_DEFAULT_SPATIAL_CYCLES);
     private static final class PlatformEasings {
         private static final TimeInterpolator PRESS_IN = Build.VERSION.SDK_INT >= 21
                 ? new PathInterpolator(0.2f, 0f, 0f, 1f)
@@ -65,6 +78,14 @@ public final class M3ExpressiveMotion {
 
     public static TimeInterpolator spatialSmooth() {
         return SPATIAL_SMOOTH;
+    }
+
+    public static TimeInterpolator bounceFast() {
+        return BOUNCE_FAST;
+    }
+
+    public static TimeInterpolator bounceDefault() {
+        return BOUNCE_DEFAULT;
     }
 
     public static TimeInterpolator pressIn() {

@@ -3,7 +3,7 @@
 <div align="center">
 
 [![Build](https://img.shields.io/badge/Build-Passing-brightgreen?style=flat-square)](https://github.com/Akshayykadam/PixelBoard)
-[![Version](https://img.shields.io/badge/Patch%20Version-1.4.0-blue?style=flat-square)](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.0)
+[![Version](https://img.shields.io/badge/Patch%20Version-1.4.1-blue?style=flat-square)](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.1)
 [![Target](https://img.shields.io/badge/Gboard-v18.8.3_Release-orange?style=flat-square&logo=google)](https://github.com/Akshayykadam/PixelBoard)
 [![Author](https://img.shields.io/badge/Author-Akshay%20Kadam-9cf?style=flat-square&logo=github)](https://github.com/Akshayykadam)
 
@@ -16,25 +16,25 @@
 **You don't need to build from source unless you want to customize patches:**
 
 <p>
-  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/PixelBoard-1.4.0.apk">
-    <img src="https://img.shields.io/badge/📥_Download_Stable_APK-v1.4.0_(83_MB)-00C853?style=for-the-badge&logo=android&logoColor=white" height="40" alt="Download PixelBoard Stable APK"/>
+  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/PixelBoard-1.4.1.apk">
+    <img src="https://img.shields.io/badge/📥_Download_Stable_APK-v1.4.1_(83_MB)-00C853?style=for-the-badge&logo=android&logoColor=white" height="40" alt="Download PixelBoard Stable APK"/>
   </a>
   &nbsp;&nbsp;
   <a href="https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/gboard-the-google-keyboard-18-8-3-1022711984-release-arm64-v8a-android-apk-download/">
     <img src="https://img.shields.io/badge/🌐_Stock_Base_APK-APKMirror_(v18.8.3)-FF6F00?style=for-the-badge&logo=google&logoColor=white" height="40" alt="Download stock Gboard 18.8.3 arm64-v8a from APKMirror"/>
   </a>
   &nbsp;&nbsp;
-  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/patches-1.4.0.mpp">
-    <img src="https://img.shields.io/badge/📦_Download_Patch_Bundle-patches--1.4.0.mpp_(2.0_MB)-2979FF?style=for-the-badge&logo=android&logoColor=white" height="40" alt="Download PixelBoard Patch Bundle"/>
+  <a href="https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/patches-1.4.1.mpp">
+    <img src="https://img.shields.io/badge/📦_Download_Patch_Bundle-patches--1.4.1.mpp_(2.1_MB)-2979FF?style=for-the-badge&logo=android&logoColor=white" height="40" alt="Download PixelBoard Patch Bundle"/>
   </a>
 </p>
 
-[**⬇️ Direct Download Stable APK (v1.4.0)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/PixelBoard-1.4.0.apk) • [**🌐 Stock Gboard 18.8.3 (APKMirror)**](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/gboard-the-google-keyboard-18-8-3-1022711984-release-arm64-v8a-android-apk-download/) • [**📦 Patch Bundle (.mpp)**](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) • [**📦 Versioned Patch (v1.4.0)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.0/patches-1.4.0.mpp) • [**📦 Release Page**](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.0)
+[**⬇️ Direct Download Stable APK (v1.4.1)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/PixelBoard-1.4.1.apk) • [**🌐 Stock Gboard 18.8.3 (APKMirror)**](https://www.apkmirror.com/apk/google-inc/gboard/gboard-the-google-keyboard-18-8-3-1022711984-release/gboard-the-google-keyboard-18-8-3-1022711984-release-arm64-v8a-android-apk-download/) • [**📦 Patch Bundle (.mpp)**](https://github.com/Akshayykadam/PixelBoard/raw/main/patches/PixelBoard.mpp) • [**📦 Versioned Patch (v1.4.1)**](https://github.com/Akshayykadam/PixelBoard/releases/download/1.4.1/patches-1.4.1.mpp) • [**📦 Release Page**](https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.1)
 
 | File | Size | SHA-256 |
 | :--- | :--- | :--- |
-| `PixelBoard-1.4.0.apk` | `83 MB` | `d5bae05609a9a3f8b4de3b32cef71882ff009b4138b00c40056022e1f4645bce` |
-| `patches-1.4.0.mpp` | `2.0 MB` | `888968316ff348664e5f571961748a9679b65f1aae697dd1c366fb95692661b4` |
+| `PixelBoard-1.4.1.apk` | `83 MB` | `5a03a7bd506bafe01cfad18323767328472194a22279f4428540c364f2a6619d` |
+| `patches-1.4.1.mpp` | `2.1 MB` | `b38e919a4430ebd4e47b04c694817ffffe1314f7fe91062fe8a4fc17aa425026` |
 
 ---
 
@@ -82,7 +82,7 @@ Build the Android patch bundle (`.mpp`):
 
 The compiled patch bundle will be located at:
 ```text
-patches/build/libs/patches-1.4.0.mpp
+patches/build/libs/patches-1.4.1.mpp
 ```
 
 Run tests to verify all patch contracts and bytecode transformations:

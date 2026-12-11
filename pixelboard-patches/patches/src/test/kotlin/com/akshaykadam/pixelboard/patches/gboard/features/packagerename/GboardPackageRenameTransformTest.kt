@@ -719,7 +719,7 @@ class GboardPackageRenameTransformTest {
         }
 
         val components = componentNames(manifest)
-        assertEquals(31, components.getValue("activity").size)
+        assertEquals(32, components.getValue("activity").size)
         assertEquals(22, components.getValue("service").size)
         assertEquals(12, components.getValue("receiver").size)
         assertEquals(9, components.getValue("provider").size)

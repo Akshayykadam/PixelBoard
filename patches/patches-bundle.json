@@ -1,7 +1,7 @@
 {
-  "version": "1.4.0",
-  "created_at": "2026-12-07T09:13:00",
-  "description": "### PixelBoard Patches (v1.4.0)\n\n- Fixed Rambler/voice dictation preserving pre-existing text and diacritics (e.g. WhatsApp, Vietnamese)\n- Matched expressive toolbar, voice, and clipboard UI colors to the active keyboard theme instead of phone system colors\n- Removed extra key press and panel bounce animations and fixed rounded header top/side spacing and non-English candidate bar height\n- Restored frequently used emojis, unlimited undo history, and unlimited Google Translate input length\n- Includes full extension DEX and Morphe Manager optional signing compatibility",
+  "version": "1.4.1",
+  "created_at": "2026-12-11T17:48:00",
+  "description": "### PixelBoard Patches (v1.4.1)\n\n- Native Custom Themes UI inside Theme -> Custom themes with Android Files picker import, native previews, delete support, and rounded keycap compatibility\n- Full 19-locale localization for Advanced settings, Rambler Voice Dictation, PixelBoard Update, Share PixelBoard, and Custom themes\n- Restored extra key press bounce animation and clipboard screenshot auto-pin fix\n- Switched AI Writing Tools server target to production host and rotated release signing flow",
   "download_url": "https://raw.githubusercontent.com/Akshayykadam/PixelBoard/main/patches/PixelBoard.mpp",
   "signature_download_url": ""
 }

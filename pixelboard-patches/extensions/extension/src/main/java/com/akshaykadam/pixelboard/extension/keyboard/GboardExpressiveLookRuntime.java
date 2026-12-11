@@ -7,6 +7,7 @@
  */
 package com.akshaykadam.pixelboard.extension.keyboard;
 
+import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -49,9 +50,9 @@ public final class GboardExpressiveLookRuntime {
 
     static final int SUNBURST_WAVES = 12;
     static final int CLOVER_WAVES = 4;
-    static final float SUNBURST_DEPTH = 0.04f;
+    static final float SUNBURST_DEPTH = 0.052f;
     /** Pressed keys soften about halfway toward a circle; active keys morph to a 4-leaf clover. */
-    static final float SUNBURST_PRESSED_DEPTH = 0.02f;
+    static final float SUNBURST_PRESSED_DEPTH = 0.022f;
     static final float SUNBURST_ACTIVE_DEPTH = 0f;
     static final float CLOVER_DEPTH = 0.11f;
     static final float CLOVER_PRESSED_DEPTH = 0.075f;
@@ -86,11 +87,19 @@ public final class GboardExpressiveLookRuntime {
     /** Symmetric horizontal margin so toolbar buttons sit clear of the rounded corners and screen edges. */
     static final int TOOLBAR_SIDE_SPACING_DP = 12;
 
-    private static final float KEY_PRESS_SCALE_REGULAR = 0.96f;
-    private static final float KEY_PRESS_SCALE_WIDE_X = 0.985f;
-    private static final float KEY_PRESS_SCALE_WIDE_Y = 0.96f;
+    private static final float KEY_PRESS_SCALE_REGULAR = 0.93f;
+    private static final float KEY_PRESS_SCALE_WIDE_X = 0.965f;
+    private static final float KEY_PRESS_SCALE_WIDE_Y = 0.91f;
     private static final float KEY_WIDE_ASPECT_THRESHOLD = 1.45f;
+    private static final float POPUP_START_SCALE_X = 0.84f;
+    private static final float POPUP_START_SCALE_Y = 0.80f;
+    private static final int POPUP_START_TRANSLATION_DP = 5;
+    private static final float POPUP_START_ALPHA = 0.70f;
+    private static final long POPUP_ANIM_DURATION_MS = 165L;
+    private static final int PANEL_ENTRANCE_TRANSLATION_DP = 10;
     private static final float TRANSFORM_EPSILON = 0.01f;
+    private static final float PANEL_ENTRANCE_ALPHA = 0.88f;
+    private static final long PANEL_ENTRANCE_DURATION_MS = 230L;
 
     /** Views found on the last keyboard view change, re-checked before every frame. */
     private static final class Targets implements ViewTreeObserver.OnPreDrawListener {
@@ -201,6 +210,14 @@ public final class GboardExpressiveLookRuntime {
             Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
     private static final Map<View, Targets> targetsByRoot =
             Collections.synchronizedMap(new WeakHashMap<View, Targets>());
+    private static final Map<View, Boolean> activeKeyboardViews =
+            Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
+    private static final Map<View, Boolean> keyPressStates =
+            Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
+    private static final Map<View, Boolean> pendingPopupAnimations =
+            Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
+    private static final Map<View, ObjectAnimator> activePopupAlphaAnimators =
+            Collections.synchronizedMap(new WeakHashMap<View, ObjectAnimator>());
     private static final Map<View, Boolean> toolbarMarginInitialized =
             Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
     private static final Map<View, int[]> originalToolbarMargins =
@@ -252,26 +269,107 @@ public final class GboardExpressiveLookRuntime {
     }
 
     /**
-     * Called from {@code SoftKeyView.setPressed(boolean)}. Key press scale bounce
-     * is disabled (issue #236) so keys like {@code ?123} stay steady; only ensure
-     * no stale view scale remains on the key.
+     * Called from {@code SoftKeyView.setPressed(boolean)} to give keys tactile
+     * Material 3 Expressive spring feedback without delaying touch dispatch when
+     * the key bounce animation setting is enabled.
      */
     public static void onSoftKeyPressed(View key, boolean pressed) {
         try {
-            if (key == null) {
+            if (key == null || !key.isAttachedToWindow() || key.getVisibility() != View.VISIBLE) {
+                if (key != null && !pressed) {
+                    keyPressStates.remove(key);
+                }
                 return;
             }
-            resetKeyScaleIfNeeded(key);
+            if (!GboardExpressiveLookSettings.isEnabled(key.getContext())
+                    || !GboardExpressiveLookSettings.isKeyBounceEnabled(key.getContext())
+                    || !M3ExpressiveMotion.shouldAnimate(key.getContext())) {
+                keyPressStates.remove(key);
+                resetKeyScaleIfNeeded(key);
+                return;
+            }
+            // Sunburst toolbar keys animate their background directly.
+            if (key.getBackground() instanceof SunburstRipple) {
+                return;
+            }
+            Boolean previous = keyPressStates.get(key);
+            if (!pressed && (previous == null || !previous.booleanValue())) {
+                return;
+            }
+            if (pressed && Boolean.TRUE.equals(previous)) {
+                return;
+            }
+            keyPressStates.put(key, Boolean.valueOf(pressed));
+
+            int width = key.getWidth();
+            int height = key.getHeight();
+            if (width <= 0 || height <= 0) {
+                return;
+            }
+            key.setPivotX(width * 0.5f);
+            key.setPivotY(height * 0.5f);
+            key.animate().cancel();
+            if (pressed) {
+                float[] pressScale = keyPressScale(width, height);
+                key.animate()
+                        .scaleX(pressScale[0])
+                        .scaleY(pressScale[1])
+                        .setDuration(M3ExpressiveMotion.DURATION_BOUNCE_PRESS_IN_MS)
+                        .setInterpolator(M3ExpressiveMotion.pressIn())
+                        .start();
+            } else {
+                key.animate()
+                        .scaleX(1.0f)
+                        .scaleY(1.0f)
+                        .setDuration(M3ExpressiveMotion.DURATION_BOUNCE_FAST_SPATIAL_MS)
+                        .setInterpolator(M3ExpressiveMotion.bounceFast())
+                        .start();
+            }
         } catch (Throwable throwable) {
-            Log.w(TAG, "[expressive] softkey reset failed", throwable);
+            Log.w(TAG, "[expressive] softkey animation failed", throwable);
         }
     }
 
     /**
-     * Called from {@code BasicPopupView} when a key preview popup is bound.
-     * Kept as a no-op entrypoint so key preview popups appear crisply without bounce.
+     * Called from {@code BasicPopupView} when a key preview popup is bound and
+     * about to appear, adding a crisp bottom-anchored spring pop-in when key bounce is enabled.
      */
     public static void onPopupView(View popup) {
+        try {
+            if (popup == null
+                    || !GboardExpressiveLookSettings.isEnabled(popup.getContext())
+                    || !GboardExpressiveLookSettings.isKeyBounceEnabled(popup.getContext())
+                    || !M3ExpressiveMotion.shouldAnimate(popup.getContext())) {
+                return;
+            }
+            if (Boolean.TRUE.equals(pendingPopupAnimations.get(popup))) {
+                return;
+            }
+            pendingPopupAnimations.put(popup, Boolean.TRUE);
+            ViewTreeObserver observer = popup.getViewTreeObserver();
+            if (!observer.isAlive()) {
+                pendingPopupAnimations.remove(popup);
+                return;
+            }
+            observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                @Override
+                public boolean onPreDraw() {
+                    try {
+                        ViewTreeObserver currentObserver = popup.getViewTreeObserver();
+                        if (currentObserver.isAlive()) {
+                            currentObserver.removeOnPreDrawListener(this);
+                        }
+                        pendingPopupAnimations.remove(popup);
+                        animatePopupEntrance(popup);
+                    } catch (Throwable throwable) {
+                        Log.w(TAG, "[expressive] popup animation failed", throwable);
+                    }
+                    return true;
+                }
+            });
+        } catch (Throwable throwable) {
+            Log.w(TAG, "[expressive] failed to schedule popup animation", throwable);
+        }
     }
 
     static void applySafely(View view) {
@@ -303,6 +401,9 @@ public final class GboardExpressiveLookRuntime {
                 targets.toolbarHolder = new WeakReference<View>(toolbarHolder);
             }
             targets.onPreDraw();
+            if (!isInsideToolbarHolder(view, targets.toolbarHolder.get())) {
+                animateKeyboardEntranceIfNew(view);
+            }
             logIfChanged("[expressive] menu=" + (targets.menuKey.get() != null)
                     + " mic=" + (targets.micKey.get() != null)
                     + " emojiRow=" + (targets.emojiRow.get() != null)
@@ -321,6 +422,68 @@ public final class GboardExpressiveLookRuntime {
 
     // ---- Keyboard / panel entrance guards -----------------------------------
 
+    private static void animateKeyboardEntranceIfNew(View view) {
+        if (!view.isAttachedToWindow() || view.getVisibility() != View.VISIBLE
+                || view.getWidth() == 0 || view.getHeight() == 0) {
+            return;
+        }
+        if (Boolean.TRUE.equals(activeKeyboardViews.get(view))) {
+            return;
+        }
+        activeKeyboardViews.put(view, Boolean.TRUE);
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                v.removeOnAttachStateChangeListener(this);
+                activeKeyboardViews.remove(v);
+            }
+        });
+        if (!GboardExpressiveLookSettings.isKeyBounceEnabled(view.getContext())
+                || !M3ExpressiveMotion.shouldAnimate(view.getContext())) {
+            return;
+        }
+        // Gboard positions the keyboard itself with view transforms (one-handed
+        // mode shrinks and shifts it), so the pivot, scale and view.animate() are
+        // left alone; only an alpha fade and a translationY slide run, through
+        // separate animators, and the slide is skipped once Gboard has moved it.
+        if (Math.abs(view.getAlpha() - 1.0f) < 0.01f) {
+            ObjectAnimator alphaAnim =
+                    ObjectAnimator.ofFloat(view, View.ALPHA, PANEL_ENTRANCE_ALPHA, 1.0f);
+            alphaAnim.setDuration(M3ExpressiveMotion.DURATION_EFFECTS_FAST_MS);
+            alphaAnim.setInterpolator(M3ExpressiveMotion.effectsFast());
+            alphaAnim.start();
+        }
+        if (!canSlideKeyboardEntrance(view.getScaleX(), view.getScaleY(),
+                view.getTranslationX(), view.getTranslationY())) {
+            return;
+        }
+        ObjectAnimator slide = ObjectAnimator.ofFloat(
+                view, View.TRANSLATION_Y, dp(view, PANEL_ENTRANCE_TRANSLATION_DP), 0f);
+        slide.setDuration(PANEL_ENTRANCE_DURATION_MS);
+        slide.setInterpolator(M3ExpressiveMotion.bounceDefault());
+        slide.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                // Gboard started transforming the keyboard mid-slide: hand it back.
+                if (Math.abs(view.getScaleX() - 1.0f) > TRANSFORM_EPSILON
+                        || Math.abs(view.getScaleY() - 1.0f) > TRANSFORM_EPSILON
+                        || Math.abs(view.getTranslationX()) > TRANSFORM_EPSILON) {
+                    float ours = (Float) animation.getAnimatedValue();
+                    animation.removeUpdateListener(this);
+                    animation.cancel();
+                    if (Math.abs(view.getTranslationY() - ours) < TRANSFORM_EPSILON) {
+                        view.setTranslationY(0f);
+                    }
+                }
+            }
+        });
+        slide.start();
+    }
+
     /**
      * The entrance slide only runs on a keyboard view Gboard has not scaled or
      * shifted itself (for example in one-handed or floating mode).
@@ -331,6 +494,56 @@ public final class GboardExpressiveLookRuntime {
                 && Math.abs(scaleY - 1.0f) <= TRANSFORM_EPSILON
                 && Math.abs(translationX) <= TRANSFORM_EPSILON
                 && Math.abs(translationY) <= TRANSFORM_EPSILON;
+    }
+
+    private static boolean isInsideToolbarHolder(View view, View toolbarHolder) {
+        if (view == null || toolbarHolder == null) {
+            return false;
+        }
+        if (view == toolbarHolder) {
+            return true;
+        }
+        for (Object parent = view.getParent(); parent instanceof View;
+                parent = ((View) parent).getParent()) {
+            if (parent == toolbarHolder) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void animatePopupEntrance(View popup) {
+        if (!popup.isAttachedToWindow() || popup.getVisibility() != View.VISIBLE
+                || popup.getWidth() == 0 || popup.getHeight() == 0) {
+            return;
+        }
+        ObjectAnimator previousAlpha = activePopupAlphaAnimators.remove(popup);
+        if (previousAlpha != null) {
+            previousAlpha.cancel();
+        } else if (Math.abs(popup.getScaleX() - 1.0f) > 0.01f
+                || Math.abs(popup.getScaleY() - 1.0f) > 0.01f) {
+            // Leave stock scale animators (if present on a layout) undisturbed.
+            return;
+        }
+        popup.setPivotX(popup.getWidth() * 0.5f);
+        popup.setPivotY(popup.getHeight());
+        popup.setScaleX(POPUP_START_SCALE_X);
+        popup.setScaleY(POPUP_START_SCALE_Y);
+        popup.setTranslationY(dp(popup, POPUP_START_TRANSLATION_DP));
+        popup.setAlpha(POPUP_START_ALPHA);
+        popup.animate().cancel();
+        popup.animate()
+                .scaleX(1.0f)
+                .scaleY(1.0f)
+                .translationY(0f)
+                .setDuration(POPUP_ANIM_DURATION_MS)
+                .setInterpolator(M3ExpressiveMotion.bounceFast())
+                .start();
+        ObjectAnimator alphaAnim = ObjectAnimator.ofFloat(popup, View.ALPHA, POPUP_START_ALPHA, 1.0f);
+        alphaAnim.setDuration(M3ExpressiveMotion.DURATION_EFFECTS_FAST_MS);
+        alphaAnim.setInterpolator(M3ExpressiveMotion.effectsFast());
+        activePopupAlphaAnimators.put(popup, alphaAnim);
+        alphaAnim.start();
     }
 
     static float[] keyPressScale(int width, int height) {
@@ -1010,7 +1223,7 @@ public final class GboardExpressiveLookRuntime {
             float startDepth = currentDepth;
             float startCloverWeight = currentCloverWeight;
             float startCloverDepth = currentCloverDepth;
-            float startRotation = currentRotationDeg;
+            float startRotation = ((currentRotationDeg % 360f) + 360f) % 360f;
             float targetScale = sunburstTargetScale(pressed, activated);
             float targetDepth = sunburstTargetDepth(pressed, activated);
             float targetCloverWeight = sunburstTargetCloverWeight(activated);
@@ -1019,8 +1232,8 @@ public final class GboardExpressiveLookRuntime {
             if (pressed && pressChanged) {
                 targetRotation = startRotation + (SUNBURST_STEP_DEGREES * 0.4f);
             } else if (activated) {
-                // Keep the 4-leaf clover aligned cleanly on the diagonal corners.
-                targetRotation = 0f;
+                // Keep the 4-leaf clover aligned cleanly on the diagonal corners (90-degree symmetry).
+                targetRotation = Math.round(startRotation / 90f) * 90f;
             } else {
                 // Release, or unfurling from a clover: settle on the next tooth.
                 targetRotation = nextAlignedRotation(startRotation);
@@ -1036,21 +1249,30 @@ public final class GboardExpressiveLookRuntime {
                 currentDepth = targetDepth;
                 currentCloverWeight = targetCloverWeight;
                 currentCloverDepth = targetCloverDepth;
-                currentRotationDeg = targetRotation % 360f;
+                currentRotationDeg = ((targetRotation % 360f) + 360f) % 360f;
                 rebuildPathForCurrentBounds();
                 invalidateSelf();
                 return;
             }
+            boolean bounce = GboardExpressiveLookSettings.isKeyBounceEnabled(context);
             ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
             if (pressed && pressChanged && !morphing) {
                 animator.setDuration(M3ExpressiveMotion.DURATION_SUNBURST_PRESS_MS);
                 animator.setInterpolator(M3ExpressiveMotion.pressIn());
             } else if (morphing) {
-                animator.setDuration(M3ExpressiveMotion.DURATION_DEFAULT_SPATIAL_MS);
-                animator.setInterpolator(M3ExpressiveMotion.spatialDefault());
+                animator.setDuration(bounce
+                        ? M3ExpressiveMotion.DURATION_BOUNCE_DEFAULT_SPATIAL_MS
+                        : M3ExpressiveMotion.DURATION_DEFAULT_SPATIAL_MS);
+                animator.setInterpolator(bounce
+                        ? M3ExpressiveMotion.bounceDefault()
+                        : M3ExpressiveMotion.spatialDefault());
             } else {
-                animator.setDuration(M3ExpressiveMotion.DURATION_FAST_SPATIAL_MS);
-                animator.setInterpolator(M3ExpressiveMotion.spatialFast());
+                animator.setDuration(bounce
+                        ? M3ExpressiveMotion.DURATION_BOUNCE_FAST_SPATIAL_MS
+                        : M3ExpressiveMotion.DURATION_FAST_SPATIAL_MS);
+                animator.setInterpolator(bounce
+                        ? M3ExpressiveMotion.bounceFast()
+                        : M3ExpressiveMotion.spatialFast());
             }
             animator.addUpdateListener(animation -> {
                 float f = (Float) animation.getAnimatedValue();

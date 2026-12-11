@@ -28,6 +28,7 @@ import java.util.List;
  */
 public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContract.Feature {
 
+    private final Context appContext;
     private final String entryTitle;
     private final String entrySummary;
     private final String headerBadge;
@@ -35,6 +36,7 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
     private final String headerSummary;
 
     public PixelBoardUpdateFeature(Context context) {
+        appContext = context != null ? context.getApplicationContext() : null;
         entryTitle = GboardSettingsText.get(context, R.string.gboard_patches_update_title);
         entrySummary = GboardSettingsText.get(context, R.string.gboard_patches_update_summary);
         headerBadge = GboardSettingsText.get(context, R.string.gboard_patches_header_badge);
@@ -49,16 +51,17 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
 
     @Override
     public String getEntrySummary() {
-        Context context = null;
         PixelBoardUpdateManager updateManager = PixelBoardUpdateManager.getInstance();
         ReleaseInfo releaseInfo = updateManager.getCurrentReleaseInfo();
         PixelBoardUpdateManager.Status status = updateManager.getCurrentStatus();
 
         if (status == PixelBoardUpdateManager.Status.UPDATE_AVAILABLE && releaseInfo != null) {
             String size = releaseInfo.getFormattedFileSize();
-            return "Update available: v" + releaseInfo.getVersion() + (size.isEmpty() ? "" : (" (" + size + ")"));
+            return size.isEmpty()
+                    ? GboardSettingsText.format(appContext, R.string.gboard_patches_update_entry_available, releaseInfo.getVersion())
+                    : GboardSettingsText.format(appContext, R.string.gboard_patches_update_entry_available_with_size, releaseInfo.getVersion(), size);
         } else if (status == PixelBoardUpdateManager.Status.UP_TO_DATE && releaseInfo != null) {
-            return "v" + releaseInfo.getVersion() + " • Up to date";
+            return GboardSettingsText.format(appContext, R.string.gboard_patches_update_entry_uptodate, releaseInfo.getVersion());
         }
         return entrySummary;
     }
@@ -116,7 +119,8 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
         if (status == PixelBoardUpdateManager.Status.ERROR) {
             String errorSummary = updateManager.getLastErrorMessage().isEmpty()
                     ? GboardSettingsText.get(context, R.string.gboard_patches_update_status_error_summary)
-                    : (updateManager.getLastErrorMessage() + "\nYou can still download releases directly via browser.");
+                    : GboardSettingsText.format(context, R.string.gboard_patches_update_error_browser_hint,
+                            updateManager.getLastErrorMessage());
             statusBlocks.add(new GboardPatchesSettingsContract.StatusBlock(
                     GboardSettingsText.get(context, R.string.gboard_patches_update_status_error_title),
                     errorSummary,
@@ -127,10 +131,12 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
         List<GboardPatchesSettingsContract.Row> actionRows = new ArrayList<>();
         final ReleaseInfo targetRelease = releaseInfo;
         if (status == PixelBoardUpdateManager.Status.UPDATE_AVAILABLE && targetRelease != null) {
-            String updateTitle = "Update Available: v" + targetRelease.getVersion();
+            String updateTitle = GboardSettingsText.format(
+                    context, R.string.gboard_patches_update_action_available_title, targetRelease.getVersion());
             String downloadSummary = targetRelease.hasApkAsset()
-                    ? (targetRelease.getFormattedFileSize() + " • Published: " + targetRelease.getFormattedDate())
-                    : "Open release page on GitHub";
+                    ? GboardSettingsText.format(context, R.string.gboard_patches_update_action_available_summary,
+                            targetRelease.getFormattedFileSize(), targetRelease.getFormattedDate())
+                    : GboardSettingsText.get(context, R.string.gboard_patches_update_action_open_github);
 
             actionRows.add(new GboardPatchesSettingsContract.PrimaryCommandRow(
                     updateTitle,
@@ -155,10 +161,13 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
             int pct = updateManager.getDownloadProgressPercent();
             long dlBytes = updateManager.getDownloadedBytes();
             long totBytes = updateManager.getTotalBytes();
-            String rowTitle = pct >= 0 ? ("Downloading Update… " + pct + "%") : "Downloading Update…";
+            String rowTitle = pct >= 0
+                    ? GboardSettingsText.format(context, R.string.gboard_patches_update_downloading_percent, pct)
+                    : GboardSettingsText.get(context, R.string.gboard_patches_update_downloading);
             String rowSummary = totBytes > 0L
-                    ? (formatMb(dlBytes) + " / " + formatMb(totBytes) + " downloaded")
-                    : "Download is in progress…";
+                    ? GboardSettingsText.format(context, R.string.gboard_patches_update_downloading_bytes,
+                            formatMb(dlBytes), formatMb(totBytes))
+                    : GboardSettingsText.get(context, R.string.gboard_patches_update_downloading_in_progress);
             actionRows.add(new GboardPatchesSettingsContract.PrimaryCommandRow(
                     rowTitle,
                     rowSummary,
@@ -174,8 +183,8 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
                     () -> PixelBoardUpdateManager.openReleasePage(context, githubUrl)));
         } else if (status == PixelBoardUpdateManager.Status.DOWNLOAD_COMPLETED) {
             actionRows.add(new GboardPatchesSettingsContract.PrimaryCommandRow(
-                    "Install Update",
-                    "Update package is downloaded. Tap to begin installation.",
+                    GboardSettingsText.get(context, R.string.gboard_patches_update_action_install_title),
+                    GboardSettingsText.get(context, R.string.gboard_patches_update_action_install_summary),
                     true,
                     () -> {
                         Uri apkUri = updateManager.getLastDownloadedApkUri();
@@ -200,14 +209,17 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
             long lastCheck = PixelBoardUpdateManager.getLastCheckTime(context);
             String checkSummary;
             if (status == PixelBoardUpdateManager.Status.CHECKING) {
-                checkSummary = "Connecting to GitHub Releases repository…";
+                checkSummary = GboardSettingsText.get(context, R.string.gboard_patches_update_status_checking_summary);
             } else if (status == PixelBoardUpdateManager.Status.UP_TO_DATE) {
-                String relative = lastCheck > 0L ? formatRelativeTime(lastCheck) : "just now";
-                checkSummary = "You're up to date • Checked " + relative;
+                String relative = lastCheck > 0L
+                        ? formatRelativeTime(context, lastCheck)
+                        : GboardSettingsText.get(context, R.string.gboard_patches_update_time_just_now);
+                checkSummary = GboardSettingsText.format(context, R.string.gboard_patches_update_checked_uptodate, relative);
             } else if (lastCheck > 0L) {
-                checkSummary = "Last checked: " + formatRelativeTime(lastCheck);
+                checkSummary = GboardSettingsText.format(
+                        context, R.string.gboard_patches_update_last_checked, formatRelativeTime(context, lastCheck));
             } else {
-                checkSummary = "Check for newer versions and changelogs";
+                checkSummary = GboardSettingsText.get(context, R.string.gboard_patches_update_check_prompt);
             }
 
             actionRows.add(new GboardPatchesSettingsContract.PrimaryCommandRow(
@@ -269,22 +281,24 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
         } else if (!changelogRelease.getTitle().isEmpty()) {
             changelogRows.add(new GboardPatchesSettingsContract.DetailRow(
                     changelogRelease.getTitle(),
-                    changelogRelease.getChangelog().isEmpty() ? "See GitHub release notes for details." : changelogRelease.getChangelog(),
+                    changelogRelease.getChangelog().isEmpty()
+                            ? GboardSettingsText.get(context, R.string.gboard_patches_update_changelog_empty)
+                            : changelogRelease.getChangelog(),
                     true));
         }
 
         final ReleaseInfo finalRel = changelogRelease;
         changelogRows.add(new GboardPatchesSettingsContract.CommandRow(
-                "View full changelog on GitHub",
-                "Open GitHub release page",
+                GboardSettingsText.get(context, R.string.gboard_patches_update_view_changelog_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_update_view_changelog_summary),
                 true,
                 () -> PixelBoardUpdateManager.openReleasePage(context, finalRel.getHtmlUrl())));
 
         if (!changelogRows.isEmpty()) {
             String sectionTitle = "PixelBoard v" + changelogRelease.getVersion();
             String sectionDesc = (status == PixelBoardUpdateManager.Status.UPDATE_AVAILABLE)
-                    ? "Highlights and improvements in the upcoming update"
-                    : "Highlights and key improvements in this release";
+                    ? GboardSettingsText.get(context, R.string.gboard_patches_update_changelog_upcoming_desc)
+                    : GboardSettingsText.get(context, R.string.gboard_patches_update_changelog_release_desc);
             sections.add(new GboardPatchesSettingsContract.Section(
                     sectionTitle,
                     sectionDesc,
@@ -311,7 +325,7 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
         // 5. Build Information Section
         List<GboardPatchesSettingsContract.Row> infoRows = new ArrayList<>();
         infoRows.add(new GboardPatchesSettingsContract.DetailRow(
-                "Installed Version",
+                GboardSettingsText.get(context, R.string.gboard_patches_update_info_installed_version),
                 "v" + installedVersion,
                 true));
         String baseGboardVer = "v18.6.3 (Release)";
@@ -325,15 +339,15 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
             }
         }
         infoRows.add(new GboardPatchesSettingsContract.DetailRow(
-                "Base Gboard",
+                GboardSettingsText.get(context, R.string.gboard_patches_update_info_base_gboard),
                 baseGboardVer,
                 true));
         infoRows.add(new GboardPatchesSettingsContract.DetailRow(
-                "Package Name",
+                GboardSettingsText.get(context, R.string.gboard_patches_update_info_package_name),
                 context != null ? context.getPackageName() : "com.akshaykadam.pixelboard",
                 true));
         infoRows.add(new GboardPatchesSettingsContract.DetailRow(
-                "Author",
+                GboardSettingsText.get(context, R.string.gboard_patches_update_info_author),
                 "Akshay Kadam (@Akshayykadam)",
                 true));
 
@@ -374,21 +388,37 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
     }
 
     public static String formatRelativeTime(long timestamp) {
+        return formatRelativeTime(null, timestamp);
+    }
+
+    public static String formatRelativeTime(Context context, long timestamp) {
         if (timestamp <= 0L) {
-            return "Never";
+            return GboardSettingsText.get(context, R.string.gboard_patches_update_time_never);
         }
         long diff = System.currentTimeMillis() - timestamp;
         if (diff < 60000L) {
-            return "Just now";
+            return GboardSettingsText.get(context, R.string.gboard_patches_update_time_just_now);
         } else if (diff < 3600000L) {
             long minutes = diff / 60000L;
-            return minutes + (minutes == 1 ? " minute ago" : " minutes ago");
+            return GboardSettingsText.format(context,
+                    minutes == 1
+                            ? R.string.gboard_patches_update_time_minute_ago
+                            : R.string.gboard_patches_update_time_minutes_ago,
+                    minutes);
         } else if (diff < 86400000L) {
             long hours = diff / 3600000L;
-            return hours + (hours == 1 ? " hour ago" : " hours ago");
+            return GboardSettingsText.format(context,
+                    hours == 1
+                            ? R.string.gboard_patches_update_time_hour_ago
+                            : R.string.gboard_patches_update_time_hours_ago,
+                    hours);
         } else {
             long days = diff / 86400000L;
-            return days + (days == 1 ? " day ago" : " days ago");
+            return GboardSettingsText.format(context,
+                    days == 1
+                            ? R.string.gboard_patches_update_time_day_ago
+                            : R.string.gboard_patches_update_time_days_ago,
+                    days);
         }
     }
 

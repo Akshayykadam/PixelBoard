@@ -67,6 +67,11 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     EMOJI_RUNTIME_RESOLVE_USE_CACHE("Lcom/akshaykadam/pixelboard/extension/emoji/GboardEmojiRuntime;->resolveUseCache(Z)Z"),
     EMOJI_RUNTIME_RESOLVE_SHARES_QUERY("Lcom/akshaykadam/pixelboard/extension/emoji/GboardEmojiRuntime;->resolveEmojiSharesQuery(Ljava/lang/String;)Ljava/lang/String;"),
     EMOJI_RUNTIME_RESOLVE_CATEGORY_TITLE("Lcom/akshaykadam/pixelboard/extension/emoji/GboardEmojiRuntime;->resolveCategoryTitle(Ljava/lang/String;)Ljava/lang/String;"),
+    CUSTOM_THEME_ON_ACTIVITY_RESULT("Lcom/akshaykadam/pixelboard/extension/themes/GboardCustomThemeRuntime;->onActivityResult(Ljava/lang/Object;IILandroid/content/Intent;)Z"),
+    CUSTOM_THEME_FILTER_MY_THEMES_RECENTS("Lcom/akshaykadam/pixelboard/extension/themes/GboardCustomThemeRuntime;->filterMyThemesRecents(Ljava/util/List;)Ljava/util/List;"),
+    CUSTOM_THEME_ON_BIND_CARD("Lcom/akshaykadam/pixelboard/extension/themes/GboardCustomThemeRuntime;->onBindAddOrImportCard(Ljava/lang/Object;Landroid/view/View;)V"),
+    CUSTOM_THEME_ON_IMPORT_CLICKED("Lcom/akshaykadam/pixelboard/extension/themes/GboardCustomThemeRuntime;->onImportTileClicked(Ljava/lang/Object;Ljava/lang/Object;)Z"),
+    CUSTOM_THEME_SYNC_SECTION("Lcom/akshaykadam/pixelboard/extension/themes/GboardCustomThemeRuntime;->syncCustomThemeSection(Landroid/content/Context;Ljava/lang/Object;)V"),
 }
 
 internal data class RuntimeAbi(

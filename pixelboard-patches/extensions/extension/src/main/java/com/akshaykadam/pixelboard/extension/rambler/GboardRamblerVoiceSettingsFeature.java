@@ -28,20 +28,29 @@ public final class GboardRamblerVoiceSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
 
     private static final String TAG = "PixelBoard";
+    private final String entryTitle;
+    private final String entrySummary;
     private final String headerBadge;
+    private final String headerSummary;
+    private final String transcriptionSectionTitle;
 
     public GboardRamblerVoiceSettingsFeature(Context context) {
+        entryTitle = GboardSettingsText.get(context, R.string.gboard_patches_rambler_voice_title);
+        entrySummary = GboardSettingsText.get(context, R.string.gboard_patches_rambler_voice_summary);
         headerBadge = GboardSettingsText.get(context, R.string.gboard_patches_header_badge);
+        headerSummary = GboardSettingsText.get(context, R.string.gboard_patches_rambler_header_summary);
+        transcriptionSectionTitle =
+                GboardSettingsText.get(context, R.string.gboard_patches_rambler_section_transcription);
     }
 
     @Override
     public String getEntryTitle() {
-        return "Rambler Voice Dictation";
+        return entryTitle;
     }
 
     @Override
     public String getEntrySummary() {
-        return "Verbatim mode and classic voice fallback.";
+        return entrySummary;
     }
 
     @Override
@@ -69,14 +78,14 @@ public final class GboardRamblerVoiceSettingsFeature
         List<GboardPatchesSettingsContract.Row> transcriptionRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
         transcriptionRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                "Use Rambler AI Dictation",
-                "Route voice typing through Gemini Rambler. Turn off to use classic Gboard Voice Typing without AI rewriting or summarizing.",
+                GboardSettingsText.get(context, R.string.gboard_patches_rambler_use_dictation_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_rambler_use_dictation_summary),
                 true,
                 ramblerEnabled,
                 value -> saveRamblerEnabled(host, context, value)));
         transcriptionRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                "Verbatim Dictation Mode",
-                "Transcribe exact spoken words, repetitions, and sentence structure without summarizing, rephrasing, or dropping details.",
+                GboardSettingsText.get(context, R.string.gboard_patches_rambler_verbatim_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_rambler_verbatim_summary),
                 ramblerEnabled,
                 verbatimEnabled,
                 value -> saveVerbatimMode(host, context, value)));
@@ -85,11 +94,11 @@ public final class GboardRamblerVoiceSettingsFeature
                 getEntryTitle(),
                 headerBadge,
                 getEntryTitle(),
-                "Configure Rambler AI rewriting and verbatim transcription.",
+                headerSummary,
                 Collections.emptyList(),
                 Collections.singletonList(
                         new GboardPatchesSettingsContract.Section(
-                                "Transcription & AI Cleanup",
+                                transcriptionSectionTitle,
                                 transcriptionRows)),
                 GboardPatchesSettingsContract.RefreshPolicy.none(),
                 GboardPatchesSettingsContract.PanelStyle.FLAT);

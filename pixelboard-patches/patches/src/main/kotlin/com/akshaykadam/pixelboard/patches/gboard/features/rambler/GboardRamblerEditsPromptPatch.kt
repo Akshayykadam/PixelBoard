@@ -35,7 +35,7 @@ internal val gboardRamblerEditsPromptPatch = bytecodePatch(
             )
             prompt.allowShortDrafts("Lpfg;", "Lpgo;")
             prompt.enablePromptVersion(versionResult)
-            limit.allowPromptImpressions(limitResult, 7)
+            limit.allowPromptImpressions(limitResult)
             return@execute
         }
         if (packageMetadata.versionName != GBOARD_18610_RELEASE) return@execute
@@ -51,28 +51,36 @@ internal val gboardRamblerEditsPromptPatch = bytecodePatch(
 
         prompt.allowShortDrafts()
         prompt.enablePromptVersion(versionResult)
-        limit.allowPromptImpressions(limitResult, 7)
+        limit.allowPromptImpressions(limitResult)
     }
 }
 
 private fun MutableMethod.enablePromptVersion(versionResult: Int) {
-    // Use version 1 when the prompt is disabled by default.
+    // Use version 2 so users updating from earlier builds get a fresh 5-impression counter.
     addInstructions(
         versionResult + 1,
         """
-            const/4 v1, 0x1
+            const/4 v1, 0x2
             invoke-static {v0, v1}, Ljava/lang/Math;->max(II)I
             move-result v0
         """.trimIndent(),
     )
 }
 
-private fun MutableMethod.allowPromptImpressions(limitResult: Int, resultRegister: Int) {
+private fun MutableMethod.allowPromptImpressions(limitResult: Int) {
+    // Allow up to 5 impressions instead of forcing the prompt to show forever.
     val resultIndex = limitResult + 3
     check(implementation!!.instructions[resultIndex].isInvoke(
-        "INVOKE_STATIC", "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;", resultRegister,
+        "INVOKE_STATIC", "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;", 7,
     )) { "Could not identify Rambler Edits impression result" }
-    addInstructions(resultIndex, "const/4 v$resultRegister, 0x1")
+    addInstructions(
+        limitResult + 1,
+        """
+            const-wide/16 v2, 0x5
+            invoke-static {v0, v1, v2, v3}, Ljava/lang/Math;->max(JJ)J
+            move-result-wide v0
+        """.trimIndent(),
+    )
 }
 
 private fun MutableMethod.allowShortDrafts(contextProvider: String = "Lsji;", editorContext: String = "Lskr;") {

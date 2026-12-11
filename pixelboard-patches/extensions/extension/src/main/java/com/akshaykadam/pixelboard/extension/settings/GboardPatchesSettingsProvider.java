@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
+import com.akshaykadam.pixelboard.extension.R;
 import java.io.File;
 import java.io.FileNotFoundException;
 
@@ -87,7 +88,9 @@ public final class GboardPatchesSettingsProvider extends ContentProvider {
             sendIntent.putExtra(Intent.EXTRA_STREAM, uri);
             sendIntent.setClipData(android.content.ClipData.newRawUri("PixelBoard.apk", uri));
             sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            Intent chooser = Intent.createChooser(sendIntent, "Share PixelBoard");
+            Intent chooser = Intent.createChooser(
+                    sendIntent,
+                    GboardSettingsText.get(context, R.string.gboard_patches_share_chooser_title));
             chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             if (!(context instanceof Activity)) {
                 chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

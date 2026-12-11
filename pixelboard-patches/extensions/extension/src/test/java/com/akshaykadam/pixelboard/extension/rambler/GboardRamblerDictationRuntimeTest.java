@@ -735,6 +735,65 @@ public final class GboardRamblerDictationRuntimeTest {
     }
 
     @Test
+    public void testIssue263_midParagraphDictationWithEmptyDiffSuffix_preservesTextAfter() {
+        String textBefore = "Good day,\n\n";
+        String textAfter = "\n\nKind regards";
+        FakeExtension1883 ext = new FakeExtension1883(textBefore, "", textAfter);
+
+        FakeAction action = new FakeAction();
+        action.c = 0; // DEFAULT_INTENT_DICTATION
+        action.d = "Please find attached the report.";
+
+        FakeDiff diff = new FakeDiff();
+        diff.c = "Good day,\n\nPlease find attached the report.";
+        diff.d = "";
+        diff.e = ""; // Server omitted textAfter!
+        action.e = diff;
+
+        FakeSpan span = new FakeSpan();
+        span.c = "Please find attached the report.";
+        span.j = action;
+
+        FakeProto proto = new FakeProto();
+        proto.b = Collections.singletonList(span);
+
+        GboardRamblerDictationRuntime.filterVoiceText(ext, proto);
+
+        Assert.assertNotNull(action.e);
+        Assert.assertEquals("Good day,\n\nPlease find attached the report.", diff.c);
+        Assert.assertEquals("", diff.d);
+        Assert.assertEquals("\n\nKind regards", diff.e);
+    }
+
+    @Test
+    public void testIssue263_midParagraphDictationWithNullDiffAndEchoedBefore_preservesTextAfter() {
+        String textBefore = "Good day,\n\n";
+        String textAfter = "\n\nKind regards";
+        FakeExtension1883 ext = new FakeExtension1883(textBefore, "", textAfter);
+
+        FakeAction action = new FakeAction();
+        action.c = 0; // DEFAULT_INTENT_DICTATION
+        action.d = "Please find attached the report.";
+        action.e = null;
+
+        FakeSpan span = new FakeSpan();
+        span.c = "Good day,\n\nPlease find attached the report.";
+        span.j = action;
+
+        FakeProto proto = new FakeProto();
+        proto.b = Collections.singletonList(span);
+
+        GboardRamblerDictationRuntime.filterVoiceText(ext, proto);
+
+        Assert.assertNotNull(action.e);
+        Assert.assertTrue(action.e instanceof FakeDiff);
+        FakeDiff diff = (FakeDiff) action.e;
+        Assert.assertEquals("Good day,\n\nPlease find attached the report.", diff.c);
+        Assert.assertEquals("", diff.d);
+        Assert.assertEquals("\n\nKind regards", diff.e);
+    }
+
+    @Test
     public void handlesNullOrMalformedGracefully() {
         GboardRamblerDictationRuntime.filterVoiceText(null);
         GboardRamblerDictationRuntime.filterVoiceText("not_a_proto");

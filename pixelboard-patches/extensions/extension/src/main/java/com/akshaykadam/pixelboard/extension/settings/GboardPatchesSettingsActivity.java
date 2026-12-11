@@ -3152,6 +3152,8 @@ public final class GboardPatchesSettingsActivity extends Activity
         boolean ramblerEnabled = GboardRamblerSettings.isRamblerEnabled(context);
         boolean expressiveLookEnabled = patchesPrefs == null
                 || GboardExpressiveLookSettings.readEnabled(patchesPrefs);
+        boolean keyBounceEnabled = patchesPrefs == null
+                || GboardExpressiveLookSettings.readKeyBounceEnabled(patchesPrefs);
         boolean frequentEmojisEnabled = patchesPrefs != null
                 && GboardEmojiSettings.readFrequentEmojisEnabled(patchesPrefs);
 
@@ -3197,8 +3199,8 @@ public final class GboardPatchesSettingsActivity extends Activity
                 }));
 
         ramblerRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                "Use Rambler AI Dictation",
-                "Route voice typing through Gemini Rambler. Turn off to use classic Gboard Voice Typing without AI rewriting or summarizing.",
+                GboardSettingsText.get(context, R.string.gboard_patches_rambler_use_dictation_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_rambler_use_dictation_summary),
                 advancedVoiceEnabled,
                 ramblerEnabled,
                 value -> {
@@ -3210,13 +3212,24 @@ public final class GboardPatchesSettingsActivity extends Activity
                 new ArrayList<GboardPatchesSettingsContract.Row>();
 
         uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                "Expressive look",
-                "Rounded keycaps, rounded top corners, and sunburst toolbar buttons. Takes effect when the keyboard restarts.",
+                GboardSettingsText.get(context, R.string.gboard_patches_expressive_look_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_expressive_look_summary),
                 true,
                 expressiveLookEnabled,
                 value -> {
                     if (GboardExpressiveLookSettings.writeEnabled(patchesPrefs, value)) {
                         GboardRoundedKeysSettings.applyToGboardPreferences(context, value);
+                        renderCurrentScreenSafely();
+                    }
+                }));
+
+        uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                GboardSettingsText.get(context, R.string.gboard_patches_key_bounce_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_key_bounce_summary),
+                expressiveLookEnabled,
+                keyBounceEnabled,
+                value -> {
+                    if (GboardExpressiveLookSettings.writeKeyBounceEnabled(patchesPrefs, value)) {
                         renderCurrentScreenSafely();
                     }
                 }));
@@ -3235,9 +3248,15 @@ public final class GboardPatchesSettingsActivity extends Activity
 
         List<GboardPatchesSettingsContract.Section> sections =
                 new ArrayList<GboardPatchesSettingsContract.Section>();
-        sections.add(new GboardPatchesSettingsContract.Section("Writing Tools", writingToolsRows));
-        sections.add(new GboardPatchesSettingsContract.Section("Rambler & Voice", ramblerRows));
-        sections.add(new GboardPatchesSettingsContract.Section("UI & Keyboard", uiRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                GboardSettingsText.get(context, R.string.gboard_patches_section_writing_tools),
+                writingToolsRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                GboardSettingsText.get(context, R.string.gboard_patches_section_rambler_voice),
+                ramblerRows));
+        sections.add(new GboardPatchesSettingsContract.Section(
+                GboardSettingsText.get(context, R.string.gboard_patches_section_ui_keyboard),
+                uiRows));
 
         return new GboardPatchesSettingsContract.Screen(
                 GboardSettingsText.get(context, R.string.gboard_patches_activity_title),
@@ -3279,8 +3298,8 @@ public final class GboardPatchesSettingsActivity extends Activity
                 new ArrayList<GboardPatchesSettingsContract.Row>();
         if (isReleaseApkSharingAvailable(context)) {
             aboutRows.add(new GboardPatchesSettingsContract.CommandRow(
-                    "Share PixelBoard APK",
-                    "Send the installed PixelBoard APK directly to another device",
+                    GboardSettingsText.get(context, R.string.gboard_patches_share_apk_title),
+                    GboardSettingsText.get(context, R.string.gboard_patches_share_apk_summary),
                     true,
                     () -> GboardPatchesSettingsProvider.sharePixelBoardApk(context)));
         }
