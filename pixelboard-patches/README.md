@@ -102,6 +102,7 @@ Run tests to verify all patch contracts and bytecode transformations:
 
 ## Credits & Upstream Acknowledgements
 
+- **Release Signing & Security Hardening**: Responsibly disclosed by Sergei Khvostov ([@Servideus](https://github.com/Servideus)), leading to keystore rotation, build script hardening, and component export restrictions ([#283](https://github.com/Akshayykadam/PixelBoard/issues/283)).
 - **Screen Rotation Grace Period for Rambler Dictation**: Diagnosed and resolved by Francisco Valentim Castilho ([@franciscovalentim](https://github.com/franciscovalentim)) to keep Rambler voice dictation alive across display orientation changes ([#146](https://github.com/Akshayykadam/PixelBoard/issues/146), [#165](https://github.com/Akshayykadam/PixelBoard/pull/165)).
 - **Material 3 Expressive Keyboard Look & Motion**: Designed and contributed by Brantley-Wyche ([@Brantley-Wyche](https://github.com/Brantley-Wyche)) — bringing top rounded corners, animated toolbar container shapes, spring key/panel motion, and the Expressive look setting ([#133](https://github.com/Akshayykadam/PixelBoard/issues/133), [#150](https://github.com/Akshayykadam/PixelBoard/pull/150)).
 - **Original Gboard Patches**: Developed by Jason Wu ([@jasonwu1994](https://github.com/jasonwu1994)).

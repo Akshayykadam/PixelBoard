@@ -239,6 +239,7 @@ GBoardMod/
 ## Acknowledgements & Credits
 
 Special thanks and sincere appreciation to:
+- **Sergei Khvostov** ([@Servideus](https://github.com/Servideus)) — For responsibly disclosing the release signing keystore exposure and providing actionable hardening recommendations ([#283](https://github.com/Akshayykadam/PixelBoard/issues/283)).
 - **Francisco Valentim Castilho** ([@franciscovalentim](https://github.com/franciscovalentim)) — For diagnosing Rambler voice dictation deactivation on display rotation and contributing the rotation grace period state machine, keeping voice typing alive across orientation changes ([#146](https://github.com/Akshayykadam/PixelBoard/issues/146), [#165](https://github.com/Akshayykadam/PixelBoard/pull/165)).
 - **Brantley-Wyche** ([@Brantley-Wyche](https://github.com/Brantley-Wyche)) — For designing and contributing the Material 3 Expressive keyboard look: rounded top corners, sunburst toolbar buttons with animated active morphing, spring motion curves, top divider cleanup, and the **Expressive look** toggle in Advanced Settings ([#133](https://github.com/Akshayykadam/PixelBoard/issues/133), [#150](https://github.com/Akshayykadam/PixelBoard/pull/150)).
 - **AnhDuck** ([@AnhDuck](https://github.com/AnhDuck)) — For restoring the Rambler voice toolbar minimize key and contributing TalkBack accessibility labels for voice controls ([#108](https://github.com/Akshayykadam/PixelBoard/pull/108)).
