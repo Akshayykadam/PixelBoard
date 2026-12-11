@@ -194,7 +194,7 @@ internal fun applyGboardPatchesSettings(
     }
 
     activity.setAndroidAttribute("name", GBOARD_PATCHES_SETTINGS_ACTIVITY_CLASS)
-    activity.setAndroidAttribute("exported", "true")
+    activity.setAndroidAttribute("exported", "false")
     val settingsActivity = application.childElements("activity").firstOrNull {
         it.getAttributeNS(ANDROID_NS, "name") == GBOARD_SETTINGS_ACTIVITY_CLASS ||
             it.getAttribute("android:name") == GBOARD_SETTINGS_ACTIVITY_CLASS

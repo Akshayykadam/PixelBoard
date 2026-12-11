@@ -8,6 +8,11 @@ build/
 
 # Temporary & intermediate patcher files
 tools/patcher-data/
+tools/morphe-data/
+*.keystore
+*.jks
+*.bks
+*.p12
 tools/APKEditor*.jar
 # Binary APK files (binaries are hosted on GitHub Releases)
 *.apk

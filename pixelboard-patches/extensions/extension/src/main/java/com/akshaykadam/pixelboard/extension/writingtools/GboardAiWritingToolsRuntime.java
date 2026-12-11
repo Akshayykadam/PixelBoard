@@ -390,7 +390,7 @@ public final class GboardAiWritingToolsRuntime {
     static final String FLAG_WRITING_HELPER_VOICE_INPUT_MODEL_VERSION =
             "writing_helper_voice_input_model_version";
     static final String PROD_GBOARD_IMAGEN_SERVER_TARGET =
-            "staging-gboard-imagen-pa.sandbox.googleapis.com";
+            "gboardimagen-pa.googleapis.com";
 
     // Clipboard suggestion chips preference keys
     static final String PREF_KEY_ENABLE_AUTO_PASTE_CHIPS =

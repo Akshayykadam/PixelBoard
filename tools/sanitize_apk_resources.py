@@ -153,12 +153,23 @@ def sanitize_apk(target_apk, input_apk, keystore_path):
         aligned_apk = os.path.join(workdir, 'aligned.apk')
         signed_apk = os.path.join(workdir, 'signed.apk')
         run_apk_tool([zipalign, '-P', '16', '-f', '4', source_apk, aligned_apk], 'APK alignment')
+        ks_alias = os.environ.get('PIXELBOARD_KEYSTORE_ALIAS', 'pixelboard')
+        ks_pass_arg = (
+            'env:PIXELBOARD_KEYSTORE_PASSWORD'
+            if 'PIXELBOARD_KEYSTORE_PASSWORD' in os.environ
+            else 'pass:pixelboard'
+        )
+        key_pass_arg = (
+            'env:PIXELBOARD_KEY_PASSWORD'
+            if 'PIXELBOARD_KEY_PASSWORD' in os.environ
+            else ks_pass_arg
+        )
         run_apk_tool([
             apksigner, 'sign',
             '--ks', keystore_path,
-            '--ks-pass', 'pass:pixelboard',
-            '--key-pass', 'pass:pixelboard',
-            '--ks-key-alias', 'pixelboard',
+            '--ks-pass', ks_pass_arg,
+            '--key-pass', key_pass_arg,
+            '--ks-key-alias', ks_alias,
             '--v2-signing-enabled', 'true',
             '--v3-signing-enabled', 'true',
             '--out', signed_apk,

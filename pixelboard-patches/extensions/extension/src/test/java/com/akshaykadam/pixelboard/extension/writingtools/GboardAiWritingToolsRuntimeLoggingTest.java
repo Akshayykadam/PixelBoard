@@ -875,7 +875,7 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
                 new WritingHelperServerTargetFlagReceiver();
         Object enforced = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 receiver, "other-host.googleapis.com");
-        Assert.assertEquals("staging-gboard-imagen-pa.sandbox.googleapis.com", enforced);
+        Assert.assertEquals("gboardimagen-pa.googleapis.com", enforced);
     }
 
     @Test
@@ -884,7 +884,7 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
                 new GboardImagenApiHostFlagReceiver();
         Object enforced = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 receiver, "other-host.googleapis.com");
-        Assert.assertEquals("staging-gboard-imagen-pa.sandbox.googleapis.com", enforced);
+        Assert.assertEquals("gboardimagen-pa.googleapis.com", enforced);
     }
 
     @Test

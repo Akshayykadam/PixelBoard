@@ -454,7 +454,7 @@ public final class PixelBoardUpdateManager {
             appContext.registerReceiver(
                     downloadReceiver,
                     new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-                    Context.RECEIVER_EXPORTED);
+                    Context.RECEIVER_NOT_EXPORTED);
         } else {
             appContext.registerReceiver(
                     downloadReceiver,

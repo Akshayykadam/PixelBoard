@@ -99,19 +99,42 @@ echo "=== 🔨 Applying Patches to $INPUT_APK ==="
 mkdir -p output
 mkdir -p tools/patcher-data
 
-KEYSTORE_PATH="tools/patcher-data/pixelboard.keystore"
+KEYSTORE_PATH="${PIXELBOARD_KEYSTORE_PATH:-tools/patcher-data/pixelboard.keystore}"
+KEYSTORE_ALIAS="${PIXELBOARD_KEYSTORE_ALIAS:-pixelboard}"
+KEYSTORE_PASSWORD="${PIXELBOARD_KEYSTORE_PASSWORD:-}"
+KEY_PASSWORD="${PIXELBOARD_KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+LOCAL_KEYSTORE_PASSWORD_FILE="tools/patcher-data/.keystore-password"
+
 if [[ ! -f "$KEYSTORE_PATH" ]]; then
-    echo "🔑 Generating PixelBoard release keystore..."
+    if [[ "$KEYSTORE_PATH" != "tools/patcher-data/pixelboard.keystore" ]]; then
+        echo "❌ Error: Configured PIXELBOARD_KEYSTORE_PATH not found: $KEYSTORE_PATH"
+        exit 1
+    fi
+    if [[ -z "$KEYSTORE_PASSWORD" ]]; then
+        KEYSTORE_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
+        KEY_PASSWORD="$KEYSTORE_PASSWORD"
+        umask 077
+        printf '%s' "$KEYSTORE_PASSWORD" > "$LOCAL_KEYSTORE_PASSWORD_FILE"
+    fi
+    echo "🔑 Generating local development keystore at $KEYSTORE_PATH..."
     keytool -genkeypair \
         -keystore "$KEYSTORE_PATH" \
-        -alias pixelboard \
+        -alias "$KEYSTORE_ALIAS" \
         -keyalg RSA \
         -keysize 2048 \
         -validity 10000 \
-        -storepass pixelboard \
-        -keypass pixelboard \
-        -dname "CN=PixelBoard, OU=PixelBoard, O=PixelBoard, L=Unknown, ST=Unknown, C=US" \
+        -storepass "$KEYSTORE_PASSWORD" \
+        -keypass "$KEY_PASSWORD" \
+        -dname "CN=PixelBoard Dev, OU=PixelBoard, O=PixelBoard, L=Unknown, ST=Unknown, C=US" \
         >/dev/null 2>&1
+elif [[ -z "$KEYSTORE_PASSWORD" ]]; then
+    if [[ "$KEYSTORE_PATH" == "tools/patcher-data/pixelboard.keystore" ]] && [[ -f "$LOCAL_KEYSTORE_PASSWORD_FILE" ]]; then
+        KEYSTORE_PASSWORD=$(cat "$LOCAL_KEYSTORE_PASSWORD_FILE")
+        KEY_PASSWORD="${PIXELBOARD_KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+    else
+        echo "❌ Error: Set PIXELBOARD_KEYSTORE_PASSWORD (and PIXELBOARD_KEY_PASSWORD if different) to sign with $KEYSTORE_PATH."
+        exit 1
+    fi
 fi
 
 BUILD_STAGE=$(mktemp -d "$SCRIPT_DIR/output/.pixelboard-build.XXXXXX")
@@ -137,7 +160,7 @@ fi
 
 SIGNING_CERTIFICATE_SHA256=$(
     "$(dirname "$JAVA_BIN")/keytool" -exportcert \
-        -keystore "$KEYSTORE_PATH" -alias pixelboard -storepass pixelboard |
+        -keystore "$KEYSTORE_PATH" -alias "$KEYSTORE_ALIAS" -storepass "$KEYSTORE_PASSWORD" |
         python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())'
 )
 python3 - options.json "$BUILD_STAGE/options.json" "$SIGNING_CERTIFICATE_SHA256" <<'PY'
@@ -155,10 +178,11 @@ with open(output, "w") as file:
     json.dump(profiles, file)
 PY
 
-# The updater downloads APKs signed with the PixelBoard release certificate.
-PIXELBOARD_RELEASE_CERTIFICATE_SHA256="07e18f42ec4f5f179dd25b8efab17c992a1fabf7e2deb37e4c4972e9e830e63d"
+# The updater downloads APKs signed with the official release certificate.
+# Pass PIXELBOARD_RELEASE_CERTIFICATE_SHA256 in CI/release builds for your rotated release key.
+PIXELBOARD_RELEASE_CERTIFICATE_SHA256="${PIXELBOARD_RELEASE_CERTIFICATE_SHA256:-}"
 INCLUDE_UPDATER=false
-if [[ "$SIGNING_CERTIFICATE_SHA256" == "$PIXELBOARD_RELEASE_CERTIFICATE_SHA256" ]]; then
+if [[ -n "$PIXELBOARD_RELEASE_CERTIFICATE_SHA256" ]] && [[ "$SIGNING_CERTIFICATE_SHA256" == "$PIXELBOARD_RELEASE_CERTIFICATE_SHA256" ]]; then
     INCLUDE_UPDATER=true
 fi
 
@@ -168,9 +192,9 @@ fi
     --striplibs=arm64-v8a \
     --signer="PixelBoard" \
     --keystore="$KEYSTORE_PATH" \
-    --keystore-password=pixelboard \
-    --keystore-entry-alias=pixelboard \
-    --keystore-entry-password=pixelboard \
+    --keystore-password="$KEYSTORE_PASSWORD" \
+    --keystore-entry-alias="$KEYSTORE_ALIAS" \
+    --keystore-entry-password="$KEY_PASSWORD" \
     --temporary-files-path="tools/patcher-data/tmp" \
     -o="$BUILD_STAGE/PixelBoard.apk" \
     -r="$BUILD_STAGE/patching-result.json" \
@@ -192,6 +216,9 @@ if missing or result["failedPatches"] or not all(step["success"] for step in res
     )
 PY
 
+PIXELBOARD_KEYSTORE_ALIAS="$KEYSTORE_ALIAS" \
+PIXELBOARD_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" \
+PIXELBOARD_KEY_PASSWORD="$KEY_PASSWORD" \
 python3 tools/sanitize_apk_resources.py "$BUILD_STAGE/PixelBoard.apk" "$INPUT_APK" "$KEYSTORE_PATH"
 mv "$BUILD_STAGE/PixelBoard.apk" output/PixelBoard.apk
 mv "$BUILD_STAGE/patching-result.json" output/patching-result.json
