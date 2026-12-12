@@ -1,6 +1,6 @@
 package com.akshaykadam.pixelboard.extension.clipboard;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -18,10 +18,18 @@ public class GboardClipboardSyncRuntimeTest {
     static class FakeClipboardDataHandler implements ClipboardManager.OnPrimaryClipChangedListener {
         Context c;
         ClipboardManager d;
+        final AtomicBoolean suggestionVisible = new AtomicBoolean(true);
+        final AtomicBoolean resetCalled = new AtomicBoolean(false);
         final AtomicBoolean clipChangedCalled = new AtomicBoolean(false);
 
         FakeClipboardDataHandler(Context context) {
             this.c = context;
+        }
+
+        // On Gboard 18.8.3 r() resets the primary clip, it does not check screenshots.
+        public void r() {
+            resetCalled.set(true);
+            suggestionVisible.set(false);
         }
 
         @Override
@@ -33,7 +41,6 @@ public class GboardClipboardSyncRuntimeTest {
     static class FakeClipboardDataHandlerWithScreenshot extends FakeClipboardDataHandler {
         android.database.ContentObserver p;
         final AtomicBoolean qCalled = new AtomicBoolean(false);
-        final AtomicBoolean rCalled = new AtomicBoolean(false);
         final AtomicBoolean observerDispatched = new AtomicBoolean(false);
 
         FakeClipboardDataHandlerWithScreenshot(Context context) {
@@ -54,15 +61,23 @@ public class GboardClipboardSyncRuntimeTest {
         public void q(boolean enable) {
             qCalled.set(enable);
         }
+    }
 
-        public void r() {
-            rCalled.set(true);
+    static class ModernClipboardDataHandler extends FakeClipboardDataHandlerWithScreenshot {
+        final AtomicBoolean vCalled = new AtomicBoolean(false);
+
+        ModernClipboardDataHandler(Context context) {
+            super(context);
+        }
+
+        public void v(boolean enable) {
+            vCalled.set(enable);
         }
     }
 
     @Test
     public void testSyncOnStartInputView_nullHandlerDoesNotThrow() {
-        GboardClipboardSyncRuntime.syncOnStartInputView(null);
+        GboardClipboardSyncRuntime.syncOnStartInputView(null, "q");
     }
 
     @Test
@@ -71,7 +86,7 @@ public class GboardClipboardSyncRuntimeTest {
         FakeClipboardDataHandler handler = new FakeClipboardDataHandler(context);
 
         // Before sync, ClipboardManager field d is null (as on Android 10+ devices)
-        GboardClipboardSyncRuntime.syncOnStartInputView(handler);
+        GboardClipboardSyncRuntime.syncOnStartInputView(handler, "q");
 
         // ClipboardManager must have been initialized from Context
         assertNotNull(handler.d);
@@ -80,19 +95,33 @@ public class GboardClipboardSyncRuntimeTest {
     }
 
     @Test
-    public void testSyncOnStartInputView_triggersScreenshotObserverAndCheck() {
+    public void testSyncOnStartInputView_startsLegacyObserverWithoutResettingSuggestion() {
         Context context = RuntimeEnvironment.getApplication();
         FakeClipboardDataHandlerWithScreenshot handler = new FakeClipboardDataHandlerWithScreenshot(context);
 
-        GboardClipboardSyncRuntime.syncOnStartInputView(handler);
+        GboardClipboardSyncRuntime.syncOnStartInputView(handler, "q");
 
         // ContentObserver q(true) must have been invoked
         assertTrue(handler.qCalled.get());
-        // observer dispatchChange must have triggered onChange
-        assertTrue(handler.observerDispatched.get());
-        // r() screenshot check method must have been invoked
-        assertTrue(handler.rCalled.get());
+        // Null URI notifications are ignored by the native screenshot observer.
+        assertFalse(handler.observerDispatched.get());
+        assertFalse(handler.resetCalled.get());
+        assertTrue(handler.suggestionVisible.get());
         // onPrimaryClipChanged must have been invoked
+        assertTrue(handler.clipChangedCalled.get());
+    }
+
+    @Test
+    public void modernObserverStartsWithoutClearingScreenshotSuggestionAcrossInputSessions() {
+        ModernClipboardDataHandler handler = new ModernClipboardDataHandler(RuntimeEnvironment.getApplication());
+
+        GboardClipboardSyncRuntime.syncOnStartInputView(handler, "v");
+        GboardClipboardSyncRuntime.syncOnStartInputView(handler, "v");
+
+        assertTrue(handler.vCalled.get());
+        assertFalse(handler.qCalled.get());
+        assertFalse(handler.resetCalled.get());
+        assertTrue(handler.suggestionVisible.get());
         assertTrue(handler.clipChangedCalled.get());
     }
 }

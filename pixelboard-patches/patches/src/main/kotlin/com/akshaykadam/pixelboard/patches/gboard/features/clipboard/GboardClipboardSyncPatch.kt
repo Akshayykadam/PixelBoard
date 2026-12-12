@@ -84,9 +84,13 @@ internal val gboardClipboardSyncPatch = bytecodePatch(
             "p4"
         }
 
+        val observerStart = if (packageMetadata.versionName == GBOARD_1883_RELEASE) "v" else "q"
         method.addInstructions(
             igetFIndex + 1,
-            RuntimeCallEmitter.invoke(call, handlerReg)
+            """
+                const-string v0, "$observerStart"
+                ${RuntimeCallEmitter.invoke(call, "$handlerReg, v0")}
+            """.trimIndent(),
         )
     }
 }

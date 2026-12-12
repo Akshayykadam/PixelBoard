@@ -23,10 +23,7 @@ public final class GboardClipboardSyncRuntime {
     private static final String TAG = "PixelBoardClipboard";
     private static volatile Field clipboardManagerField;
     private static volatile Field contextField;
-    private static volatile Field contentObserverField;
     private static volatile Method syncMethod;
-    private static volatile Method screenshotObserverMethod;
-    private static volatile Method checkScreenshotMethod;
 
     private GboardClipboardSyncRuntime() {
     }
@@ -34,16 +31,16 @@ public final class GboardClipboardSyncRuntime {
     /**
      * Synchronizes clipboard contents when input starts.
      *
-     * @param handler the Gboard ClipboardDataHandler instance (Lfmg)
+     * @param handler the Gboard ClipboardDataHandler instance
+     * @param screenshotObserverMethodName version-bound native observer registration method
      */
-    public static void syncOnStartInputView(Object handler) {
+    public static void syncOnStartInputView(Object handler, String screenshotObserverMethodName) {
         if (handler == null) {
             return;
         }
         try {
             ensureClipboardManager(handler);
-            ensureScreenshotObserver(handler);
-            triggerScreenshotCheck(handler);
+            ensureScreenshotObserver(handler, screenshotObserverMethodName);
             syncVerbatimAccessPoint(handler);
 
             // Gboard's ClipboardDataHandler implements ClipboardManager.OnPrimaryClipChangedListener.
@@ -77,40 +74,22 @@ public final class GboardClipboardSyncRuntime {
         }
     }
 
-    private static void ensureScreenshotObserver(Object handler) {
-        try {
-            Method qMethod = resolveScreenshotObserverMethod(handler);
-            if (qMethod != null) {
-                qMethod.invoke(handler, Boolean.TRUE);
+    private static void ensureScreenshotObserver(Object handler, String methodName) {
+        // Names come from the patch's version binding. In 18.8.3 q takes a Uri and
+        // r() resets the primary clip; neither is a screenshot refresh operation.
+        for (Class<?> type = handler.getClass(); type != null && type != Object.class;
+                type = type.getSuperclass()) {
+            try {
+                Method method = type.getDeclaredMethod(methodName, boolean.class);
+                method.setAccessible(true);
+                method.invoke(handler, Boolean.TRUE);
+                return;
+            } catch (NoSuchMethodException ignored) {
+                // The native implementation can live on the handler's superclass.
+            } catch (Throwable t) {
+                Log.w(TAG, "Failed to start screenshot observer", t);
+                return;
             }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void triggerScreenshotCheck(Object handler) {
-        // 1. Dispatch change through the ContentObserver (p) if initialized
-        try {
-            Field observerField = resolveContentObserverField(handler);
-            if (observerField != null) {
-                Object observer = observerField.get(handler);
-                if (observer instanceof android.database.ContentObserver) {
-                    try {
-                        ((android.database.ContentObserver) observer).dispatchChange(false, null);
-                    } catch (Throwable ignored) {
-                        ((android.database.ContentObserver) observer).dispatchChange(false);
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-
-        // 2. Directly invoke r() (check screenshot) on handler if available
-        try {
-            Method rMethod = resolveCheckScreenshotMethod(handler);
-            if (rMethod != null) {
-                rMethod.invoke(handler);
-            }
-        } catch (Throwable ignored) {
         }
     }
 
@@ -170,56 +149,5 @@ public final class GboardClipboardSyncRuntime {
             }
         }
         return syncMethod;
-    }
-
-    private static Method resolveScreenshotObserverMethod(Object handler) {
-        if (screenshotObserverMethod == null) {
-            Class<?> clazz = handler.getClass();
-            while (clazz != null && clazz != Object.class) {
-                try {
-                    Method m = clazz.getDeclaredMethod("q", boolean.class);
-                    m.setAccessible(true);
-                    screenshotObserverMethod = m;
-                    return screenshotObserverMethod;
-                } catch (NoSuchMethodException ignored) {
-                }
-                clazz = clazz.getSuperclass();
-            }
-        }
-        return screenshotObserverMethod;
-    }
-
-    private static Method resolveCheckScreenshotMethod(Object handler) {
-        if (checkScreenshotMethod == null) {
-            Class<?> clazz = handler.getClass();
-            while (clazz != null && clazz != Object.class) {
-                try {
-                    Method m = clazz.getDeclaredMethod("r");
-                    m.setAccessible(true);
-                    checkScreenshotMethod = m;
-                    return checkScreenshotMethod;
-                } catch (NoSuchMethodException ignored) {
-                }
-                clazz = clazz.getSuperclass();
-            }
-        }
-        return checkScreenshotMethod;
-    }
-
-    private static Field resolveContentObserverField(Object handler) {
-        if (contentObserverField == null) {
-            Class<?> clazz = handler.getClass();
-            while (clazz != null && clazz != Object.class) {
-                for (Field field : clazz.getDeclaredFields()) {
-                    if (android.database.ContentObserver.class.isAssignableFrom(field.getType())) {
-                        field.setAccessible(true);
-                        contentObserverField = field;
-                        return contentObserverField;
-                    }
-                }
-                clazz = clazz.getSuperclass();
-            }
-        }
-        return contentObserverField;
     }
 }

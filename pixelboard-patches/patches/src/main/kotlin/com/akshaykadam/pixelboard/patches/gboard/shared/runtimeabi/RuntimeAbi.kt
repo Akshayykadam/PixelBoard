@@ -28,7 +28,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     CANDIDATE_EMOJI_RUNTIME_REORDER_CANDIDATES("Lcom/akshaykadam/pixelboard/extension/emoji/GboardCandidateEmojiRuntime;->reorderCandidatesForStrip(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;"),
     CANDIDATE_EMOJI_RUNTIME_ON_CANDIDATE_SELECTED("Lcom/akshaykadam/pixelboard/extension/emoji/GboardCandidateEmojiRuntime;->onCandidateSelected(Landroid/content/Context;Ljava/lang/Object;Z)V"),
     EMOJI_SEARCH_RUNTIME_BUNDLED_SEARCH_DATA("Lcom/akshaykadam/pixelboard/extension/emoji/GboardEmojiSearchRuntime;->bundledSearchData(Landroid/content/Context;)Ljava/io/File;"),
-    CLIPBOARD_SYNC_RUNTIME_SYNC_ON_START_INPUT_VIEW("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardClipboardSyncRuntime;->syncOnStartInputView(Ljava/lang/Object;)V"),
+    CLIPBOARD_SYNC_RUNTIME_SYNC_ON_START_INPUT_VIEW("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardClipboardSyncRuntime;->syncOnStartInputView(Ljava/lang/Object;Ljava/lang/String;)V"),
     SCREENSHOT_CLIPBOARD_START_WATCHING("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardScreenshotClipboardRuntime;->startWatching(Landroid/content/Context;Landroid/database/ContentObserver;)V"),
     SCREENSHOT_CLIPBOARD_STOP_WATCHING("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardScreenshotClipboardRuntime;->stopWatching(Landroid/database/ContentObserver;)V"),
     SCREENSHOT_CLIPBOARD_SHOULD_IMPORT("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardScreenshotClipboardRuntime;->shouldImport(Landroid/content/Context;Landroid/net/Uri;Ljava/lang/String;)Z"),
