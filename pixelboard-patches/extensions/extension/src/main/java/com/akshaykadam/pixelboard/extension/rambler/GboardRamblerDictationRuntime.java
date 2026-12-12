@@ -36,6 +36,11 @@ public final class GboardRamblerDictationRuntime {
 
     private static final String TAG = "PixelBoardDictation";
     private static final String KEY_USER_PREFERENCES = "user_preferences";
+    /**
+     * Minimum number of letters/digits a diff must delete before the "lossy diff" guard
+     * considers it destructive (about three short words). Smaller tail fixes still pass.
+     */
+    static final int LOSSY_DIFF_MIN_CHARS = 12;
     private static final Pattern INSTRUCTION_TAG_PATTERN =
             Pattern.compile("(?i)</?(user_instruction|custom_instruction)[^>]*>");
     private static final String CUSTOM_INSTRUCTION_WRAPPER =
@@ -307,7 +312,23 @@ public final class GboardRamblerDictationRuntime {
                     // by Lfiu.G's commitTextWithDiff when diff == null.
                     Field diffField = findField(action.getClass(), "e");
                     Object diff = diffField != null ? diffField.get(action) : null;
-                    if (diff == null) {
+                    if (diff != null && shouldDropLossyDiff(
+                            diff, effectiveSpanText, transcript, textBefore, textAfter,
+                            selectedText, intent)) {
+                        // Safety net (pause/resume bug): a kept diff would delete earlier dictated
+                        // text without re-emitting it, so append the new speech instead.
+                        Log.i(TAG, "dropping lossy diff; appending new speech instead");
+                        clearDiffField(action);
+                        if (intent != 0 && intent != 5) {
+                            intentField.setInt(action, 0);
+                        }
+                        String appended = (!effectiveTranscript.isEmpty() && !transcriptOnlyEchoedBefore)
+                                ? effectiveTranscript
+                                : effectiveSpanText;
+                        if (!appended.isEmpty()) {
+                            textSpanField.set(span, appended);
+                        }
+                    } else if (diff == null) {
                         boolean transcriptStrippedBefore = !effectiveTranscript.equals(transcript);
                         boolean spanStrippedBefore = !effectiveSpanText.equals(spanText);
                         boolean hasSurrounding = (textBefore != null && !textBefore.isEmpty())
@@ -465,6 +486,65 @@ public final class GboardRamblerDictationRuntime {
         }
 
         return false;
+    }
+
+    /**
+     * True when a diff that survived {@link #isErrantDictationDiff} would still erase earlier
+     * text: the user is plainly appending (no selection, nothing after the cursor, no edit or
+     * rewrite command, no suffix), the diff deletes a sizeable chunk that really is in the
+     * field, and the replacement text does not contain that chunk again.
+     */
+    static boolean shouldDropLossyDiff(
+            Object diff,
+            String newText,
+            String transcript,
+            String textBefore,
+            String textAfter,
+            String selectedText,
+            int intent) {
+        if (diff == null || intent == 1 || intent == 2) {
+            return false;
+        }
+        if (selectedText != null && !selectedText.trim().isEmpty()) {
+            return false;
+        }
+        if (textAfter != null && !textAfter.trim().isEmpty()) {
+            return false;
+        }
+        if (textBefore == null || textBefore.trim().isEmpty()) {
+            return false;
+        }
+        String lower = transcript != null ? transcript.trim().toLowerCase(Locale.ROOT) : "";
+        if (isEditCommand(lower) || isRewriteCommand(lower)) {
+            return false;
+        }
+        String suffix = readDiffString(diff, "e");
+        if (!suffix.trim().isEmpty()) {
+            return false;
+        }
+        String normReplace = normalizeForComparison(readDiffString(diff, "d"));
+        if (normReplace.length() < LOSSY_DIFF_MIN_CHARS) {
+            return false;
+        }
+        if (!normalizeForComparison(textBefore).contains(normReplace)) {
+            return false;
+        }
+        return !normalizeForComparison(newText).contains(normReplace);
+    }
+
+    private static String readDiffString(Object diff, String fieldName) {
+        try {
+            Field f = findField(diff.getClass(), fieldName);
+            if (f != null) {
+                f.setAccessible(true);
+                Object v = f.get(diff);
+                if (v instanceof String) {
+                    return (String) v;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
     }
 
     private static boolean isEditCommand(String lower) {

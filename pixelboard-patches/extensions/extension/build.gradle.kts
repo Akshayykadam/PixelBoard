@@ -87,11 +87,15 @@ android {
         res.directories.add(generatedSettingsTextResDir.get().asFile.absolutePath)
     }
 
-    testOptions {
-        unitTests.all {
-            it.maxHeapSize = "2g"
-        }
+    
+testOptions {
+    unitTests.isReturnDefaultValues = true
+
+    unitTests.all {
+        it.maxHeapSize = "2g"
     }
+}
+
 
     lint {
         abortOnError = false
