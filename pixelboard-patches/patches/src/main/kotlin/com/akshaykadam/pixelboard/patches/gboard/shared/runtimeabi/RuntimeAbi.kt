@@ -51,6 +51,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     RAMBLER_MINIMIZE_KEY_RUNTIME_PLACE_MINIMIZE_KEY("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerMinimizeKeyRuntime;->placeMinimizeKey()I"),
     RAMBLER_MINIMIZE_KEY_RUNTIME_CLEAR_MINIMIZE_KEY("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerMinimizeKeyRuntime;->clearMinimizeKey()I"),
     RAMBLER_MINIMIZE_KEY_RUNTIME_REVEAL_MINIMIZE_KEY("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerMinimizeKeyRuntime;->revealMinimizeKey(Landroid/view/ViewGroup;)V"),
+    PARAGRAPH_DELETE_RANGE("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardParagraphDeleteRuntime;->deletionRange(Ljava/lang/CharSequence;II)[I"),
     KEYBOARD_RUNTIME_SANITIZE_KEY_LABEL("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardRuntime;->sanitizeKeyLabel(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;"),
     KEYBOARD_RUNTIME_PERFORM_HAPTIC_FEEDBACK("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardRuntime;->performHapticFeedback(Landroid/view/View;I)Z"),
     KEYBOARD_RUNTIME_NEXT_SELECTION_CASE_FOR_KEY_EVENT("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardRuntime;->nextSelectionCaseForKeyEvent(ILjava/lang/Object;ILjava/lang/CharSequence;)Ljava/lang/String;"),
