@@ -23,6 +23,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -55,6 +56,7 @@ import android.provider.OpenableColumns;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -561,7 +563,7 @@ public final class GboardPatchesSettingsActivity extends Activity
                 return row;
             }
         };
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = dialogBuilder(this)
                 .setTitle(title)
                 .setSingleChoiceItems(adapter, checkedIndex, (dialogInterface, which) -> {
                     if (which < 0 || which >= values.length) {
@@ -4901,8 +4903,23 @@ public final class GboardPatchesSettingsActivity extends Activity
         return drawable;
     }
 
+    /**
+     * Builds dialogs on a clean system theme. On Gboard 18.6.3 the style this screen uses as its
+     * theme sets android:id, which replaces the ids of the system dialog's included panels, so a
+     * plain AlertDialog crashes while it is shown.
+     */
+    public static AlertDialog.Builder dialogBuilder(Context context) {
+        boolean nightMode = (context.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        Resources.Theme theme = context.getResources().newTheme();
+        theme.applyStyle(nightMode
+                ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+                : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert, true);
+        return new AlertDialog.Builder(new ContextThemeWrapper(context, theme));
+    }
+
     private void showConfirmDialog(String title, String message, Runnable confirmAction) {
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = dialogBuilder(this)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(text(R.string.gboard_patches_confirm_action),
