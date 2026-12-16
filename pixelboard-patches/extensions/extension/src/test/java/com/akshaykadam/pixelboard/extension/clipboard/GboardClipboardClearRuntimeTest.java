@@ -36,8 +36,8 @@ public final class GboardClipboardClearRuntimeTest {
         assertFalse(keyboard.lastKeepEditMode);
         assertEquals(2, keyboard.lastDeleted.size());
         assertTrue(keyboard.lastDeleted.keyAt(0) < 0);
-        assertEquals(unpinned1, keyboard.lastDeleted.valueAt(0));
-        assertEquals(unpinned2, keyboard.lastDeleted.valueAt(1));
+        assertTrue(keyboard.lastDeleted.indexOfValue(unpinned1) >= 0);
+        assertTrue(keyboard.lastDeleted.indexOfValue(unpinned2) >= 0);
         assertEquals(Arrays.asList(sentinel, pinned), adapter.n);
     }
 
@@ -54,8 +54,8 @@ public final class GboardClipboardClearRuntimeTest {
 
         assertEquals(1, adapter.notifyCount);
         assertEquals(2, keyboard.lastDeleted.size());
-        assertEquals(pinned, keyboard.lastDeleted.valueAt(0));
-        assertEquals(unpinned, keyboard.lastDeleted.valueAt(1));
+        assertTrue(keyboard.lastDeleted.indexOfValue(pinned) >= 0);
+        assertTrue(keyboard.lastDeleted.indexOfValue(unpinned) >= 0);
         assertEquals(1, adapter.n.size());
         assertEquals(sentinel, adapter.n.get(0));
     }

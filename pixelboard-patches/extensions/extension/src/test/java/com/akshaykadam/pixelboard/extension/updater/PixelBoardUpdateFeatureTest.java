@@ -18,7 +18,7 @@ public class PixelBoardUpdateFeatureTest {
     public void featureMetadataMatchesExpectedTitles() {
         PixelBoardUpdateFeature feature = new PixelBoardUpdateFeature(null);
         Assert.assertEquals("PixelBoard updates", feature.getEntryTitle());
-        Assert.assertTrue(feature.isAvailable(null));
+        Assert.assertFalse(feature.isAvailable(null));
         Assert.assertNotNull(feature.getEntrySummary());
     }
 

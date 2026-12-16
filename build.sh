@@ -10,6 +10,133 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+if [[ "${1:-}" == "--verify-release" ]]; then
+    shift
+    exec python3 - "$@" <<'PIXELBOARD_RELEASE_CHECK'
+"""Check production verification evidence against the candidate and GitHub's bug queue."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import ssl
+import sys
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+
+REQUIRED_CHECKS = (
+    "gradle-tests",
+    "fresh-install",
+    "upgrade",
+    "rambler-dictation",
+    "whatsapp-search",
+    "clipboard",
+    "keyboard-and-launcher",
+)
+
+
+def open_bugs(repository):
+    headers = {"Accept": "application/vnd.github+json"}
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    trust = ssl.get_default_verify_paths()
+    system_bundle = Path("/etc/ssl/cert.pem")
+    if not trust.cafile and not trust.capath and system_bundle.is_file():
+        context = ssl.create_default_context(cafile=str(system_bundle))
+    else:
+        context = ssl.create_default_context()
+    page = 1
+    while True:
+        url = (
+            f"https://api.github.com/repos/{repository}/issues"
+            f"?state=open&labels=bug&per_page=100&page={page}"
+        )
+        with urlopen(Request(url, headers=headers), timeout=20, context=context) as response:
+            batch = json.load(response)
+        if not isinstance(batch, list):
+            raise ValueError("GitHub returned an invalid issues response")
+        for issue in batch:
+            if "pull_request" not in issue:
+                yield issue["number"]
+        if len(batch) < 100:
+            return
+        page += 1
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def has_text(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def verify(apk, bundle, report, issue_numbers):
+    problems = []
+    for key, path in (("apk_sha256", apk), ("bundle_sha256", bundle)):
+        if report.get(key) != sha256(path):
+            problems.append(f"{path.name} differs from the artifact in the verification report")
+
+    checks = report.get("checks", {})
+    issues = report.get("issues", {})
+    if not isinstance(checks, dict) or not isinstance(issues, dict):
+        raise ValueError("checks and issues must be JSON objects")
+
+    for check in REQUIRED_CHECKS:
+        evidence = checks.get(check, {})
+        if not isinstance(evidence, dict) or (
+            evidence.get("status") != "passed" or not has_text(evidence.get("evidence"))
+        ):
+            problems.append(f"Missing passing evidence for {check}")
+
+    issue_numbers = {str(number) for number in issue_numbers} | set(issues)
+    for number in sorted(issue_numbers):
+        entry = issues.get(number, {})
+        if not isinstance(entry, dict) or (
+            entry.get("status") not in {"verified", "deferred"}
+            or not has_text(entry.get("evidence"))
+        ):
+            problems.append(f"Bug #{number} needs passing verification or an explicit deferral")
+    return problems
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="./build.sh --verify-release", description=__doc__)
+    parser.add_argument("apk", type=Path)
+    parser.add_argument("bundle", type=Path)
+    parser.add_argument("report", type=Path)
+    parser.add_argument("--repository", default="Akshayykadam/PixelBoard")
+    args = parser.parse_args()
+    if not all(part.replace("-", "").replace("_", "").replace(".", "").isalnum()
+               for part in args.repository.split("/")) or args.repository.count("/") != 1:
+        parser.error("--repository must be OWNER/REPO")
+
+    try:
+        report = json.loads(args.report.read_text(encoding="utf-8"))
+        if not isinstance(report, dict):
+            raise ValueError("verification report must be a JSON object")
+        bugs = set(open_bugs(args.repository))
+        problems = verify(args.apk, args.bundle, report, bugs)
+    except (OSError, URLError, ValueError, KeyError, TypeError) as error:
+        sys.exit(f"Release verification failed: {error}")
+
+    if problems:
+        sys.exit("Release verification failed:\n- " + "\n- ".join(problems))
+    print(f"Release verification passed. Reviewed {len(bugs)} open GitHub bugs.")
+
+
+if __name__ == "__main__":
+    main()
+PIXELBOARD_RELEASE_CHECK
+fi
+
 REBUILD_PATCH=false
 INPUT_APK="input/gboard.apk"
 if [[ -f "input/gboard-18.6.10-merged.apk" ]]; then
@@ -25,6 +152,7 @@ for arg in "$@"; do
             echo "Options:"
             echo "  -r, --rebuild    Recompile patch bundle from pixelboard-patches/ using Gradle"
             echo "  -h, --help       Show this help message"
+            echo "  --verify-release APK MPP REPORT    Check the exact release artifacts, test evidence, and GitHub bugs"
             echo ""
             echo "By default, ./build.sh runs 100% offline using the pre-bundled patches/PixelBoard.mpp."
             exit 0

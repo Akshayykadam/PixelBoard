@@ -12,6 +12,9 @@ import android.content.SharedPreferences;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -20,6 +23,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
 public final class GboardRamblerFixesTest {
 
     public static final class FakeLanguageTag {
@@ -43,6 +48,17 @@ public final class GboardRamblerFixesTest {
     public void tearDown() {
         GboardRambler1803OfficialSelectionRuntime.resetForTests();
         GboardRamblerSettings.resetForTests();
+    }
+
+    @Test
+    public void requestsCyrillicForRussianRamblerWithoutChangingStandardVoiceTyping() {
+        for (String tag : Arrays.asList("ru", "ru-RU", "ru-Latn-RU")) {
+            FakeLanguageTag russian = FakeLanguageTag.f(tag);
+            Assert.assertEquals("ru-Cyrl-RU", GboardRamblerVoiceScriptRuntime.readTagString(
+                    GboardRamblerVoiceScriptRuntime.qualifyS3PrimaryLanguageTag(russian, true)));
+            Assert.assertSame(russian,
+                    GboardRamblerVoiceScriptRuntime.qualifyS3PrimaryLanguageTag(russian, false));
+        }
     }
 
     @Test

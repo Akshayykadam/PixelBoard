@@ -1057,7 +1057,7 @@ public final class GboardAiWritingToolsRuntime {
         }
     }
 
-    private static void initializeDefaultPreferences(Context context) {
+    static void initializeDefaultPreferences(Context context) {
         try {
             GboardAiWritingToolsSettings.ensureDefaults(context);
             android.content.SharedPreferences prefs =
@@ -1108,8 +1108,7 @@ public final class GboardAiWritingToolsRuntime {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean(PREF_KEY_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE, true);
             }
-            if (!prefs.contains(PREF_KEY_ENABLE_ENTITY_EXTRACTION)
-                    || prefs.getBoolean(PREF_KEY_ENABLE_ENTITY_EXTRACTION, false)) {
+            if (!prefs.contains(PREF_KEY_ENABLE_ENTITY_EXTRACTION)) {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean(PREF_KEY_ENABLE_ENTITY_EXTRACTION, false);
             }

@@ -257,6 +257,14 @@ public final class GboardRamblerDictationRuntime {
                 String effectiveSpanText = stripExistingBeforePrefix(spanText, textBefore);
                 boolean transcriptOnlyEchoedBefore = isTranscriptOnlyEchoingBefore(
                         effectiveTranscript, effectiveSpanText, textBefore);
+                boolean plainDictation = !explicitCommand && (intent == 0 || intent == 5);
+                String spokenText = effectiveTranscript;
+                if (!verbatimMode && plainDictation && !effectiveSpanText.isEmpty()
+                        && normalizeForComparison(effectiveSpanText).equals(
+                                normalizeForComparison(effectiveTranscript))) {
+                    // Keep the recognizer's punctuation when it recognized the same words.
+                    spokenText = effectiveSpanText;
+                }
 
                 Log.i(TAG, "filterVoiceText intent=" + intent
                         + " verbatim=" + verbatimMode
@@ -264,6 +272,18 @@ public final class GboardRamblerDictationRuntime {
                         + " spanLen=" + (spanText != null ? spanText.length() : 0)
                         + " transcriptLen=" + transcript.length()
                         + " echoedBefore=" + transcriptOnlyEchoedBefore);
+
+                // A restarted session can return before + new speech + before. Require the
+                // independent transcript to account for all new speech before dropping the echo.
+                if (plainDictation && !transcriptOnlyEchoedBefore && !effectiveTranscript.isEmpty()
+                        && !effectiveSpanText.equals(spanText)
+                        && !normalizeForComparison(textBefore).isEmpty()
+                        && normalizeForComparison(effectiveSpanText).equals(
+                                normalizeForComparison(effectiveTranscript + textBefore))) {
+                    applyNonDestructiveDictation(action, intentField, intent, false,
+                            textSpanField, span, effectiveTranscript, textBefore, textAfter, selectedText);
+                    continue;
+                }
 
                 // In Verbatim Dictation Mode (Issue #193), always prefer the unedited full_transcript
                 // when provided by S3/Lite unless the user issued an explicit edit/rewrite command.
@@ -297,7 +317,7 @@ public final class GboardRamblerDictationRuntime {
 
                 if (isErrantDiff) {
                     String replacement = (!effectiveTranscript.isEmpty() && !transcriptOnlyEchoedBefore)
-                            ? effectiveTranscript
+                            ? spokenText
                             : effectiveSpanText;
                     applyNonDestructiveDictation(action, intentField, intent, intent != 0 && intent != 5,
                             textSpanField, span, replacement, textBefore, textAfter, selectedText);
@@ -312,12 +332,12 @@ public final class GboardRamblerDictationRuntime {
                         boolean spanStrippedBefore = !effectiveSpanText.equals(spanText);
                         boolean hasSurrounding = (textBefore != null && !textBefore.isEmpty())
                                 || (textAfter != null && !textAfter.isEmpty());
-                        if (spanStrippedBefore
-                                && (transcriptStrippedBefore || intent == 3 || (!explicitCommand && hasSurrounding))) {
+                        if (!explicitCommand && spanStrippedBefore
+                                && (transcriptStrippedBefore || intent == 3 || hasSurrounding)) {
                             String chosen = (!effectiveTranscript.isEmpty()
                                     && !transcriptOnlyEchoedBefore
                                     && (intent == 0 || intent == 5))
-                                    ? effectiveTranscript
+                                    ? spokenText
                                     : effectiveSpanText;
                             applyNonDestructiveDictation(action, intentField, intent, intent == 3,
                                     textSpanField, span, chosen, textBefore, textAfter, selectedText);

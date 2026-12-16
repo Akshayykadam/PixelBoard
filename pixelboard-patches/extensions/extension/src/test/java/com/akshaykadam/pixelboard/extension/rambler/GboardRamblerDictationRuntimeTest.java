@@ -9,10 +9,15 @@ package com.akshaykadam.pixelboard.extension.rambler;
 
 import org.junit.Assert;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import java.util.Collections;
 import java.util.List;
 
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
 public final class GboardRamblerDictationRuntimeTest {
 
     public static class FakeDiff {
@@ -323,9 +328,65 @@ public final class GboardRamblerDictationRuntimeTest {
 
         GboardRamblerDictationRuntime.filterVoiceText(ext, proto);
 
-        // Already has prefix and delta, left untouched:
-        Assert.assertEquals("Hello world", span.c);
+        Assert.assertEquals("world", span.c);
+        Assert.assertEquals("Hello world", action.e.c);
+        Assert.assertEquals("", action.e.d);
         Assert.assertEquals(0, action.c);
+    }
+
+    @Test
+    public void appendsNewSpeechOnceWhenRestartedSessionEchoesEarlierTextTwice() {
+        FakeAction action = new FakeAction();
+        action.d = "Test 2";
+        FakeSpan span = new FakeSpan();
+        span.c = "Test 1 Test 2Test 1";
+        span.j = action;
+        FakeProto proto = new FakeProto();
+        proto.b = Collections.singletonList(span);
+
+        GboardRamblerDictationRuntime.filterVoiceText(
+                new FakeExtension1883("Test 1", "", " after"), proto);
+
+        Assert.assertEquals("Test 2", span.c);
+        Assert.assertEquals("Test 1 Test 2", action.e.c);
+        Assert.assertEquals("", action.e.d);
+        Assert.assertEquals(" after", action.e.e);
+    }
+
+    @Test
+    public void keepsPunctuationWhenRamblerReturnsExistingTextAndSpokenText() {
+        FakeAction action = new FakeAction();
+        action.d = "are you ready";
+        FakeSpan span = new FakeSpan();
+        span.c = "Test 1 Are you ready?";
+        span.j = action;
+        FakeProto proto = new FakeProto();
+        proto.b = Collections.singletonList(span);
+
+        GboardRamblerDictationRuntime.filterVoiceText(
+                new FakeExtension1883("Test 1", "", ""), proto);
+
+        Assert.assertEquals("Are you ready?", span.c);
+        Assert.assertEquals("Test 1 Are you ready?", action.e.c);
+    }
+
+    @Test
+    public void preservesExplicitTranslationResultThatStartsWithExistingText() {
+        FakeAction action = new FakeAction();
+        action.c = 3;
+        action.d = "translate in Indonesian";
+        FakeSpan span = new FakeSpan();
+        span.c = "Hello. Ayo bermain bersama.";
+        span.j = action;
+        FakeProto proto = new FakeProto();
+        proto.b = Collections.singletonList(span);
+
+        GboardRamblerDictationRuntime.filterVoiceText(
+                new FakeExtension1883("Hello.", "", ""), proto);
+
+        Assert.assertEquals(3, action.c);
+        Assert.assertEquals("Hello. Ayo bermain bersama.", span.c);
+        Assert.assertNull(action.e);
     }
 
     @Test

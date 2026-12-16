@@ -861,12 +861,12 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
     }
 
     @Test
-    public void thresholdForCandidatesFromUserHistoryEnforcesZero() throws Exception {
+    public void thresholdForCandidatesFromUserHistorySupportsLearnedWords() {
         ThresholdForCandidatesFlagReceiver receiver =
                 new ThresholdForCandidatesFlagReceiver();
         Object enforced = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 receiver, Double.valueOf(-5.0d));
-        Assert.assertEquals(Double.valueOf(0.0d), enforced);
+        Assert.assertEquals(Double.valueOf(-2.0d), enforced);
     }
 
     @Test
@@ -897,23 +897,24 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
     }
 
     @Test
-    public void defaultPreferencesInitializeAutoPasteAndScreenshotKeys() throws Exception {
+    public void clipboardDefaultsPreserveTheUsersEntityExtractionPreference() {
         Context context = RuntimeEnvironment.getApplication();
         SharedPreferences prefs =
                 android.preference.PreferenceManager.getDefaultSharedPreferences(context);
         prefs.edit().clear().commit();
-        staticField("applicationContext").set(null, context);
 
-        Context resolved = GboardAiWritingToolsRuntime.resolveContext();
-        Assert.assertNotNull(resolved);
+        GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
         Assert.assertTrue(prefs.getBoolean("enable_auto_paste_chips", false));
         Assert.assertTrue(prefs.getBoolean("enable_screenshot_in_clipboard", false));
         Assert.assertTrue(prefs.getBoolean("clipboard_screenshot_enabled_at_least_once", false));
         Assert.assertFalse(prefs.getBoolean("enable_entity_extraction", true));
 
         prefs.edit().putBoolean("enable_entity_extraction", true).commit();
-        staticField("applicationContext").set(null, null);
-        GboardAiWritingToolsRuntime.resolveContext();
+        GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
+        Assert.assertTrue(prefs.getBoolean("enable_entity_extraction", false));
+
+        prefs.edit().putBoolean("enable_entity_extraction", false).commit();
+        GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
         Assert.assertFalse(prefs.getBoolean("enable_entity_extraction", true));
     }
 

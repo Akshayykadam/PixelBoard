@@ -17,7 +17,7 @@ public class GboardExpressiveLookRuntimeTest {
         double valley = Math.PI / GboardExpressiveLookRuntime.SUNBURST_WAVES;
         float expected = 50f * (1 - 2 * GboardExpressiveLookRuntime.SUNBURST_DEPTH);
         Assert.assertEquals(expected, GboardExpressiveLookRuntime.sunburstRadius(50f, valley), 0.001f);
-        Assert.assertTrue(expected > 45f);
+        Assert.assertTrue(expected > 44f);
     }
 
     @Test

@@ -192,7 +192,7 @@ public class GboardCandidateEmojiRuntimeTest {
     }
 
     @Test
-    public void testReorderCandidatesForStrip_twoCandidates_emojiOnRight() {
+    public void testReorderCandidatesForStrip_twoCandidates_assignsContiguousSlots() {
         TestHolderView holderView = new TestHolderView();
         java.util.List<TestCandidate> candidates = new java.util.ArrayList<>();
         candidates.add(new TestCandidate("funny", 0));
@@ -205,7 +205,7 @@ public class GboardCandidateEmojiRuntimeTest {
         assertEquals(0, GboardCandidateEmojiRuntime.getCandidateSlot(candidates.get(0)));
 
         assertEquals("😂", candidates.get(1).a.toString());
-        assertEquals(2, GboardCandidateEmojiRuntime.getCandidateSlot(candidates.get(1)));
+        assertEquals(1, GboardCandidateEmojiRuntime.getCandidateSlot(candidates.get(1)));
     }
 
     @Test

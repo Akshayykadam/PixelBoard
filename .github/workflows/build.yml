@@ -39,6 +39,14 @@ jobs:
           cd pixelboard-patches
           ./gradlew test --info
 
+      - name: Upload Unit Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pixelboard-test-results
+          path: pixelboard-patches/**/build/test-results/**/TEST-*.xml
+          if-no-files-found: warn
+
       - name: Build Android Patch Bundle (.mpp)
         run: |
           cd pixelboard-patches

@@ -127,6 +127,19 @@ public final class GboardRamblerVoiceScriptRuntime {
         }
         String rawTag = readTagString(languageTag);
         String language = baseLanguageCode(rawTag);
+        if ("ru".equals(language)) {
+            Locale locale = Locale.forLanguageTag(rawTag.replace('_', '-'));
+            Locale.Builder builder = new Locale.Builder().setLocale(locale).setScript("Cyrl");
+            if (locale.getCountry().isEmpty()) {
+                builder.setRegion("RU");
+            }
+            String scriptTag = builder.build().toLanguageTag();
+            if (scriptTag.equalsIgnoreCase(rawTag)) {
+                return languageTag;
+            }
+            Object qualified = createLanguageTag(languageTag.getClass(), scriptTag);
+            return qualified != null ? qualified : languageTag;
+        }
         if (!"mr".equals(language) && !"hi".equals(language)) {
             return languageTag;
         }

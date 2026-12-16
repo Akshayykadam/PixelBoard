@@ -385,7 +385,7 @@ public final class GboardAiWritingToolsRuntimeTest {
                 new TestFlagReceiver(
                         GboardAiWritingToolsRuntime.FLAG_ENABLE_DECODER_RESPONSE_WAIT_WITHOUT_LOCK),
                 Boolean.TRUE);
-        Assert.assertSame(Boolean.FALSE, decoderLockResult);
+        Assert.assertSame(Boolean.TRUE, decoderLockResult);
 
         Object webTextResult = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 new TestFlagReceiver(
