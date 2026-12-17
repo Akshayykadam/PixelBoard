@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.PersistableBundle;
 import android.text.Editable;
 import android.text.InputType;
@@ -39,6 +40,10 @@ public final class GboardTranslateClipboardRuntime {
     private static final WeakHashMap<Object, Boolean> clipboardAllowed = new WeakHashMap<>();
     private static final WeakHashMap<Object, Session> sessions = new WeakHashMap<>();
     private static final WeakHashMap<Object, Session> keyboardSessions = new WeakHashMap<>();
+
+    private static final String PREFS = "pixelboard_translate_clipboard";
+    private static final String PREF_LAST_CLIP = "last_auto_loaded";
+    private static String lastClipId;
 
     private GboardTranslateClipboardRuntime() {}
 
@@ -85,9 +90,15 @@ public final class GboardTranslateClipboardRuntime {
                         || !editor.isActivated() || editor.length() != 0) {
                     return;
                 }
-                String clip = clipboardText(editor.getContext());
-                if (clip != null) {
-                    session.begin(editor, clip);
+                Context context = editor.getContext();
+                ClipData data = primaryClip(context);
+                String clip = plainText(data);
+                if (clip == null) {
+                    return;
+                }
+                String id = clipId(data, clip);
+                if (!id.equals(lastAutoLoaded(context)) && session.begin(editor, clip)) {
+                    rememberAutoLoaded(context, id);
                 }
             });
         } catch (ReflectiveOperationException | RuntimeException ignored) {
@@ -114,11 +125,41 @@ public final class GboardTranslateClipboardRuntime {
     }
 
     private static String clipboardText(Context context) {
+        return plainText(primaryClip(context));
+    }
+
+    private static ClipData primaryClip(Context context) {
         try {
             ClipboardManager manager = context.getSystemService(ClipboardManager.class);
-            return manager == null ? null : plainText(manager.getPrimaryClip());
+            return manager == null ? null : manager.getPrimaryClip();
         } catch (RuntimeException ignored) {
             return null;
+        }
+    }
+
+    /** Identifies one copy action; copying the same text again gives a new timestamp. */
+    private static String clipId(ClipData clip, String text) {
+        long copiedAt = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? clip.getDescription().getTimestamp() : 0;
+        return copiedAt > 0 ? "t" + copiedAt : "h" + text.hashCode();
+    }
+
+    private static String lastAutoLoaded(Context context) {
+        try {
+            return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getString(PREF_LAST_CLIP, lastClipId);
+        } catch (RuntimeException ignored) {
+            return lastClipId; // Storage is locked before the first unlock.
+        }
+    }
+
+    private static void rememberAutoLoaded(Context context, String id) {
+        lastClipId = id;
+        try {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit().putString(PREF_LAST_CLIP, id).apply();
+        } catch (RuntimeException ignored) {
+            // The in-memory value still covers this keyboard process.
         }
     }
 
@@ -171,14 +212,15 @@ public final class GboardTranslateClipboardRuntime {
             this.commit = commit;
         }
 
-        void begin(EditText field, String clip) {
+        boolean begin(EditText field, String clip) {
             if (!createPopup(field)) {
-                return;
+                return false;
             }
             clipboardMode = true;
             field.addTextChangedListener(this);
             field.addOnAttachStateChangeListener(this);
             loadText(field, clip);
+            return true;
         }
 
         void loadText(EditText field, String text) {
