@@ -1,0 +1,59 @@
+--- a/pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/translate/GboardTranslateClipboardRuntime.java
++++ b/pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/translate/GboardTranslateClipboardRuntime.java
+@@ -64,12 +64,10 @@
+     public static void onOpen(Object extension, Object keyboard, String commitMethod) {
+         try {
+             EditText editor = getTranslationEditor(keyboard);
+-            Session previous = sessions.get(extension);
+-            if (previous != null && !previous.closed && previous.editor.get() == editor) {
+-                return;
+-            }
++            Session previous = sessions.remove(extension);
+             if (previous != null) {
+-                sessions.remove(extension);
++                // Every explicit Translate open starts a new, empty session. Do not reuse
++                // the previous query/result, even when Gboard reuses the same EditText.
+                 previous.close();
+             }
+             if (editor == null || !Boolean.TRUE.equals(clipboardAllowed.get(keyboard))) {
+@@ -82,13 +80,12 @@
+             keyboardSessions.put(keyboard, session);
+             editor.post(() -> {
+                 if (session.closed || sessions.get(extension) != session || !editor.isAttachedToWindow()
+-                        || !editor.isActivated() || editor.length() != 0) {
++                        || !editor.isActivated()) {
+                     return;
+                 }
+-                String clip = clipboardText(editor.getContext());
+-                if (clip != null) {
+-                    session.begin(editor, clip);
+-                }
++                // Opening Translate must never read or inject the system clipboard.
++                // Clipboard content is loaded only after the user taps the Clipboard button.
++                session.beginEmpty(editor);
+             });
+         } catch (ReflectiveOperationException | RuntimeException ignored) {
+             // A mismatched native binding leaves manual translation available.
+@@ -171,14 +168,20 @@
+             this.commit = commit;
+         }
+ 
+-        void begin(EditText field, String clip) {
++        void beginEmpty(EditText field) {
+             if (!createPopup(field)) {
+                 return;
+             }
++            // Gboard can reuse the same editor instance between Translate sessions.
++            // Clear any text left by the previous session before attaching this watcher.
++            if (field.length() != 0) {
++                field.setText("");
++            }
++            field.setSelection(0);
+             clipboardMode = true;
+             field.addTextChangedListener(this);
+             field.addOnAttachStateChangeListener(this);
+-            loadText(field, clip);
++            render(field, message(field, R.string.gboard_patches_translate_clipboard_ready), false);
+         }
+ 
+         void loadText(EditText field, String text) {
