@@ -8,6 +8,7 @@
 package com.akshaykadam.pixelboard.patches.gboard.features.translate
 
 import com.akshaykadam.pixelboard.patches.gboard.shared.findMethodByStringConstants
+import com.akshaykadam.pixelboard.patches.gboard.shared.addHelperMethodIfMissing
 import com.akshaykadam.pixelboard.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import com.akshaykadam.pixelboard.patches.gboard.shared.hasStringConstants
 import com.akshaykadam.pixelboard.patches.gboard.shared.invokeRegisters
@@ -19,6 +20,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.BytecodePatchContext
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
+import com.akshaykadam.pixelboard.patches.shared.MutableMethod
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
 import com.akshaykadam.pixelboard.patches.shared.addInstructionsWithLabels
 import com.akshaykadam.pixelboard.patches.shared.bytecodePatch
@@ -45,6 +47,9 @@ private const val CLOUD_TRANSLATOR_TAG =
     "com/google/android/apps/inputmethod/libs/translate/GoogleCloudTranslator"
 private const val TRANSLATED_TEXT_JSON_KEY = "translatedText"
 private const val STOCK_TRANSLATE_QUERY_LIMIT = 0x2000L
+private const val EDITOR_INFO_TYPE = "Landroid/view/inputmethod/EditorInfo;"
+private const val CHAR_SEQUENCE_TYPE = "Ljava/lang/CharSequence;"
+private const val TRANSLATE_UI_TAG = "com/google/android/apps/inputmethod/libs/translate/TranslateUiExtension"
 
 internal val gboardTranslateLimitPatch = bytecodePatch(
     description = "Remove character limits from Gboard's Google Translate input box, query handler, and chunk oversized requests.",
@@ -56,7 +61,108 @@ internal val gboardTranslateLimitPatch = bytecodePatch(
         clearTranslateKeyboardMaxLength()
         removeTranslateExtensionQueryLimit()
         installChunkedTranslateHook()
+        installClipboardTranslationHooks()
     }
+}
+
+private fun BytecodePatchContext.installClipboardTranslationHooks() {
+    val query = findMethodByStringConstants(QUERY_IGNORED_MSG) ?: return
+    val owner = mutableClassDefByOrNull { it.type == query.definingClass } ?: return
+    val keyboard = mutableClassDefByOrNull { it.type == TRANSLATE_KEYBOARD_TYPE } ?: return
+    if (!query.hasStringConstants(TRANSLATE_UI_TAG)) return
+
+    val composeRef = query.implementation?.instructions.orEmpty().mapNotNull {
+        (it as? ReferenceInstruction)?.reference as? MethodReference
+    }.distinct().singleOrNull { ref ->
+        ref.definingClass == owner.type && ref.parameterTypes == listOf(CHAR_SEQUENCE_TYPE) &&
+            ref.returnType == "V"
+    } ?: return
+    val compose = owner.methods.firstOrNull { it.name == composeRef.name &&
+        it.parameterTypes == listOf(CHAR_SEQUENCE_TYPE) && it.returnType == "V" } ?: return
+    val delegate = compose.implementation?.instructions.orEmpty().singleOrNull { instruction ->
+        instruction.isOpcode("INVOKE_INTERFACE") && instruction.referencesTextDelegate()
+    }?.let { (it as ReferenceInstruction).reference as MethodReference } ?: return
+    val commit = owner.methods.singleOrNull { method ->
+        method.name != compose.name && method.parameterTypes == listOf(CHAR_SEQUENCE_TYPE) &&
+            method.returnType == "V" && method.implementation?.instructions?.any {
+                it.isOpcode("INVOKE_INTERFACE") && it.referencesTextDelegate(delegate.definingClass)
+            } == true
+    } ?: return
+    val editorUpdate = keyboard.methods.singleOrNull { method ->
+        method.parameterTypes == listOf(EDITOR_INFO_TYPE) && method.returnType == "V"
+    } ?: return
+    val deactivate = keyboard.methods.singleOrNull { method ->
+        method.parameterTypes.isEmpty() && method.returnType == "V" &&
+            method.implementation?.instructions?.any {
+                it.isMethodReference("$EDIT_TEXT_ON_KEYBOARD_TYPE->setActivated(Z)V")
+            } == true
+    } ?: return
+    val watcher = keyboard.methods.singleOrNull { it.hasStringConstants("attachQueryWatcher") } ?: return
+    val install = owner.methods.singleOrNull { method ->
+        method.implementation?.instructions?.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.isOpcode("IPUT_OBJECT") && field?.definingClass == TRANSLATE_KEYBOARD_TYPE &&
+                field.type == "Ljava/util/function/Consumer;"
+        } == true
+    } ?: return
+    val watcherRef = "$TRANSLATE_KEYBOARD_TYPE->${watcher.name}()V"
+    val installInsns = install.implementation?.instructions ?: return
+    val watcherIndex = installInsns.indexOfFirst { it.isMethodReference(watcherRef) }
+    val touchIndex = (watcherIndex + 1 until minOf(installInsns.size, watcherIndex + 8)).firstOrNull { index ->
+        val ref = (installInsns[index] as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.definingClass == TRANSLATE_KEYBOARD_TYPE &&
+            ref.parameterTypes == listOf("Landroid/view/View\$OnTouchListener;") && ref.returnType == "V"
+    } ?: return
+    val touch = (installInsns[touchIndex] as ReferenceInstruction).reference as MethodReference
+    val registers = installInsns[touchIndex].invokeRegisters(touch.toString()) ?: return
+    if (registers.size != 2 || watcherIndex < 0) return
+    if (registers.any { it !in 0..15 } || install.returnType != "V") return
+    val bridge = "pixelboardOpenClipboardTranslate"
+    val onOpen = RuntimeCallEmitter.invoke(
+        RuntimeCallId.TRANSLATE_CLIPBOARD_ON_OPEN, "p0, p1, v0",
+    )
+    owner.addHelperMethodIfMissing(
+        name = bridge,
+        parameterTypes = listOf(TRANSLATE_KEYBOARD_TYPE),
+        returnType = "V",
+        accessFlags = AccessFlags.PRIVATE.value,
+        registerCount = 3,
+        body = "const-string v0, \"${commit.name}\"\n$onOpen\nreturn-void",
+    )
+    install.addInstructions(touchIndex + 1,
+        "invoke-direct {v${registers[1]}, v${registers[0]}}, ${owner.type}->$bridge($TRANSLATE_KEYBOARD_TYPE)V")
+    editorUpdate.addInstructions(0, RuntimeCallEmitter.invoke(
+        RuntimeCallId.TRANSLATE_CLIPBOARD_SET_EDITOR, "p0 .. p1",
+    ))
+    deactivate.addInstructions(0, RuntimeCallEmitter.invoke(
+        RuntimeCallId.TRANSLATE_CLIPBOARD_ON_CLOSE, "p0 .. p0",
+    ))
+    compose.guardClipboardOutput(RuntimeCallId.TRANSLATE_CLIPBOARD_PREVIEW, "p0 .. p1")
+    commit.guardClipboardOutput(RuntimeCallId.TRANSLATE_CLIPBOARD_SUPPRESS_COMMIT, "p0 .. p0")
+}
+
+private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.referencesTextDelegate(
+    owner: String? = null,
+): Boolean {
+    val method = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return (owner == null || method.definingClass == owner) &&
+        method.parameterTypes == listOf(CHAR_SEQUENCE_TYPE) && method.returnType == "V"
+}
+
+private fun MutableMethod.guardClipboardOutput(call: RuntimeCallId, registers: String) {
+    if (implementation?.instructions?.isNotEmpty() != true) return
+    // Preserve the receiver for stock code and avoid consuming any local registers.
+    addInstructionsWithLabels(
+        0,
+        """
+            ${RuntimeCallEmitter.invoke(call, registers)}
+            move-result-object p0
+            if-nez p0, :pixelboard_original_translate
+            return-void
+            :pixelboard_original_translate
+            check-cast p0, $definingClass
+        """.trimIndent(),
+    )
 }
 
 private fun BytecodePatchContext.clearTranslateKeyboardMaxLength() {

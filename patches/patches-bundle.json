@@ -1,7 +1,7 @@
 {
-  "version": "1.4.1",
-  "created_at": "2026-12-11T17:48:00",
-  "description": "### PixelBoard Patches (v1.4.1)\n\n- Native Custom Themes UI inside Theme -> Custom themes with Android Files picker import, native previews, delete support, and rounded keycap compatibility\n- Full 19-locale localization for Advanced settings, Rambler Voice Dictation, PixelBoard Update, Share PixelBoard, and Custom themes\n- Restored extra key press bounce animation and clipboard screenshot auto-pin fix\n- Switched AI Writing Tools server target to production host and rotated release signing flow",
+  "version": "1.4.2",
+  "created_at": "2026-12-17T08:17:38",
+  "description": "### PixelBoard Patches (v1.4.2)\n\n- Enabled the native expandable emoji search and category bar.\n- Added inverted top corners with a softer shadow and a clean toolbar-menu transition and improved translucent custom themes.\n- Added a clipboard preview and insert action to keyboard translation.\n- Fixed the launcher icon fallback when App icon is off and preserved the clipboard setting across keyboard restarts.\n- Improved Rambler dictation handling around existing text.\n- Fixed startup verification for the rotated release signing key.",
   "download_url": "https://raw.githubusercontent.com/Akshayykadam/PixelBoard/main/patches/PixelBoard.mpp",
   "signature_download_url": ""
 }

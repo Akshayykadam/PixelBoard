@@ -1,6 +1,7 @@
 package com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi
 
 internal enum class RuntimeCallId(internal val encodedAbi: String) {
+    PIXELBOARD_SIGNING_MATCHES_CURRENT_SIGNER("Lcom/akshaykadam/pixelboard/extension/signing/PixelBoardSigning;->matchesCurrentSigner(Landroid/content/Context;Ljava/lang/String;)Z"),
 
     ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE("Lcom/akshaykadam/pixelboard/extension/advancedvoice/GboardAdvancedVoice1803Runtime;->afterFlagValue(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
     ADVANCED_VOICE_RUNTIME_AFTER_1803_NATIVE_SPLIT_READINESS("Lcom/akshaykadam/pixelboard/extension/advancedvoice/GboardAdvancedVoice1803Runtime;->after1803NativeSplitReadiness(Z)Z"),
@@ -60,10 +61,16 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     EXPRESSIVE_LOOK_RUNTIME_ON_COMPANION_WIDGET("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardExpressiveLookRuntime;->onCompanionWidget(Landroid/view/View;)V"),
     EXPRESSIVE_LOOK_RUNTIME_ON_SOFT_KEY_PRESSED("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardExpressiveLookRuntime;->onSoftKeyPressed(Landroid/view/View;Z)V"),
     EXPRESSIVE_LOOK_RUNTIME_ON_POPUP_VIEW("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardExpressiveLookRuntime;->onPopupView(Landroid/view/View;)V"),
+    KEYBOARD_APPEARANCE_ON_LAYOUT("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardAppearanceRuntime;->onKeyboardLayout(Landroid/view/View;)V"),
     LANGUAGE_CYCLE_RUNTIME_NEXT_ENTRY("Lcom/akshaykadam/pixelboard/extension/language/GboardLanguageCycleRuntime;->nextEntry(Ljava/lang/Object;Ljava/lang/Object;Z)Ljava/lang/Object;"),
     PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE("Lcom/akshaykadam/pixelboard/extension/phenotype/GboardPhenotypeRuntime;->applyBaselineFlagValue(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
     SHARE_PIXELBOARD_APK("Lcom/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsProvider;->sharePixelBoardApk(Landroid/content/Context;)V"),
     TRANSLATE_RUNTIME_TRANSLATE_IF_NEEDED("Lcom/akshaykadam/pixelboard/extension/translate/GboardTranslateRuntime;->translateIfNeeded(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)Z"),
+    TRANSLATE_CLIPBOARD_SET_EDITOR("Lcom/akshaykadam/pixelboard/extension/translate/GboardTranslateClipboardRuntime;->setEditorInfo(Ljava/lang/Object;Landroid/view/inputmethod/EditorInfo;)V"),
+    TRANSLATE_CLIPBOARD_ON_OPEN("Lcom/akshaykadam/pixelboard/extension/translate/GboardTranslateClipboardRuntime;->onOpen(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)V"),
+    TRANSLATE_CLIPBOARD_ON_CLOSE("Lcom/akshaykadam/pixelboard/extension/translate/GboardTranslateClipboardRuntime;->onClose(Ljava/lang/Object;)V"),
+    TRANSLATE_CLIPBOARD_PREVIEW("Lcom/akshaykadam/pixelboard/extension/translate/GboardTranslateClipboardRuntime;->previewReceiver(Ljava/lang/Object;Ljava/lang/CharSequence;)Ljava/lang/Object;"),
+    TRANSLATE_CLIPBOARD_SUPPRESS_COMMIT("Lcom/akshaykadam/pixelboard/extension/translate/GboardTranslateClipboardRuntime;->commitReceiver(Ljava/lang/Object;)Ljava/lang/Object;"),
     EMOJI_RUNTIME_RESOLVE_USE_CACHE("Lcom/akshaykadam/pixelboard/extension/emoji/GboardEmojiRuntime;->resolveUseCache(Z)Z"),
     EMOJI_RUNTIME_RESOLVE_SHARES_QUERY("Lcom/akshaykadam/pixelboard/extension/emoji/GboardEmojiRuntime;->resolveEmojiSharesQuery(Ljava/lang/String;)Ljava/lang/String;"),
     EMOJI_RUNTIME_RESOLVE_CATEGORY_TITLE("Lcom/akshaykadam/pixelboard/extension/emoji/GboardEmojiRuntime;->resolveCategoryTitle(Ljava/lang/String;)Ljava/lang/String;"),

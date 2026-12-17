@@ -35,6 +35,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -58,10 +59,24 @@ public final class GboardCustomThemeManager {
     static final String CUSTOM_THEME_PREFIX = "pixelboard_theme_";
     private static final int MAX_RECENT_THEMES = 20;
     private static final Pattern CSS_DEF_COLOR = Pattern.compile(
-            "@def\\s+([a-zA-Z0-9_]+)\\s+(#[0-9a-fA-F]{6,8})\\s*;");
+            "@def\\s+([a-zA-Z0-9_]+)\\s+(#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?)\\s*;");
+    private static final Pattern CSS_COLOR_TOKEN = Pattern.compile(
+            "@def\\s+(\\w+)\\s+(#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|@\\w+)\\s*;");
     private static final Pattern CSS_HEX_COLOR = Pattern.compile("#([0-9a-fA-F]{6,8})");
     private static final Pattern CSS_CORNER_RADIUS_PROP = Pattern.compile(
             "(?i)(?:@def\\s+default_background_corner_radius\\s+[^;]*;|\\b(?:background_corner_radius(?:_(?:top_left|top_right|bottom_left|bottom_right))?\\s*:[^;]*;|background_shape\\s*:\\s*(?:rectangle|square|\"\")\\s*;))");
+    private static final Pattern CSS_SURFACE_RULE = Pattern.compile(
+            "([^{};]+)\\{([^{}]*)\\}");
+    private static final Pattern CSS_BACKGROUND_COLOR = Pattern.compile(
+            "(?:^|;)\\s*background_color\\s*:\\s*(#[0-9a-fA-F]{8}|[\\w@-]+)\\s*(?:;|$)");
+    private static final Pattern CSS_COMMENTS = Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL);
+    private static final List<String> SURFACE_COLORS = List.of(
+            "color_base", "color_header", "color_expression_footer_background",
+            "background_color", "keyboard_background", "color_surface", "bg_color");
+    private static File cachedSurfaceTheme;
+    private static long cachedSurfaceThemeModified;
+    private static long cachedSurfaceThemeLength;
+    private static boolean cachedTranslucentSurface;
 
     private GboardCustomThemeManager() {
     }
@@ -107,6 +122,84 @@ public final class GboardCustomThemeManager {
 
     public static String getActiveThemeSpec(Context context) {
         return readGboardPref(context, PREF_ADDITIONAL_KEYBOARD_THEME, "");
+    }
+
+    /** Whether the active imported theme needs the opaque stock keyboard backdrop removed. */
+    public static synchronized boolean hasTranslucentKeyboardSurface(Context context) {
+        String spec = getActiveThemeSpec(context);
+        if (spec == null || !spec.startsWith(FILES_PREFIX)) {
+            return false;
+        }
+        String fileName = spec.substring(FILES_PREFIX.length());
+        if (!fileName.endsWith(".zip") || !fileName.equals(new File(fileName).getName())) {
+            return false;
+        }
+        File file = new File(context.getFilesDir(), fileName);
+        long modified = file.lastModified();
+        long length = file.length();
+        if (file.equals(cachedSurfaceTheme) && modified == cachedSurfaceThemeModified
+                && length == cachedSurfaceThemeLength) {
+            return cachedTranslucentSurface;
+        }
+        Map<String, byte[]> sheets = new LinkedHashMap<>();
+        try (ZipFile zip = new ZipFile(file)) {
+            for (Enumeration<? extends ZipEntry> entries = zip.entries(); entries.hasMoreElements();) {
+                ZipEntry entry = entries.nextElement();
+                if (!entry.isDirectory() && entry.getName().toLowerCase(Locale.ROOT).endsWith(".css")) {
+                    try (InputStream stream = zip.getInputStream(entry)) {
+                        sheets.put(entry.getName(), readAllBytes(stream));
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+            return false;
+        }
+        cachedSurfaceTheme = file;
+        cachedSurfaceThemeModified = modified;
+        cachedSurfaceThemeLength = length;
+        cachedTranslucentSurface = hasTranslucentSurface(sheets);
+        return cachedTranslucentSurface;
+    }
+
+    static boolean hasTranslucentSurface(Map<String, byte[]> entries) {
+        Map<String, String> colors = new HashMap<>();
+        List<String> surfaceValues = new ArrayList<>(SURFACE_COLORS);
+        for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
+            if (!entry.getKey().toLowerCase(Locale.ROOT).endsWith(".css") || entry.getValue() == null) {
+                continue;
+            }
+            String css = CSS_COMMENTS.matcher(new String(entry.getValue(), StandardCharsets.UTF_8))
+                    .replaceAll("");
+            Matcher definitions = CSS_COLOR_TOKEN.matcher(css);
+            while (definitions.find()) {
+                colors.put(definitions.group(1).toLowerCase(Locale.ROOT),
+                        definitions.group(2).toLowerCase(Locale.ROOT).replaceFirst("^@", ""));
+            }
+            Matcher selectors = CSS_SURFACE_RULE.matcher(css);
+            while (selectors.find()) {
+                String selector = selectors.group(1).toLowerCase(Locale.ROOT);
+                if (selector.contains(".keyboard-background") || selector.contains(".keyboard-base-area")
+                        || selector.contains(".keyboard-body-area") || selector.contains(".keyboard-header-area")
+                        || selector.contains(".keyboard-footer-area") || selector.contains(".candidates-area")
+                        || selector.contains(".navbar")) {
+                    Matcher background = CSS_BACKGROUND_COLOR.matcher(selectors.group(2));
+                    if (background.find()) {
+                        surfaceValues.add(background.group(1).toLowerCase(Locale.ROOT).replaceFirst("^@", ""));
+                    }
+                }
+            }
+        }
+        for (String value : surfaceValues) {
+            HashSet<String> visited = new HashSet<>();
+            while (value != null && !value.startsWith("#") && visited.add(value)) {
+                value = colors.get(value);
+            }
+            Integer color = value != null && value.startsWith("#") ? parseColorSafe(value) : null;
+            if (color != null && Color.alpha(color) < 255) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void applyTheme(Context context, String spec) {
@@ -285,11 +378,12 @@ public final class GboardCustomThemeManager {
         String slug = sanitizeSlug(themeName);
         String fileName = CUSTOM_THEME_PREFIX + slug + ".zip";
         File outFile = new File(context.getFilesDir(), fileName);
+        boolean preserveCss = hasTranslucentSurface(entries);
         Map<String, byte[]> finalEntries = new LinkedHashMap<>(entries.size());
         for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
             String key = entry.getKey();
             byte[] value = entry.getValue();
-            if (key.toLowerCase(Locale.ROOT).endsWith(".css") && value != null) {
+            if (!preserveCss && key.toLowerCase(Locale.ROOT).endsWith(".css") && value != null) {
                 value = stripCornerRadiusFromCss(value);
             } else if ("metadata.json".equalsIgnoreCase(key) && value != null) {
                 value = normalizeMetadataId(value, slug);
@@ -363,13 +457,7 @@ public final class GboardCustomThemeManager {
                     try (InputStream is = zip.getInputStream(ze)) {
                         data = readAllBytes(is);
                     }
-                    if (name.toLowerCase(Locale.ROOT).endsWith(".css")) {
-                        byte[] stripped = stripCornerRadiusFromCss(data);
-                        if (stripped != data) {
-                            data = stripped;
-                            changed = true;
-                        }
-                    } else if ("metadata.json".equalsIgnoreCase(name)) {
+                    if ("metadata.json".equalsIgnoreCase(name)) {
                         byte[] normalized = normalizeMetadataId(data, fallbackId);
                         if (normalized != data) {
                             data = normalized;
@@ -377,6 +465,16 @@ public final class GboardCustomThemeManager {
                         }
                     }
                     entries.put(name, data);
+                }
+            }
+            if (!hasTranslucentSurface(entries)) {
+                for (Map.Entry<String, byte[]> entry : entries.entrySet()) {
+                    if (entry.getKey().toLowerCase(Locale.ROOT).endsWith(".css")) {
+                        byte[] original = entry.getValue();
+                        byte[] stripped = stripCornerRadiusFromCss(original);
+                        changed |= stripped != original;
+                        entry.setValue(stripped);
+                    }
                 }
             }
             if (!changed) {
@@ -570,6 +668,10 @@ public final class GboardCustomThemeManager {
 
     private static Integer parseColorSafe(String hex) {
         try {
+            // Gboard theme stylesheets use #RRGGBBAA. Android's parser expects #AARRGGBB.
+            if (hex.length() == 9) {
+                return Color.parseColor("#" + hex.substring(7) + hex.substring(1, 7));
+            }
             return Color.parseColor(hex);
         } catch (IllegalArgumentException ignored) {
             return null;

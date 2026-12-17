@@ -1,5 +1,29 @@
 <?xml version="1.0" ?>
 <settings-text locales="en es fr de it pt ru hi ja ko zh ar in tr vi pl nl th uk">
+    <string name="gboard_patches_translate_clipboard_insert">
+        <translation locale="en">Insert</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_use_latest">
+        <translation locale="en">Use clipboard</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_waiting">
+        <translation locale="en">Translating…</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_ready">
+        <translation locale="en">Copy text to translate</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_empty">
+        <translation locale="en">No text available in the clipboard</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_no_result">
+        <translation locale="en">Translation unavailable</translation>
+    </string>
+    <string name="gboard_patches_invert_top_corners_title">
+        <translation locale="en">Invert top corners</translation>
+    </string>
+    <string name="gboard_patches_invert_top_corners_summary">
+        <translation locale="en">Curve the top edge inward when Expressive look is on. Restart the keyboard to apply.</translation>
+    </string>
     <string name="gboard_patches_activity_title">
         <translation locale="en">Advanced settings</translation>
         <translation locale="es">Ajustes avanzados</translation>

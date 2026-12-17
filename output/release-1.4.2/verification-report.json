@@ -1,0 +1,111 @@
+{
+  "apk_sha256": "77b23dcc7e50b6fe5686090b674365bdfc5d8995f78c9232aa78c925ffe3468e",
+  "bundle_sha256": "706a63c8f2de054b06c3eeeb78ed038c47c517d51a7b1cc20c1d72b28cfee798",
+  "pixelboard_version": "1.4.2",
+  "gboard_base": "18.8.3.1022711984-release-arm64-v8a",
+  "checks": {
+    "gradle-tests": {
+      "status": "passed",
+      "evidence": "Clean isolated Java 17 build, 149 patch tests and 392 extension tests, zero failures or errors. Two Python release-gate tests also passed."
+    },
+    "fresh-install": {
+      "status": "passed",
+      "evidence": "Final signed APK clean-installed on Android 17 emulator, appeared after opening system IME settings, set as active keyboard, and typed in a disposable editor. No startup exception in the verified process."
+    },
+    "upgrade": {
+      "status": "passed",
+      "evidence": "On Android 17 emulator, upgraded the exact published PixelBoard 1.4.1 APK to the exact final signed 1.4.2 APK in place. App icon remained off, active keyboard loaded the disposable editor, and the process had no signing exception. Also installed and compared APK SHA-256 on Pixel 8 Pro."
+    },
+    "rambler-dictation": {
+      "status": "passed",
+      "evidence": "Pixel 8 Pro Android 17 owner verified both surrounding sentences remained in an unsent WhatsApp draft on the first signed 1.4.2 candidate. Final build changed only menu rendering and current-certificate verification; WhatsApp search dictation was repeated on the final APK."
+    },
+    "whatsapp-search": {
+      "status": "passed",
+      "evidence": "Pixel 8 Pro Android 17, WhatsApp 2.26.48.78. Release owner independently confirmed Rambler inserts text in main WhatsApp search after installing the exact final signed APK."
+    },
+    "clipboard": {
+      "status": "passed",
+      "evidence": "Android 17 emulator, exact final signed APK. Clipboard setting stayed enabled and disabled across two restarts. A fresh screenshot appeared in the suggestion strip and committed image/png to an image-capable editor. Clear unpinned removed a unique test string and the string stayed absent after reopening the clipboard."
+    },
+    "keyboard-and-launcher": {
+      "status": "passed",
+      "evidence": "Android 17 emulator verified the native emoji search, expanded category strip, and heart results. Menu first-open/close captured over 301 frames with no heavy shadow. Pixel 8 Pro owner confirmed it resolved both the shadow and first-open glitch; App icon stayed off after the verified update, and the current process reported no signing exception."
+    }
+  },
+  "issues": {
+    "113": {
+      "status": "deferred",
+      "evidence": "Release owner replied “skip” to the four identified older reports. Samsung A56 swipe replacement was not verified."
+    },
+    "171": {
+      "status": "deferred",
+      "evidence": "Release owner replied “skip” to the four identified older reports. The reported dictionary learning scenario was not verified."
+    },
+    "198": {
+      "status": "deferred",
+      "evidence": "Release owner replied “skip” to the four identified older reports. The Phone Link PC-to-phone sync scenario was not verified."
+    },
+    "276": {
+      "status": "deferred",
+      "evidence": "Release owner replied “skip” to the four identified older reports. No dictation-beep setting was added for this release."
+    },
+    "256": {
+      "status": "deferred",
+      "evidence": "Release owner explicitly deferred this report from 1.4.2 and asked that it remain open. Emoji-row layout variation and spacebar trackpad behavior were not fully verified."
+    },
+    "292": {
+      "status": "verified",
+      "evidence": "Exact final APK on Android 17: a fresh screenshot appeared in the strip and was delivered to an image-capable editor. A unique copied string was deleted by Clear unpinned and did not return after the clipboard was closed and reopened. Long-duration reporter-specific replay remains untested. The clipboard was still empty on a later check after the keyboard was reopened."
+    },
+    "304": {
+      "status": "deferred",
+      "evidence": "Release owner explicitly deferred this report from 1.4.2 and asked that it remain open. The reporter’s intermittent spacebar seam was not reproduced on their exact theme and device."
+    },
+    "308": {
+      "status": "deferred",
+      "evidence": "Release owner explicitly deferred this report from 1.4.2 and asked that it remain open. The requested “vertical” floating behavior needs a clarified reproduction."
+    },
+    "312": {
+      "status": "deferred",
+      "evidence": "Release owner explicitly deferred this report from 1.4.2 and asked that it remain open. The final native picker and emoji search were verified. Intermittent Bengali On-ro behavior and the Provat request remain open."
+    },
+    "263": {
+      "status": "verified",
+      "evidence": "On the first signed 1.4.2 candidate, the Pixel 8 Pro owner dictated between two existing sentences in a WhatsApp draft. Both originals remained intact. The final APK only changed signing validation and menu rendering after that test."
+    },
+    "305": {
+      "status": "verified",
+      "evidence": "Pixel 8 Pro owner verified original fix cleared both home and app drawer. The exact final 1.4.2 APK was confirmed by hash and preserved the disabled launcher state. Fresh Android 17 emulator install produced a working launcher entry after opening settings."
+    },
+    "319": {
+      "status": "verified",
+      "evidence": "Pixel 8 Pro owner confirmed Rambler inserted text in WhatsApp 2.26.48.78 search on the final signed APK. Android 15 Redmi/Poco and Portuguese configuration from report were not independently exercised."
+    },
+    "322": {
+      "status": "verified",
+      "evidence": "Exact final APK preserved Clipboard entity-extraction on and off across two Restart Gboard cycles. Default off on a fresh Android 17 emulator install was also checked."
+    }
+  },
+  "notes": [
+    "The Android manifest reports its upstream Gboard base version. PixelBoard’s in-app and Morphe bundle versions are both 1.4.2.",
+    "Non-18.8.3 bases were not tested end-to-end for this release; retain the built bundle’s compatibility declarations and avoid claiming device coverage for those bases.",
+    "The final menu and signing fixes were retested on the exact release artifacts. The phone owner confirmed the first-open glitch and heavy shadow disappeared.",
+    "No GitHub issue was changed and the assets have not been published.",
+    "The exact installed APK displayed PixelBoard 1.4.2 in Advanced settings. The patch manifest and all bundle metadata also reported 1.4.2."
+  ],
+  "release_gate": {
+    "status": "passed",
+    "open_bugs_reviewed": 12,
+    "open_bugs_deferred": [
+      113,
+      171,
+      198,
+      256,
+      276,
+      304,
+      308,
+      312
+    ]
+  }
+}

@@ -5,6 +5,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.addHelperMethodIfMissing
 import com.akshaykadam.pixelboard.patches.gboard.shared.findMutableMethodOrNull
 import com.akshaykadam.pixelboard.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import com.akshaykadam.pixelboard.patches.gboard.shared.isMethodReference
+import com.akshaykadam.pixelboard.patches.gboard.shared.returnInstructionIndices
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
@@ -13,10 +14,12 @@ import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.MutableClass
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
 import com.akshaykadam.pixelboard.patches.shared.bytecodePatch
+import com.akshaykadam.pixelboard.patches.shared.replaceInstruction
 import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val SOFT_KEY_VIEW = "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;"
 private const val BASIC_POPUP_VIEW = "Lcom/google/android/libraries/inputmethod/popup/BasicPopupView;"
+private const val SOFT_KEYBOARD_VIEW = "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyboardView;"
 
 private const val COMPANION_WIDGET_VIEW =
     "Lcom/google/android/libraries/inputmethod/companionwidget/widget/WidgetSoftKeyboardView;"
@@ -69,6 +72,22 @@ internal val gboardExpressiveLookPatch = bytecodePatch(
         hookCompanionWidgetLayout()
         hookSoftKeyViewPressed()
         hookBasicPopupViewShow()
+        hookKeyboardLayout()
+    }
+}
+
+private fun BytecodePatchContext.hookKeyboardLayout() {
+    val layout = findMutableMethodOrNull(
+        GboardMethodTarget(SOFT_KEYBOARD_VIEW, "onLayout", listOf("Z", "I", "I", "I", "I"), "V"),
+    ) ?: return
+    val call = RuntimeCallId.KEYBOARD_APPEARANCE_ON_LAYOUT
+    val instructions = layout.implementation?.instructions ?: return
+    if (instructions.any { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }) return
+    val invoke = RuntimeCallEmitter.invoke(call, "p0 .. p0")
+    layout.returnInstructionIndices().asReversed().forEach { index ->
+        // Preserve branches which already target this return.
+        layout.replaceInstruction(index, invoke)
+        layout.addInstructions(index + 1, "return-void")
     }
 }
 

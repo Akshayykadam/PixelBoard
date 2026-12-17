@@ -29,3 +29,8 @@ input/splits*/
 
 # Scratch directory
 scratch/
+docs/bug-triage-2026-12-16.md
+.gitignore
+docs/release-verification.md
+tools/test_verify_release.py
+tools/verify_release.py

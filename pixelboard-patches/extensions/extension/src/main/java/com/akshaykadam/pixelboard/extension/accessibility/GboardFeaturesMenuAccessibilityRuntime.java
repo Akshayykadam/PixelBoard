@@ -7,6 +7,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
+import com.akshaykadam.pixelboard.extension.keyboard.GboardKeyboardAppearanceRuntime;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerVerbatimAccessPointRuntime;
 
 public final class GboardFeaturesMenuAccessibilityRuntime {
@@ -33,10 +34,14 @@ public final class GboardFeaturesMenuAccessibilityRuntime {
     }
 
     public static void onAccessPointsPanelVisibilityChanged(final View view) {
-        if (view == null || !isVisible(view)) {
+        if (view == null) {
             return;
         }
         try {
+            GboardKeyboardAppearanceRuntime.onFeaturesMenuVisibilityChanged(view);
+            if (!isVisible(view)) {
+                return;
+            }
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 if (view.getAccessibilityPaneTitle() == null) {
                     view.setAccessibilityPaneTitle(resolvePaneTitle(view));

@@ -3235,6 +3235,19 @@ public final class GboardPatchesSettingsActivity extends Activity
                 }));
 
         uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_invert_top_corners_title),
+                text(R.string.gboard_patches_invert_top_corners_summary),
+                expressiveLookEnabled && patchesPrefs != null,
+                patchesPrefs != null && patchesPrefs.getBoolean(
+                        GboardExpressiveLookSettings.PREF_KEY_INVERT_TOP_CORNERS, false),
+                value -> {
+                    if (patchesPrefs != null && patchesPrefs.edit().putBoolean(
+                            GboardExpressiveLookSettings.PREF_KEY_INVERT_TOP_CORNERS, value).commit()) {
+                        renderCurrentScreenSafely();
+                    }
+                }));
+
+        uiRows.add(new GboardPatchesSettingsContract.ToggleRow(
                 GboardSettingsText.get(context, R.string.gboard_patches_frequently_used_emojis_title),
                 GboardSettingsText.get(context, R.string.gboard_patches_frequently_used_emojis_summary),
                 true,
