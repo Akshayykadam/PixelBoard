@@ -234,6 +234,7 @@ public final class GboardExpressiveLookRuntime {
     }
 
     public static void onKeyboardView(View view) {
+        GboardToolbarSwipeRuntime.install(view);
         try {
             if (view == null || !GboardExpressiveLookSettings.isEnabled(view.getContext())) {
                 return;
