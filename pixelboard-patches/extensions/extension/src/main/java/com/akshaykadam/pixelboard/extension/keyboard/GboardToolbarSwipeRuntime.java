@@ -118,6 +118,9 @@ public final class GboardToolbarSwipeRuntime {
     private static long quietArmedAt;
     private static final ArrayList<WeakReference<View>> snapViews = new ArrayList<>();
     private static final ArrayList<Integer> snapVisibility = new ArrayList<>();
+    private static final ArrayList<WeakReference<ViewGroup>> snapParents = new ArrayList<>();
+    private static final ArrayList<Integer> snapIndex = new ArrayList<>();
+    private static final ArrayList<ViewGroup.LayoutParams> snapParams = new ArrayList<>();
 
     /**
      * Remembers which views are visible right now (outside the header and the features
@@ -126,6 +129,9 @@ public final class GboardToolbarSwipeRuntime {
     private static void armQuietMenu(View decor, View holder) {
         snapViews.clear();
         snapVisibility.clear();
+        snapParents.clear();
+        snapIndex.clear();
+        snapParams.clear();
         View base = findBase(decor);
         collect(base != null ? base : decor, holder);
         quietArmed = true;
@@ -159,6 +165,10 @@ public final class GboardToolbarSwipeRuntime {
         }
         snapViews.add(new WeakReference<View>(view));
         snapVisibility.add(view.getVisibility());
+        ViewGroup parent = view.getParent() instanceof ViewGroup ? (ViewGroup) view.getParent() : null;
+        snapParents.add(new WeakReference<ViewGroup>(parent));
+        snapIndex.add(parent == null ? -1 : parent.indexOfChild(view));
+        snapParams.add(view.getLayoutParams());
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
@@ -190,6 +200,12 @@ public final class GboardToolbarSwipeRuntime {
             panel.post(apply);
             panel.postDelayed(apply, 120L);
             panel.postDelayed(apply, 300L);
+            panel.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    verifyQuiet(panel);
+                }
+            }, 600L);
         } catch (Throwable throwable) {
             Log.w(TAG, "quiet toolbar failed", throwable);
         }
@@ -198,6 +214,21 @@ public final class GboardToolbarSwipeRuntime {
     private static void applyQuiet(View panel) {
         quietApplying = true;
         try {
+            // 1) Re-attach views Gboard removed while opening the menu.
+            for (int i = 0; i < snapViews.size(); i++) {
+                View v = snapViews.get(i).get();
+                ViewGroup parent = snapParents.get(i).get();
+                if (v != null && parent != null && v.getParent() == null) {
+                    int index = Math.min(Math.max(snapIndex.get(i), 0), parent.getChildCount());
+                    ViewGroup.LayoutParams lp = snapParams.get(i);
+                    if (lp != null) {
+                        parent.addView(v, index, lp);
+                    } else {
+                        parent.addView(v, index);
+                    }
+                }
+            }
+            // 2) Restore visibility.
             for (int i = 0; i < snapViews.size(); i++) {
                 View v = snapViews.get(i).get();
                 if (v != null && v.getVisibility() != snapVisibility.get(i)) {
@@ -209,6 +240,31 @@ public final class GboardToolbarSwipeRuntime {
             }
         } catch (Throwable throwable) {
             Log.w(TAG, "quiet toolbar apply failed", throwable);
+        } finally {
+            quietApplying = false;
+        }
+    }
+
+    /** Safety net: if no keyboard body is visible, fall back to the normal menu. */
+    private static void verifyQuiet(View panel) {
+        quietApplying = true;
+        try {
+            float minHeight = 100f * panel.getResources().getDisplayMetrics().density;
+            boolean bodyVisible = false;
+            for (int i = 0; i < snapViews.size(); i++) {
+                View v = snapViews.get(i).get();
+                if (v != null && v.isShown() && v.getHeight() >= minHeight
+                        && v.getClass().getSimpleName().contains("SoftKeyboardView")) {
+                    bodyVisible = true;
+                    break;
+                }
+            }
+            if (!bodyVisible && panel.getVisibility() != View.VISIBLE) {
+                panel.setVisibility(View.VISIBLE);
+                Log.w(TAG, "keyboard body not restored; showing normal menu");
+            }
+        } catch (Throwable throwable) {
+            Log.w(TAG, "quiet toolbar verify failed", throwable);
         } finally {
             quietApplying = false;
         }
