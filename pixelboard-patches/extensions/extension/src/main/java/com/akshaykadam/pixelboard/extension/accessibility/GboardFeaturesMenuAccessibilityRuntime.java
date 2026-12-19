@@ -38,6 +38,8 @@ public final class GboardFeaturesMenuAccessibilityRuntime {
             return;
         }
         try {
+            com.akshaykadam.pixelboard.extension.keyboard.GboardToolbarSwipeRuntime
+                    .onFeaturesMenuVisibilityChanged(view);
             GboardKeyboardAppearanceRuntime.onFeaturesMenuVisibilityChanged(view);
             if (!isVisible(view)) {
                 return;
