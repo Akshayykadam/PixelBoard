@@ -12,6 +12,7 @@ import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.testing.Test
 import org.gradle.jvm.tasks.Jar
@@ -95,6 +96,31 @@ val runtimeAbiOutputDirectories = syncExtensionTasks.map { task ->
     task.map { it.outputs.files.singleFile }
 }
 val compiledPatchClasses = layout.buildDirectory.dir("classes/kotlin/main")
+val onnxRuntimeNativeResourcesDir = layout.buildDirectory.dir("generated/onnxRuntimeNative/resources")
+
+val onnxRuntimeAar = configurations.create("onnxRuntimeAar") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+}
+
+val extractOnnxRuntimeNativeLibs = tasks.register<Sync>("extractOnnxRuntimeNativeLibs") {
+    from(
+        onnxRuntimeAar.elements.map { artifacts ->
+            artifacts.map { location -> zipTree(location.asFile) }
+        },
+    ) {
+        include(
+            "jni/arm64-v8a/libonnxruntime.so",
+            "jni/arm64-v8a/libonnxruntime4j_jni.so",
+        )
+        eachFile {
+            path = "native/arm64-v8a/$name"
+        }
+        includeEmptyDirs = false
+    }
+    into(onnxRuntimeNativeResourcesDir)
+}
 
 configurations.named(patchMetadataSourceSet.implementationConfigurationName) {
     extendsFrom(configurations["implementation"])
@@ -175,10 +201,12 @@ kotlin {
 sourceSets.named("main") {
     java.srcDir(generatedPatchInfoDir)
     java.srcDir(generatedVersionBindingsDir)
+    resources.srcDir(extractOnnxRuntimeNativeLibs)
 }
 
 dependencies {
     implementation(libs.gson)
+    onnxRuntimeAar("com.microsoft.onnxruntime:onnxruntime-android:1.21.1@aar")
     add(bindingCompilerSourceSet.implementationConfigurationName, libs.gson)
     add(patchMetadataSourceSet.implementationConfigurationName, libs.gson)
     testImplementation(libs.gson)
