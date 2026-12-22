@@ -15,6 +15,7 @@ import android.preference.PreferenceManager;
 import com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettings;
 
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Persists PixelBoard's Rambler voice dictation fixes (Issues #192 and #193).
@@ -27,6 +28,17 @@ public final class GboardRamblerSettings {
             "pref_rambler_verbatim_mode";
     public static final String PREF_KEY_CUSTOM_INSTRUCTION =
             "pref_rambler_custom_instruction";
+
+    public static final String PREF_KEY_RECORDING_RETENTION =
+            "pref_rambler_recording_retention";
+
+    /** Save nothing; anything already saved has expired. */
+    public static final String RETENTION_OFF = "off";
+    public static final String RETENTION_1_DAY = "1";
+    public static final String RETENTION_7_DAYS = "7";
+    public static final String RETENTION_30_DAYS = "30";
+    public static final String RETENTION_FOREVER = "forever";
+    public static final String DEFAULT_RECORDING_RETENTION = RETENTION_7_DAYS;
 
     public static final String STOCK_PREF_ENABLE_JETSON = "enable_jetson";
     public static final String STOCK_PREF_CUSTOM_INSTRUCTION =
@@ -180,6 +192,37 @@ public final class GboardRamblerSettings {
         }
         String sanitized = instruction == null ? "" : instruction.trim();
         return preferences.edit().putString(PREF_KEY_CUSTOM_INSTRUCTION, sanitized).commit();
+    }
+
+    public static String readRecordingRetention(Context context) {
+        String retention = readString(
+                preferences(context),
+                PREF_KEY_RECORDING_RETENTION,
+                DEFAULT_RECORDING_RETENTION);
+        switch (retention) {
+            case RETENTION_OFF:
+            case RETENTION_1_DAY:
+            case RETENTION_30_DAYS:
+            case RETENTION_FOREVER:
+                return retention;
+            default:
+                return DEFAULT_RECORDING_RETENTION;
+        }
+    }
+
+    public static boolean writeRecordingRetention(Context context, String retention) {
+        SharedPreferences preferences = preferences(context);
+        return preferences != null
+                && preferences.edit().putString(PREF_KEY_RECORDING_RETENTION, retention).commit();
+    }
+
+    static long recordingRetentionMs(String retention) {
+        if (RETENTION_FOREVER.equals(retention)) {
+            return Long.MAX_VALUE;
+        }
+        return RETENTION_OFF.equals(retention)
+                ? 0L
+                : TimeUnit.DAYS.toMillis(Long.parseLong(retention));
     }
 
     private static SharedPreferences stockPreferences(Context context) {

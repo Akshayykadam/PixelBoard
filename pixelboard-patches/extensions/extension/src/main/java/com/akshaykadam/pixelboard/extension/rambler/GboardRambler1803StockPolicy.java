@@ -52,6 +52,13 @@ public final class GboardRambler1803StockPolicy {
     public static final String JETSON_LITE_SKIP_CLEANUP_BYTE_THRESHOLD_FLAG =
             "jetson_lite_skip_cleanup_byte_threshold";
     public static final String AD_ACTIVATION_TYPE_FLAG = "ad_activation_type";
+    public static final String JETSON_BATCH_USE_UNARY_RECOGNIZER_FLAG =
+            "jetson_batch_use_unary_recognizer";
+    public static final String JETSON_MAX_SESSION_DURATION_SECONDS_FLAG =
+            "jetson_max_session_duration_seconds";
+
+    /** Below the ~300 s at which the server drops the stream, so Gboard's own stop wins. */
+    static final long MAX_SESSION_DURATION_SECONDS = 290L;
 
     private static final Set<String> AGENTIC_FEATURE_FLAGS = Collections.unmodifiableSet(
             new HashSet<String>(Arrays.asList(
@@ -66,7 +73,10 @@ public final class GboardRambler1803StockPolicy {
                     AGENTIC_DICTATION_NEW_GI_MOTION_FLAG,
                     ENABLE_JETSON_S3_QUOTA_EXPERIMENT_OVERRIDE_FLAG,
                     AGENTIC_DICTATION_DISABLE_PRE_SESSION_QUOTA_CHECK_FLAG,
-                    ENABLE_PCM_AUDIO_CACHING_FOR_OFFLINE_FALLBACK_FLAG)));
+                    ENABLE_PCM_AUDIO_CACHING_FOR_OFFLINE_FALLBACK_FLAG,
+                    // Without it, Retry on a dictation of about 2 minutes or more fails with
+                    // RESOURCE_EXHAUSTED.
+                    JETSON_BATCH_USE_UNARY_RECOGNIZER_FLAG)));
 
     private GboardRambler1803StockPolicy() {
     }
@@ -75,6 +85,7 @@ public final class GboardRambler1803StockPolicy {
         // Start tracking on the first flag read the policy sees, long before a rotation: Gboard
         // reads the deactivation delay only inside onDeactivate, which may be the rotation itself.
         GboardRamblerRotationGrace.ensureListening();
+        GboardRamblerRecordings.purgeOnStart();
         if (SHOW_RAMBLER_DICT_SETTINGS_FLAG.equals(flagName)) {
             return originalResult instanceof Boolean ? Boolean.TRUE : originalResult;
         }
@@ -94,6 +105,14 @@ public final class GboardRambler1803StockPolicy {
                             && GboardRambler1803OfficialSelectionRuntime
                                     .shouldEnableAgenticDictation()
                     ? Long.valueOf(GboardRamblerRotationGrace.deactivationDelayMs())
+                    : originalResult;
+        }
+        if (JETSON_MAX_SESSION_DURATION_SECONDS_FLAG.equals(flagName)) {
+            return originalResult instanceof Long
+                            && GboardRambler1803OfficialSelectionRuntime
+                                    .shouldEnableAgenticDictation()
+                    ? Long.valueOf(Math.min(
+                            ((Long) originalResult).longValue(), MAX_SESSION_DURATION_SECONDS))
                     : originalResult;
         }
         if (JETSON_LITE_SKIP_CLEANUP_BYTE_THRESHOLD_FLAG.equals(flagName)) {
@@ -130,6 +149,7 @@ public final class GboardRambler1803StockPolicy {
                 || AGENTIC_DICTATION_ENABLE_PROACTIVE_PARALLEL_ASR_FLAG.equals(flagName)
                 || AGENTIC_DICTATION_ENABLE_SEAMLESS_FALLBACK_FLAG.equals(flagName)
                 || AGENTIC_DICTATION_DEACTIVATION_DELAY_MS_FLAG.equals(flagName)
+                || JETSON_MAX_SESSION_DURATION_SECONDS_FLAG.equals(flagName)
                 || JETSON_LITE_SKIP_CLEANUP_BYTE_THRESHOLD_FLAG.equals(flagName);
     }
 }
