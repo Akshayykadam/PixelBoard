@@ -2867,6 +2867,9 @@
         <translation locale="th">การตั้งค่า</translation>
         <translation locale="uk">Налаштування</translation>
     </string>
+    <string name="gboard_patches_update_verification_failed">
+        <translation locale="en">Could not verify the PixelBoard update. Download it again from the official release page.</translation>
+    </string>
     <string name="gboard_patches_update_toast_installer_error">
         <translation locale="en">Could not open installer: %1$s</translation>
         <translation locale="es">No se pudo abrir el instalador: %1$s</translation>

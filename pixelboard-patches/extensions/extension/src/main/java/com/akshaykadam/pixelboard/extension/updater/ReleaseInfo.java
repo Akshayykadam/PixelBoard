@@ -82,7 +82,24 @@ public final class ReleaseInfo implements Serializable {
     }
 
     public boolean hasApkAsset() {
-        return apkDownloadUrl != null && !apkDownloadUrl.isEmpty();
+        return isReleaseApk(version, apkFileName, apkDownloadUrl);
+    }
+
+    static boolean isReleaseApk(String tag, String name, String url) {
+        String version = cleanVersion(tag);
+        if (!version.matches("[0-9]+([.][0-9]+){2}") || !("PixelBoard-" + version + ".apk").equals(name)) {
+            return false;
+        }
+        String base = PixelBoardUpdateManager.GITHUB_REPO_RELEASES_WEB + "/download/";
+        return (base + version + "/" + name).equals(url)
+                || (base + "v" + version + "/" + name).equals(url);
+    }
+
+    static String safeReleasePage(String url) {
+        String base = PixelBoardUpdateManager.GITHUB_REPO_RELEASES_WEB;
+        String prefix = base + "/tag/";
+        return url != null && url.startsWith(prefix)
+                && url.substring(prefix.length()).matches("v?[0-9]+([.][0-9]+){2}") ? url : base;
     }
 
     /**

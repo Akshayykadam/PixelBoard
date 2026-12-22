@@ -18,7 +18,6 @@ import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.StrictMode;
@@ -268,8 +267,9 @@ public final class PixelBoardUpdateManager {
                             continue;
                         }
                         String assetName = asset.optString("name", "");
-                        if (assetName.endsWith(".apk")) {
-                            apkDownloadUrl = asset.optString("browser_download_url", "");
+                        String assetUrl = asset.optString("browser_download_url", "");
+                        if (ReleaseInfo.isReleaseApk(tagName, assetName, assetUrl)) {
+                            apkDownloadUrl = assetUrl;
                             apkFileName = assetName;
                             apkSizeBytes = asset.optLong("size", 0L);
                             break;
@@ -351,7 +351,7 @@ public final class PixelBoardUpdateManager {
 
         DownloadManager downloadManager = (DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE);
         if (downloadManager == null) {
-            openReleasePage(activity, releaseInfo.getApkDownloadUrl());
+            openReleasePage(activity, releaseInfo.getHtmlUrl());
             return;
         }
 
@@ -362,8 +362,8 @@ public final class PixelBoardUpdateManager {
                     activity, R.string.gboard_patches_update_notif_title, releaseInfo.getVersion()));
             request.setDescription(GboardSettingsText.get(
                     activity, R.string.gboard_patches_update_notif_desc));
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, releaseInfo.getApkFileName());
+            // Keep the download in DownloadManager's cache, without an unverified Open action.
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
             request.setMimeType("application/vnd.android.package-archive");
 
             long downloadId = downloadManager.enqueue(request);
@@ -398,7 +398,7 @@ public final class PixelBoardUpdateManager {
                             activity, R.string.gboard_patches_update_toast_download_failed,
                             throwable.getMessage()),
                     Toast.LENGTH_LONG).show();
-            openReleasePage(activity, releaseInfo.getApkDownloadUrl());
+            openReleasePage(activity, releaseInfo.getHtmlUrl());
         }
     }
 
@@ -552,6 +552,24 @@ public final class PixelBoardUpdateManager {
             return;
         }
 
+        Context app = context.getApplicationContext();
+        EXECUTOR.execute(() -> {
+            boolean verified = UpdateApkVerifier.matchesInstalledApp(app, apkUri);
+            postToMain(() -> {
+                if (!verified) {
+                    Toast.makeText(app, GboardSettingsText.get(app,
+                            R.string.gboard_patches_update_verification_failed), Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (context instanceof Activity activity && (activity.isFinishing() || activity.isDestroyed())) {
+                    return;
+                }
+                openInstaller(context, apkUri);
+            });
+        });
+    }
+
+    private static void openInstaller(Context context, Uri apkUri) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (!context.getPackageManager().canRequestPackageInstalls()) {
                 if (context instanceof Activity activity && !activity.isFinishing()) {
@@ -600,7 +618,7 @@ public final class PixelBoardUpdateManager {
         if (context == null) {
             return;
         }
-        String targetUrl = (url != null && !url.isEmpty()) ? url : GITHUB_REPO_RELEASES_WEB;
+        String targetUrl = ReleaseInfo.safeReleasePage(url);
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
