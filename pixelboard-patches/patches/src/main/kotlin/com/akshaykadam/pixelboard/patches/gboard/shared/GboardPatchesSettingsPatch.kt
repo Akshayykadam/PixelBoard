@@ -26,7 +26,6 @@ import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipbo
 import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipboardTextLimitPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.addPinTips
 import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipboardRetentionTextPatch
-import com.akshaykadam.pixelboard.patches.gboard.features.clipboard.gboardClipboardDefaultRetentionPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.spellchecker.gboardSpellCheckerChipsPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.accessibility.gboardFeaturesMenuAccessibilityPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerDictationPromptFixPatch
@@ -60,7 +59,6 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
         gboardClipboardRecentLimitPatch,
         gboardClipboardTextLimitPatch,
         gboardClipboardRetentionTextPatch,
-        gboardClipboardDefaultRetentionPatch,
         gboardSpellCheckerChipsPatch,
         gboardFeaturesMenuAccessibilityPatch,
         gboardRamblerDictationPromptFixPatch,
@@ -173,7 +171,6 @@ private fun applyPatchesSettingsPatch(includeUpdater: Boolean) = with(context) {
     }
     applySpellCheckerXmlOverride()
     applyEmojiSuggestionXmlOverride(settingsStringValues)
-    applyClipboardXmlOverride(settingsStringValues)
     applyLauncherIconXmlOverride(settingsStringValues)
     applyPixelboardStringsOverride(includeUpdater)
 }
@@ -501,23 +498,6 @@ internal fun applyEmojiSuggestionXmlOverride(stringValues: Map<String, String>) 
                         element.setAndroidAttribute("defaultValue", "true")
                         element.childElements("extra").toList().forEach { element.removeChild(it) }
                     }
-                }
-            }
-        }
-    } catch (_: Throwable) {
-    }
-}
-
-context(context: ResourcePatchContext)
-internal fun applyClipboardXmlOverride(stringValues: Map<String, String>) = with(context) {
-    try {
-        document("res/xml/setting_clipboard.xml").use { doc ->
-            val switches = doc.getElementsByTagName("SwitchPreferenceCompat")
-            for (i in 0 until switches.length) {
-                val element = switches.item(i) as? Element ?: continue
-                val key = resolveGboardSettingsKey(element.androidAttribute("key"), stringValues)
-                if (key == "enable_screenshot_in_clipboard" || key == "pref_key_enable_clipboard") {
-                    element.setAndroidAttribute("defaultValue", "true")
                 }
             }
         }

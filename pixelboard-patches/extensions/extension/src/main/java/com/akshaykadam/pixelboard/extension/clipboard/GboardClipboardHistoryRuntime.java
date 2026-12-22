@@ -46,7 +46,7 @@ public final class GboardClipboardHistoryRuntime {
             GboardClipboardHistorySettings.DURATION_NEVER
     };
 
-    /** Slider position of {@link GboardClipboardHistorySettings#DEFAULT_DURATION} (24 hours). */
+    /** Slider position of {@link GboardClipboardHistorySettings#DEFAULT_DURATION} (1 hour). */
     static final int DEFAULT_INDEX = indexOf(GboardClipboardHistorySettings.DEFAULT_DURATION);
 
     private GboardClipboardHistoryRuntime() {
@@ -93,7 +93,7 @@ public final class GboardClipboardHistoryRuntime {
 
             int maxIndex = RETENTION_VALUES.length - 1; // 4
 
-            // Determine target index from currently persisted string or fall back to the default (24 hours)
+            // Determine target index from currently persisted string or fall back to the default (1 hour)
             int targetIndex = DEFAULT_INDEX;
             try {
                 Method wMethod = findMethod(preference.getClass(), "w", String.class);

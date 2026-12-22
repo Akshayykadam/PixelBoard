@@ -40,8 +40,8 @@ public final class GboardClipboardHistorySettings {
     public static final String DURATION_30_DAYS   = "720";
     public static final String DURATION_NEVER     = "876000";
 
-    /** Default duration: 24 hours (matches Gboard's built-in maximum). */
-    public static final String DEFAULT_DURATION = DURATION_24_HOURS;
+    /** Default duration: 1 hour (Gboard default). */
+    public static final String DEFAULT_DURATION = DURATION_1_HOUR;
 
     /**
      * Duration in milliseconds for each token.
@@ -122,7 +122,7 @@ public final class GboardClipboardHistorySettings {
 
     /**
      * Returns the retention Gboard uses. Until one is chosen that is {@link #DEFAULT_DURATION},
-     * which GboardClipboardDefaultRetentionPatch makes Gboard's own fallback too.
+     * matching Gboard's own fallback.
      */
     public static String readGboardDuration(Context context) {
         try {
@@ -180,16 +180,13 @@ public final class GboardClipboardHistorySettings {
      * Converts the stored value into the corresponding duration in milliseconds.
      */
     public static long toMillis(String duration) {
-        if (duration == null) {
-            return DURATION_MS_24_HOURS;
-        }
         switch (sanitize(duration)) {
-            case DURATION_1_HOUR:   return DURATION_MS_1_HOUR;
+            case DURATION_24_HOURS: return DURATION_MS_24_HOURS;
             case DURATION_7_DAYS:   return DURATION_MS_7_DAYS;
             case DURATION_30_DAYS:  return DURATION_MS_30_DAYS;
             case DURATION_NEVER:    return DURATION_MS_NEVER;
-            case DURATION_24_HOURS: // fall-through
-            default:                return DURATION_MS_24_HOURS;
+            case DURATION_1_HOUR: // fall-through
+            default:                return DURATION_MS_1_HOUR;
         }
     }
 

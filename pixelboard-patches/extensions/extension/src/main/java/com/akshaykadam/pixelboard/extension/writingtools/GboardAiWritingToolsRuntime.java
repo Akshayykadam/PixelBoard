@@ -392,13 +392,6 @@ public final class GboardAiWritingToolsRuntime {
     static final String PROD_GBOARD_IMAGEN_SERVER_TARGET =
             "gboardimagen-pa.googleapis.com";
 
-    // Clipboard suggestion chips preference keys
-    static final String PREF_KEY_ENABLE_AUTO_PASTE_CHIPS =
-            "enable_auto_paste_chips";
-    static final String PREF_KEY_ENABLE_SCREENSHOT_IN_CLIPBOARD =
-            "enable_screenshot_in_clipboard";
-    static final String PREF_KEY_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE =
-            "clipboard_screenshot_enabled_at_least_once";
     static final String PREF_KEY_ENABLE_ENTITY_EXTRACTION =
             "enable_entity_extraction";
 
@@ -485,7 +478,6 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_CONFIG_OCR.equals(flagName)
                 || FLAG_ENABLE_CAMERA_PERMISSION_OVERLAY.equals(flagName)
                 || FLAG_OCR_PASSWORD_ALLOWLIST.equals(flagName)
-                || FLAG_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE.equals(flagName)
                 || FLAG_ENABLE_CLIPBOARD_IMAGE_SUGGESTION.equals(flagName)
                 || FLAG_ENABLE_SCREENSHOT_NOTIFICATION_FLOW.equals(flagName)
                 || FLAG_ENABLE_SCREENSHOT_CHIP.equals(flagName)
@@ -1073,18 +1065,6 @@ public final class GboardAiWritingToolsRuntime {
             if (!prefs.contains("show_suggestion_strip")) {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean("show_suggestion_strip", true);
-            }
-            if (!prefs.contains(PREF_KEY_ENABLE_AUTO_PASTE_CHIPS)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_ENABLE_AUTO_PASTE_CHIPS, true);
-            }
-            if (!prefs.contains(PREF_KEY_ENABLE_SCREENSHOT_IN_CLIPBOARD)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_ENABLE_SCREENSHOT_IN_CLIPBOARD, true);
-            }
-            if (!prefs.contains(PREF_KEY_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE, true);
             }
             if (!prefs.contains(PREF_KEY_ENABLE_ENTITY_EXTRACTION)) {
                 if (editor == null) editor = prefs.edit();

@@ -530,7 +530,7 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
                 GboardAiWritingToolsRuntime.FLAG_OCR_PASSWORD_ALLOWLIST));
 
         // Clipboard Screenshot & Image Floating Banner flags
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE));
         Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_CLIPBOARD_IMAGE_SUGGESTION));
@@ -932,9 +932,9 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
         prefs.edit().clear().commit();
 
         GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
-        Assert.assertTrue(prefs.getBoolean("enable_auto_paste_chips", false));
-        Assert.assertTrue(prefs.getBoolean("enable_screenshot_in_clipboard", false));
-        Assert.assertTrue(prefs.getBoolean("clipboard_screenshot_enabled_at_least_once", false));
+        Assert.assertFalse(prefs.contains("enable_auto_paste_chips"));
+        Assert.assertFalse(prefs.contains("enable_screenshot_in_clipboard"));
+        Assert.assertFalse(prefs.contains("clipboard_screenshot_enabled_at_least_once"));
         Assert.assertFalse(prefs.getBoolean("enable_entity_extraction", true));
 
         prefs.edit().putBoolean("enable_entity_extraction", true).commit();

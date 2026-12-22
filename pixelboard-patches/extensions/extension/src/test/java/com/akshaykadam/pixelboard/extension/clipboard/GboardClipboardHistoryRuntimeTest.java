@@ -23,14 +23,22 @@ public class GboardClipboardHistoryRuntimeTest {
     }
 
     @Test
-    public void useDefaultMovesTheClipboardSliderTo24Hours() throws Exception {
+    public void useDefaultMovesTheClipboardSliderToOneHour() throws Exception {
         FakeSlider slider = new FakeSlider(0);
 
         GboardClipboardHistoryRuntime.configureClipboardHistorySlider(slider, null);
 
-        assertEquals("24", GboardClipboardHistoryRuntime.RETENTION_VALUES[GboardClipboardHistoryRuntime.DEFAULT_INDEX]);
+        assertEquals("1", GboardClipboardHistoryRuntime.RETENTION_VALUES[GboardClipboardHistoryRuntime.DEFAULT_INDEX]);
         assertEquals(GboardClipboardHistoryRuntime.DEFAULT_INDEX, readP(slider));
         assertEquals(GboardClipboardHistoryRuntime.RETENTION_VALUES.length, slider.L.length);
+    }
+
+    @Test
+    public void unknownRetentionUsesOneHourWithoutShorteningExplicitChoices() {
+        assertEquals(3_600_000L, GboardClipboardHistorySettings.toMillis(null));
+        assertEquals(3_600_000L, GboardClipboardHistorySettings.toMillis("unknown"));
+        assertEquals(86_400_000L, GboardClipboardHistorySettings.toMillis("24"));
+        assertEquals(604_800_000L, GboardClipboardHistorySettings.toMillis("7d"));
     }
 
     private static int readP(FakeSlider slider) throws Exception {

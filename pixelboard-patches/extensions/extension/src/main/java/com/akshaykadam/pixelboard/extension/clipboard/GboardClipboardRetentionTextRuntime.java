@@ -8,7 +8,7 @@ import android.widget.TextView;
  * Keeps Gboard's clipboard texts honest about how long clips last.
  *
  * <p>Google's texts say clips are deleted after 1 hour, so they are shown unchanged only while
- * the retention is 1 hour. At any other retention, including PixelBoard's 24-hour default, the
+ * the retention is 1 hour. At any other retention, the
  * pin tip names the chosen duration instead, and the other texts are swapped for Google's own
  * translated wording that names no duration.</p>
  */
