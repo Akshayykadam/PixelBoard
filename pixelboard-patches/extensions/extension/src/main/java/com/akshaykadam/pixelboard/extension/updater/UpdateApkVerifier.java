@@ -10,6 +10,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
 
 final class UpdateApkVerifier {
     private static final long MAX_BYTES = 256L * 1024 * 1024;
@@ -45,8 +46,8 @@ final class UpdateApkVerifier {
             if (candidate == null || candidate.signingInfo == null || installed.signingInfo == null) {
                 return false;
             }
-            return sameIdentity(installed.packageName, installed.signingInfo.getApkContentsSigners(),
-                    candidate.packageName, candidate.signingInfo.getApkContentsSigners());
+            return sameIdentity(installed.packageName, singleSigner(installed),
+                    candidate.packageName, singleSigner(candidate));
         } catch (IOException | PackageManager.NameNotFoundException | RuntimeException ignored) {
             return false;
         } finally {
@@ -57,10 +58,15 @@ final class UpdateApkVerifier {
     }
 
     // Require the current signer. A future key rotation needs explicit review.
-    static boolean sameIdentity(String installedName, Signature[] installed,
-            String candidateName, Signature[] candidate) {
+    private static byte[] singleSigner(PackageInfo info) {
+        Signature[] signers = info.signingInfo.getApkContentsSigners();
+        return signers != null && signers.length == 1 && signers[0] != null
+                ? signers[0].toByteArray() : null;
+    }
+
+    static boolean sameIdentity(String installedName, byte[] installed,
+            String candidateName, byte[] candidate) {
         return installedName != null && installedName.equals(candidateName)
-                && installed != null && installed.length == 1 && installed[0] != null
-                && candidate != null && candidate.length == 1 && installed[0].equals(candidate[0]);
+                && installed != null && installed.length > 0 && Arrays.equals(installed, candidate);
     }
 }

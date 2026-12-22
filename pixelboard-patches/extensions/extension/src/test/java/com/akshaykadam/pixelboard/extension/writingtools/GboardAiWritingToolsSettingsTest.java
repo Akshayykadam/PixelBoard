@@ -12,6 +12,34 @@ import java.util.Set;
 
 public final class GboardAiWritingToolsSettingsTest {
     @Test
+    public void defaultsLeaveConsentAndScreenContextToGboard() {
+        SharedPreferences prefs = new InMemorySharedPreferences();
+        String[] keys = {"pref_key_writing_tools_opt_in", "pref_key_writing_tools_screen_context_opt_in",
+                "pref_key_writing_tools_screen_context_opt_in_v1", "pref_key_writing_tools_enable_pi_override",
+                "enable_auto_paste_chips", "enable_screenshot_in_clipboard",
+                "clipboard_screenshot_enabled_at_least_once"};
+        prefs.edit().clear().commit();
+        GboardAiWritingToolsRuntime.initializeStockDefaults(prefs);
+        Assert.assertTrue(prefs.contains("show_suggestion_strip"));
+        Assert.assertFalse(prefs.contains("jarvis_consent_history"));
+        for (String key : keys) {
+            Assert.assertFalse(key, prefs.contains(key));
+        }
+        for (boolean value : new boolean[] {false, true}) {
+            SharedPreferences.Editor editor = prefs.edit().putString("jarvis_consent_history", "existing");
+            for (String key : keys) {
+                editor.putBoolean(key, value);
+            }
+            editor.commit();
+            GboardAiWritingToolsRuntime.initializeStockDefaults(prefs);
+            Assert.assertEquals("existing", prefs.getString("jarvis_consent_history", null));
+            for (String key : keys) {
+                Assert.assertEquals(key, value, prefs.getBoolean(key, !value));
+            }
+        }
+    }
+
+    @Test
     public void ensureDefaultsSeedsDedicatedPreferenceFile() {
         InMemorySharedPreferences preferences = new InMemorySharedPreferences();
 

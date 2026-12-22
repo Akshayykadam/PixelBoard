@@ -1030,51 +1030,53 @@ public final class GboardAiWritingToolsRuntime {
     static void initializeDefaultPreferences(Context context) {
         try {
             GboardAiWritingToolsSettings.ensureDefaults(context);
-            android.content.SharedPreferences prefs =
-                    android.preference.PreferenceManager.getDefaultSharedPreferences(context);
-            android.content.SharedPreferences.Editor editor = null;
-            if (!prefs.contains("pref_key_enable_emoji_suggestion")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("pref_key_enable_emoji_suggestion", true);
-            }
-            if (!prefs.contains("enable_fast_access_bar")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("enable_fast_access_bar", true);
-            }
-            if (!prefs.contains("enable_emojify")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("enable_emojify", true);
-            }
-            if (!prefs.contains("spellchecker_enable_chips_ui")
-                    || !prefs.getBoolean("spellchecker_enable_chips_ui", false)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("spellchecker_enable_chips_ui", true);
-            }
-            if (!prefs.getBoolean("enable_mark_misspelled_words", false)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("enable_mark_misspelled_words", true);
-            }
-            if (!prefs.contains("pref_key_enable_grammar_checker")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("pref_key_enable_grammar_checker", true);
-            }
-            if (!prefs.contains("pref_key_auto_correction")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("pref_key_auto_correction", true);
-            }
-            if (!prefs.contains("show_suggestion_strip")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("show_suggestion_strip", true);
-            }
-            if (!prefs.contains(PREF_KEY_ENABLE_ENTITY_EXTRACTION)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_ENABLE_ENTITY_EXTRACTION, false);
-            }
-            // Only Gboard's consent UI can establish consent and screen-context choices.
-            if (editor != null) {
-                editor.commit();
-            }
+            initializeStockDefaults(android.preference.PreferenceManager.getDefaultSharedPreferences(context));
         } catch (Throwable ignored) {
+        }
+    }
+
+    // Leave consent history, screen context and clipboard opt-ins to the user's settings.
+    static void initializeStockDefaults(android.content.SharedPreferences prefs) {
+        android.content.SharedPreferences.Editor editor = null;
+        if (!prefs.contains("pref_key_enable_emoji_suggestion")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("pref_key_enable_emoji_suggestion", true);
+        }
+        if (!prefs.contains("enable_fast_access_bar")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("enable_fast_access_bar", true);
+        }
+        if (!prefs.contains("enable_emojify")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("enable_emojify", true);
+        }
+        if (!prefs.contains("spellchecker_enable_chips_ui")
+                || !prefs.getBoolean("spellchecker_enable_chips_ui", false)) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("spellchecker_enable_chips_ui", true);
+        }
+        if (!prefs.getBoolean("enable_mark_misspelled_words", false)) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("enable_mark_misspelled_words", true);
+        }
+        if (!prefs.contains("pref_key_enable_grammar_checker")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("pref_key_enable_grammar_checker", true);
+        }
+        if (!prefs.contains("pref_key_auto_correction")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("pref_key_auto_correction", true);
+        }
+        if (!prefs.contains("show_suggestion_strip")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("show_suggestion_strip", true);
+        }
+        if (!prefs.contains(PREF_KEY_ENABLE_ENTITY_EXTRACTION)) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean(PREF_KEY_ENABLE_ENTITY_EXTRACTION, false);
+        }
+        if (editor != null) {
+            editor.commit();
         }
     }
 

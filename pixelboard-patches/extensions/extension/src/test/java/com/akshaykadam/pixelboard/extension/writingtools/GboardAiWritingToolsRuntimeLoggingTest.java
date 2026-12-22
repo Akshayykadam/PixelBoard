@@ -897,34 +897,6 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
     }
 
     @Test
-    public void defaultsLeaveConsentAndScreenContextToGboard() {
-        Context context = RuntimeEnvironment.getApplication();
-        SharedPreferences prefs =
-                android.preference.PreferenceManager.getDefaultSharedPreferences(context);
-        String[] keys = {"pref_key_writing_tools_opt_in", "pref_key_writing_tools_screen_context_opt_in",
-                "pref_key_writing_tools_screen_context_opt_in_v1", "pref_key_writing_tools_enable_pi_override"};
-        prefs.edit().clear().commit();
-        GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
-        Assert.assertTrue(prefs.contains("show_suggestion_strip"));
-        Assert.assertFalse(prefs.contains("jarvis_consent_history"));
-        for (String key : keys) {
-            Assert.assertFalse(key, prefs.contains(key));
-        }
-        for (boolean value : new boolean[] {false, true}) {
-            SharedPreferences.Editor editor = prefs.edit().putString("jarvis_consent_history", "existing");
-            for (String key : keys) {
-                editor.putBoolean(key, value);
-            }
-            editor.commit();
-            GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
-            Assert.assertEquals("existing", prefs.getString("jarvis_consent_history", null));
-            for (String key : keys) {
-                Assert.assertEquals(key, value, prefs.getBoolean(key, !value));
-            }
-        }
-    }
-
-    @Test
     public void clipboardDefaultsPreserveTheUsersEntityExtractionPreference() {
         Context context = RuntimeEnvironment.getApplication();
         SharedPreferences prefs =
