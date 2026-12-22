@@ -10,7 +10,7 @@
         <translation locale="en">Translating…</translation>
     </string>
     <string name="gboard_patches_translate_clipboard_ready">
-        <translation locale="en">Copy text to translate</translation>
+        <translation locale="en">Tap Use clipboard to translate copied text</translation>
     </string>
     <string name="gboard_patches_translate_clipboard_empty">
         <translation locale="en">No text available in the clipboard</translation>

@@ -85,10 +85,7 @@ public final class GboardTranslateClipboardRuntime {
                         || !editor.isActivated() || editor.length() != 0) {
                     return;
                 }
-                String clip = clipboardText(editor.getContext());
-                if (clip != null) {
-                    session.begin(editor, clip);
-                }
+                session.offerClipboard(editor);
             });
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             // A mismatched native binding leaves manual translation available.
@@ -171,14 +168,13 @@ public final class GboardTranslateClipboardRuntime {
             this.commit = commit;
         }
 
-        void begin(EditText field, String clip) {
+        void offerClipboard(EditText field) {
             if (!createPopup(field)) {
                 return;
             }
-            clipboardMode = true;
+            render(field, message(field, R.string.gboard_patches_translate_clipboard_ready), false);
             field.addTextChangedListener(this);
             field.addOnAttachStateChangeListener(this);
-            loadText(field, clip);
         }
 
         void loadText(EditText field, String text) {
@@ -203,6 +199,13 @@ public final class GboardTranslateClipboardRuntime {
         public void afterTextChanged(Editable text) {
             EditText field = editor.get();
             if (field == null) {
+                return;
+            }
+            // Manual input must continue through the stock preview and commit path.
+            if (!clipboardMode) {
+                if (text.length() > 0) {
+                    close();
+                }
                 return;
             }
             field.removeCallbacks(timeout);
@@ -277,8 +280,13 @@ public final class GboardTranslateClipboardRuntime {
             actions.setGravity(Gravity.END);
             Button clipboard = button(field, R.string.gboard_patches_translate_clipboard_use_latest, foreground);
             clipboard.setOnClickListener(view -> {
+                if (closed || !field.isAttachedToWindow() || !field.isActivated()
+                        || (!clipboardMode && field.length() != 0)) {
+                    return;
+                }
                 String latest = clipboardText(context);
                 if (latest != null) {
+                    clipboardMode = true;
                     loadText(field, latest);
                 } else {
                     Toast.makeText(context,
