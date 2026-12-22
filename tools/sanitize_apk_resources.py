@@ -115,11 +115,15 @@ def sanitize_apk(target_apk, input_apk, keystore_path):
     dynamic_paths = resolve_target_resource_paths(input_apk, aapt2)
     all_preserved_patterns = PRESERVED_XML_PATTERNS | dynamic_paths
 
-    print(f"🔍 Checking {target_apk} against {input_apk} for stock XML restoration...")
+    print(f"🔍 Checking {target_apk} against {input_apk} for stock XML restoration and uncompressed native libraries...")
     entries_to_restore = {}
+    compressed_native_libs = []
     with zipfile.ZipFile(input_apk, 'r') as zin, zipfile.ZipFile(target_apk, 'r') as zout:
         in_names = set(zin.namelist())
-        for name in zout.namelist():
+        for info in zout.infolist():
+            name = info.filename
+            if is_native_lib_entry(name) and info.compress_type != zipfile.ZIP_STORED:
+                compressed_native_libs.append(name)
             if name.endswith('.xml'):
                 # Always preserve newly added PixelBoard XML resources
                 if name not in in_names:
@@ -142,13 +146,22 @@ def sanitize_apk(target_apk, input_apk, keystore_path):
 
     with tempfile.TemporaryDirectory(prefix='.pixelboard-apk-', dir=os.path.dirname(os.path.abspath(target_apk))) as workdir:
         source_apk = target_apk
-        if entries_to_restore:
-            print(f"🔧 Restoring {len(entries_to_restore)} pristine stock XML resource(s) from input APK...")
+        if entries_to_restore or compressed_native_libs:
+            if entries_to_restore:
+                print(f"🔧 Restoring {len(entries_to_restore)} pristine stock XML resource(s) from input APK...")
+            if compressed_native_libs:
+                print(f"🔧 Re-storing {len(compressed_native_libs)} native library entry(ies) uncompressed...")
             source_apk = os.path.join(workdir, 'restored.apk')
             with zipfile.ZipFile(target_apk, 'r') as original, zipfile.ZipFile(source_apk, 'w') as restored:
                 for entry in original.infolist():
-                    data = entries_to_restore.get(entry.filename)
-                    restored.writestr(entry, original.read(entry) if data is None else data)
+                    if is_native_lib_entry(entry.filename):
+                        clean_info = zipfile.ZipInfo(entry.filename, date_time=entry.date_time)
+                        clean_info.compress_type = zipfile.ZIP_STORED
+                        clean_info.external_attr = entry.external_attr
+                        restored.writestr(clean_info, original.read(entry), compress_type=zipfile.ZIP_STORED)
+                    else:
+                        data = entries_to_restore.get(entry.filename)
+                        restored.writestr(entry, original.read(entry) if data is None else data)
 
         aligned_apk = os.path.join(workdir, 'aligned.apk')
         signed_apk = os.path.join(workdir, 'signed.apk')
@@ -215,6 +228,10 @@ def sanitize_apk(target_apk, input_apk, keystore_path):
         run_apk_tool([apksigner, 'verify', '--min-sdk-version', '24', signed_apk], 'APK signature verification')
         os.replace(signed_apk, target_apk)
     print("✅ Signed APK passed signature and alignment verification.")
+
+
+def is_native_lib_entry(filename):
+    return filename.startswith('lib/') and filename.endswith('.so')
 
 
 def run_apk_tool(command, description):

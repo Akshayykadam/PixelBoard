@@ -79,6 +79,13 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     CUSTOM_THEME_ON_BIND_CARD("Lcom/akshaykadam/pixelboard/extension/themes/GboardCustomThemeRuntime;->onBindAddOrImportCard(Ljava/lang/Object;Landroid/view/View;)V"),
     CUSTOM_THEME_ON_IMPORT_CLICKED("Lcom/akshaykadam/pixelboard/extension/themes/GboardCustomThemeRuntime;->onImportTileClicked(Ljava/lang/Object;Ljava/lang/Object;)Z"),
     CUSTOM_THEME_SYNC_SECTION("Lcom/akshaykadam/pixelboard/extension/themes/GboardCustomThemeRuntime;->syncCustomThemeSection(Landroid/content/Context;Ljava/lang/Object;)V"),
+    OCR_ON_EXTENSION_OPEN("Lcom/akshaykadam/pixelboard/extension/ocr/GboardOcrRuntime;->onOcrExtensionOpen(Landroid/content/Context;Ljava/lang/Object;)V"),
+    OCR_REGISTER_TYPES("Lcom/akshaykadam/pixelboard/extension/ocr/GboardOcrRuntime;->registerOcrTypes(Ljava/lang/Class;Ljava/lang/Class;Ljava/lang/Class;Ljava/lang/Class;Ljava/lang/Class;)V"),
+    OCR_WRAP_RECOGNIZER("Lcom/akshaykadam/pixelboard/extension/ocr/GboardOcrRuntime;->wrapRecognizer(Ljava/lang/Object;)Ljava/lang/Object;"),
+    OCR_ON_CAPTURE_INPUT("Lcom/akshaykadam/pixelboard/extension/ocr/GboardOcrRuntime;->onCaptureInput(Ljava/lang/Object;Ljava/lang/Object;)V"),
+    OCR_ON_CAPTURE_SUCCESS_LISTENER("Lcom/akshaykadam/pixelboard/extension/ocr/GboardOcrRuntime;->onCaptureSuccessListener(Ljava/lang/Object;Ljava/lang/Object;)V"),
+    OCR_UI_ON_KEYBOARD_ACTIVATED("Lcom/akshaykadam/pixelboard/extension/ocr/GboardOcrUiRuntime;->onKeyboardActivated(Ljava/lang/Object;)V"),
+    OCR_UI_ON_KEYBOARD_DEACTIVATED("Lcom/akshaykadam/pixelboard/extension/ocr/GboardOcrUiRuntime;->onKeyboardDeactivated(Ljava/lang/Object;)V"),
 }
 
 internal data class RuntimeAbi(

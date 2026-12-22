@@ -2993,4 +2993,252 @@
         <translation locale="th">นำเข้าไม่สำเร็จ: %1$s</translation>
         <translation locale="uk">Помилка імпорту: %1$s</translation>
     </string>
+    <string name="gboard_patches_ocr_title">
+        <translation locale="en">Scan Text OCR</translation>
+        <translation locale="ru">Распознавание текста (OCR)</translation>
+    </string>
+    <string name="gboard_patches_ocr_summary">
+        <translation locale="en">Configure multilingual offline PP-OCRv5 models, cloud OCR engines, and the on-screen quick switcher.</translation>
+        <translation locale="ru">Настройка офлайн-моделей PP-OCRv5, облачных движков OCR и быстрого переключателя.</translation>
+    </string>
+    <string name="gboard_patches_ocr_header_summary">
+        <translation locale="en">Choose between offline PP-OCRv5 ONNX models, Google Cloud Vision, OpenAI-compatible vision models, or stock Gboard OCR.</translation>
+        <translation locale="ru">Выбор между офлайн-моделями PP-OCRv5 ONNX, Google Cloud Vision, OpenAI-совместимыми моделями и встроенным OCR Gboard.</translation>
+    </string>
+    <string name="gboard_patches_ocr_error_title">
+        <translation locale="en">OCR settings unavailable</translation>
+        <translation locale="ru">Настройки OCR недоступны</translation>
+    </string>
+    <string name="gboard_patches_ocr_error_summary">
+        <translation locale="en">PixelBoard could not load OCR settings for this host context.</translation>
+        <translation locale="ru">PixelBoard не удалось загрузить настройки OCR для текущего контекста.</translation>
+    </string>
+    <string name="gboard_patches_ocr_section_engine">
+        <translation locale="en">Engine &amp; Quick Switcher</translation>
+        <translation locale="ru">Движок и быстрый переключатель</translation>
+    </string>
+    <string name="gboard_patches_ocr_mode_title">
+        <translation locale="en">OCR engine</translation>
+        <translation locale="ru">Движок OCR</translation>
+    </string>
+    <string name="gboard_patches_ocr_mode_summary">
+        <translation locale="en">Select which engine recognizes text from the Gboard Scan Text camera.</translation>
+        <translation locale="ru">Выберите движок распознавания текста для сканера Gboard.</translation>
+    </string>
+    <string name="gboard_patches_ocr_mode_dialog_title">
+        <translation locale="en">Select OCR engine</translation>
+        <translation locale="ru">Выберите движок OCR</translation>
+    </string>
+    <string name="gboard_patches_ocr_mode_offline_ppocr">
+        <translation locale="en">Offline (PP-OCRv5 ONNX)</translation>
+        <translation locale="ru">Офлайн (PP-OCRv5 ONNX)</translation>
+    </string>
+    <string name="gboard_patches_ocr_mode_cloud_google_vision">
+        <translation locale="en">Google Cloud Vision API</translation>
+        <translation locale="ru">Google Cloud Vision API</translation>
+    </string>
+    <string name="gboard_patches_ocr_mode_cloud_openai">
+        <translation locale="en">OpenAI-compatible Vision API</translation>
+        <translation locale="ru">OpenAI-совместимый Vision API</translation>
+    </string>
+    <string name="gboard_patches_ocr_mode_stock_mlkit">
+        <translation locale="en">Stock Gboard OCR (ML Kit)</translation>
+        <translation locale="ru">Встроенный OCR Gboard (ML Kit)</translation>
+    </string>
+    <string name="gboard_patches_ocr_camera_switcher_title">
+        <translation locale="en">On-screen quick switcher</translation>
+        <translation locale="ru">Быстрый переключатель на экране камеры</translation>
+    </string>
+    <string name="gboard_patches_ocr_camera_switcher_summary">
+        <translation locale="en">Show an on-screen pill in the Gboard Scan Text viewfinder to switch OCR engines and scripts.</translation>
+        <translation locale="ru">Показывать кнопку на экране сканера текста Gboard для переключения движка и алфавита OCR.</translation>
+    </string>
+    <string name="gboard_patches_ocr_section_offline_models">
+        <translation locale="en">Offline PP-OCRv5 Models</translation>
+        <translation locale="ru">Офлайн-модели PP-OCRv5</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_title">
+        <translation locale="en">Recognition script</translation>
+        <translation locale="ru">Алфавит распознавания</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_summary">
+        <translation locale="en">Select a PP-OCRv5 recognizer script or match the active keyboard language automatically.</translation>
+        <translation locale="ru">Выберите модель PP-OCRv5 или автоматический выбор по языку клавиатуры.</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_dialog_title">
+        <translation locale="en">Select recognition script</translation>
+        <translation locale="ru">Выберите алфавит распознавания</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_auto">
+        <translation locale="en">Auto (active keyboard language)</translation>
+        <translation locale="ru">Авто (язык активной клавиатуры)</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_cyrillic">
+        <translation locale="en">Cyrillic (Russian, etc.)</translation>
+        <translation locale="ru">Кириллица (русский и др.)</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_eslav">
+        <translation locale="en">East Slavic</translation>
+        <translation locale="ru">Восточнославянский</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_latin">
+        <translation locale="en">Latin</translation>
+        <translation locale="ru">Латиница</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_en">
+        <translation locale="en">English</translation>
+        <translation locale="ru">Английский</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_cjk">
+        <translation locale="en">CJK (Chinese / Japanese)</translation>
+        <translation locale="ru">CJK (китайский / японский)</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_korean">
+        <translation locale="en">Korean</translation>
+        <translation locale="ru">Корейский</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_arabic">
+        <translation locale="en">Arabic</translation>
+        <translation locale="ru">Арабский</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_devanagari">
+        <translation locale="en">Devanagari</translation>
+        <translation locale="ru">Деванагари</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_greek">
+        <translation locale="en">Greek</translation>
+        <translation locale="ru">Греческий</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_thai">
+        <translation locale="en">Thai</translation>
+        <translation locale="ru">Тайский</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_tamil">
+        <translation locale="en">Tamil</translation>
+        <translation locale="ru">Тамильский</translation>
+    </string>
+    <string name="gboard_patches_ocr_script_telugu">
+        <translation locale="en">Telugu</translation>
+        <translation locale="ru">Телугу</translation>
+    </string>
+    <string name="gboard_patches_ocr_model_detector">
+        <translation locale="en">detector</translation>
+        <translation locale="ru">детектор</translation>
+    </string>
+    <string name="gboard_patches_ocr_download_title">
+        <translation locale="en">Download offline models</translation>
+        <translation locale="ru">Скачать офлайн-модели</translation>
+    </string>
+    <string name="gboard_patches_ocr_download_ready_summary">
+        <translation locale="en">Detector and %1$s recognizer are installed and ready.</translation>
+        <translation locale="ru">Детектор и распознаватель (%1$s) установлены и готовы к работе.</translation>
+    </string>
+    <string name="gboard_patches_ocr_download_needed_summary">
+        <translation locale="en">Tap to download the shared detector and %1$s recognizer (~%2$.1f MB).</translation>
+        <translation locale="ru">Нажмите, чтобы скачать общий детектор и распознаватель (%1$s, ~%2$.1f МБ).</translation>
+    </string>
+    <string name="gboard_patches_ocr_download_in_progress_title">
+        <translation locale="en">Downloading offline models…</translation>
+        <translation locale="ru">Скачивание офлайн-моделей…</translation>
+    </string>
+    <string name="gboard_patches_ocr_download_in_progress_summary">
+        <translation locale="en">Downloading %1$s (%2$d%%)</translation>
+        <translation locale="ru">Загрузка %1$s (%2$d%%)</translation>
+    </string>
+    <string name="gboard_patches_ocr_download_error_summary">
+        <translation locale="en">Last download failed: %1$s. Tap to retry %2$s.</translation>
+        <translation locale="ru">Последняя загрузка не удалась: %1$s. Нажмите, чтобы повторить (%2$s).</translation>
+    </string>
+    <string name="gboard_patches_ocr_cache_status_title">
+        <translation locale="en">Cached models</translation>
+        <translation locale="ru">Кэш моделей</translation>
+    </string>
+    <string name="gboard_patches_ocr_cache_status_empty">
+        <translation locale="en">No offline models cached (0 B).</translation>
+        <translation locale="ru">Офлайн-модели не загружены (0 Б).</translation>
+    </string>
+    <string name="gboard_patches_ocr_cache_status_summary">
+        <translation locale="en">Detector: %1$s · Scripts: %2$s · Storage: %3$s</translation>
+        <translation locale="ru">Детектор: %1$s · Алфавиты: %2$s · Размер: %3$s</translation>
+    </string>
+    <string name="gboard_patches_ocr_cache_detector_ready">
+        <translation locale="en">ready</translation>
+        <translation locale="ru">готов</translation>
+    </string>
+    <string name="gboard_patches_ocr_cache_detector_missing">
+        <translation locale="en">not downloaded</translation>
+        <translation locale="ru">не загружен</translation>
+    </string>
+    <string name="gboard_patches_ocr_cache_scripts_none">
+        <translation locale="en">none</translation>
+        <translation locale="ru">нет</translation>
+    </string>
+    <string name="gboard_patches_ocr_clear_cache_title">
+        <translation locale="en">Clear cached models</translation>
+        <translation locale="ru">Очистить кэш моделей</translation>
+    </string>
+    <string name="gboard_patches_ocr_clear_cache_summary">
+        <translation locale="en">Delete all downloaded PP-OCRv5 detector and recognizer files (%1$s).</translation>
+        <translation locale="ru">Удалить все загруженные файлы детектора и распознавателей PP-OCRv5 (%1$s).</translation>
+    </string>
+    <string name="gboard_patches_ocr_clear_cache_confirm_title">
+        <translation locale="en">Clear cached OCR models?</translation>
+        <translation locale="ru">Очистить кэш моделей OCR?</translation>
+    </string>
+    <string name="gboard_patches_ocr_clear_cache_confirm_message">
+        <translation locale="en">This deletes all downloaded PP-OCRv5 ONNX models and dictionaries from device storage.</translation>
+        <translation locale="ru">Все загруженные ONNX-модели и словари PP-OCRv5 будут удалены с устройства.</translation>
+    </string>
+    <string name="gboard_patches_ocr_section_google_vision">
+        <translation locale="en">Google Cloud Vision API</translation>
+        <translation locale="ru">Google Cloud Vision API</translation>
+    </string>
+    <string name="gboard_patches_ocr_google_key_title">
+        <translation locale="en">Google Cloud Vision API key</translation>
+        <translation locale="ru">Ключ API Google Cloud Vision</translation>
+    </string>
+    <string name="gboard_patches_ocr_google_key_hint">
+        <translation locale="en">AIza... (leave empty to clear)</translation>
+        <translation locale="ru">AIza... (оставьте пустым для очистки)</translation>
+    </string>
+    <string name="gboard_patches_ocr_key_not_set">
+        <translation locale="en">Not configured</translation>
+        <translation locale="ru">Не задан</translation>
+    </string>
+    <string name="gboard_patches_ocr_key_configured">
+        <translation locale="en">Configured (%1$s)</translation>
+        <translation locale="ru">Настроен (%1$s)</translation>
+    </string>
+    <string name="gboard_patches_ocr_section_openai">
+        <translation locale="en">OpenAI-compatible Vision API</translation>
+        <translation locale="ru">OpenAI-совместимый Vision API</translation>
+    </string>
+    <string name="gboard_patches_ocr_openai_base_url_title">
+        <translation locale="en">API base URL</translation>
+        <translation locale="ru">Базовый URL API</translation>
+    </string>
+    <string name="gboard_patches_ocr_openai_base_url_hint">
+        <translation locale="en">https://api.openai.com/v1</translation>
+        <translation locale="ru">https://api.openai.com/v1</translation>
+    </string>
+    <string name="gboard_patches_ocr_openai_key_title">
+        <translation locale="en">API key</translation>
+        <translation locale="ru">Ключ API</translation>
+    </string>
+    <string name="gboard_patches_ocr_openai_key_hint">
+        <translation locale="en">sk-... (leave empty to clear)</translation>
+        <translation locale="ru">sk-... (оставьте пустым для очистки)</translation>
+    </string>
+    <string name="gboard_patches_ocr_openai_model_title">
+        <translation locale="en">Vision model</translation>
+        <translation locale="ru">Модель Vision</translation>
+    </string>
+    <string name="gboard_patches_ocr_openai_model_hint">
+        <translation locale="en">gpt-4o-mini</translation>
+        <translation locale="ru">gpt-4o-mini</translation>
+    </string>
+    <string name="gboard_patches_ocr_open_settings">
+        <translation locale="en">OCR Settings…</translation>
+        <translation locale="ru">Настройки OCR…</translation>
+    </string>
 </settings-text>
