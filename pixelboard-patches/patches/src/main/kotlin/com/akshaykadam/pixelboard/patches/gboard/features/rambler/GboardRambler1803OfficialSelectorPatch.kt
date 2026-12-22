@@ -23,6 +23,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeAbiCat
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
 
 private const val VOICE_SETTINGS =
     "Lcom/google/android/apps/inputmethod/latin/preference/VoiceSettingsFragment;"
@@ -35,6 +36,10 @@ private data class RamblerTargets(
     val selectionRead: GboardMethodTarget,
     val defaultSelection: GboardMethodTarget,
     val micActivation: GboardMethodTarget? = null,
+    val populate: GboardMethodTarget? = null,
+    // Gboard checks module flags when it starts. Checking them in scope loads the Rambler
+    // modules even when Standard is selected, so switching to Rambler needs no restart.
+    val moduleFlags: GboardMethodTarget? = null,
 )
 
 private val RAMBLER_1803_TARGETS = RamblerTargets(
@@ -123,6 +128,29 @@ private val RAMBLER_1853_TARGETS = RamblerTargets(
     micActivation = method("Lmql;", "B", listOf("Landroid/content/Context;"), "Z"),
 )
 
+private val RAMBLER_1883_TARGETS = RamblerTargets(
+    layout = method(VOICE_SETTINGS, "aD", emptyList(), "I"),
+    setup = method(VOICE_SETTINGS, "ab", emptyList(), "V"),
+    create = method(VOICE_SETTINGS, "e", listOf("Landroid/os/Bundle;"), "V"),
+    selectionWrite = method(
+        VOICE_SETTINGS,
+        "aF",
+        listOf(
+            "Z",
+            "Lqzm;",
+            "Lcom/google/android/libraries/inputmethod/preferencewidgets/" +
+                "CustomSelectorWithWidgetPreference;",
+            "Lcom/google/android/libraries/inputmethod/preferencewidgets/" +
+                "CustomSelectorWithWidgetPreference;",
+        ),
+        "V",
+    ),
+    selectionRead = method("Lndi;", "a", listOf("Landroid/content/Context;"), "Z"),
+    defaultSelection = method("Lfiu;", "if", emptyList(), "V"),
+    populate = method(VOICE_SETTINGS, "aE", emptyList(), "V"),
+    moduleFlags = method("Lqkv;", "j", emptyList(), "Z"),
+)
+
 private fun method(
     owner: String,
     name: String,
@@ -138,6 +166,7 @@ internal val gboardRambler1803OfficialSelectorPatch = bytecodePatch(
 
     execute {
         val targets = when {
+            packageMetadata.versionName == GBOARD_1883_RELEASE -> RAMBLER_1883_TARGETS
             findMutableMethodOrNull(RAMBLER_1853_TARGETS.selectionRead) != null -> RAMBLER_1853_TARGETS
             findMutableMethodOrNull(RAMBLER_1841_TARGETS.selectionRead) != null -> RAMBLER_1841_TARGETS
             findMutableMethodOrNull(RAMBLER_1831_TARGETS.selectionRead) != null -> RAMBLER_1831_TARGETS
@@ -159,6 +188,14 @@ internal val gboardRambler1803OfficialSelectorPatch = bytecodePatch(
                 RuntimeCallId.RAMBLER_RUNTIME_ENTER_VOICE_SETTINGS_SCOPE,
                 RuntimeCallId.RAMBLER_RUNTIME_EXIT_VOICE_SETTINGS_SCOPE,
             )
+        listOf(targets.populate, targets.moduleFlags).forEach { target ->
+            if (target == null) return@forEach
+            findMutableMethodOrThrow(target)
+                .applyScope(
+                    RuntimeCallId.RAMBLER_RUNTIME_ENTER_VOICE_SETTINGS_SCOPE,
+                    RuntimeCallId.RAMBLER_RUNTIME_EXIT_VOICE_SETTINGS_SCOPE,
+                )
+        }
         findMutableMethodOrThrow(targets.selectionWrite)
             .applySelectionWriteObserver()
         findMutableMethodOrThrow(targets.selectionRead)
@@ -237,6 +274,17 @@ private fun MutableMethod.applySelectionWriteObserver() {
     val existing = instructions.count { it.isMethodReference(reference) }
     if (existing != 0) {
         check(existing == returns.size) { "Malformed Rambler selection writer observer" }
+        return
+    }
+    // Gboard inverts p0 in place to update the other radio button, so read it before that.
+    val selectedRegister = implementation!!.registerCount - parameterTypes.size
+    val inversionIndex = instructions.indexOfFirst {
+        it.isOpcode("XOR_INT_LIT8") &&
+            (it as? OneRegisterInstruction)?.registerA == selectedRegister
+    }
+    if (inversionIndex >= 0) {
+        check(returns.size == 1) { "Unexpected Rambler selection writer returns" }
+        addInstructions(inversionIndex, RuntimeCallEmitter.invoke(call, "p0"))
         return
     }
     returns.asReversed().forEach {
