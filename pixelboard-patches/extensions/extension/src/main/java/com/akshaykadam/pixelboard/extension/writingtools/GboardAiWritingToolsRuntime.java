@@ -418,10 +418,14 @@ public final class GboardAiWritingToolsRuntime {
     static final String MODELESS_SMART_EDIT_REGEX_VERSION = "v3";
     static final String RENAMED_GBOARD_PACKAGE =
             "com.akshaykadam.pixelboard";
+    static final String OFFICIAL_GBOARD_PACKAGE =
+            "com.google.android.inputmethod.latin";
     static final String PROOFREAD_MODEL_CONFIG =
             "202408051448_prod_sd_config";
     static final String TEXT_STYLIZATION_MODEL_CONFIG =
             "202504090000_writing_tools_config";
+    static final String OFFICIAL_PACKAGE_TEXT_STYLIZATION_MODEL_CONFIG =
+            "composer_stylization_base";
 
     private static final String TAG = "GboardPatches";
     private static final String LOG_PREFIX = "[gboard-writing-tools-18.0.3] ";
@@ -773,7 +777,11 @@ public final class GboardAiWritingToolsRuntime {
             return originalResult;
         }
 
+        // A root mount keeps the official package name, but its server target is replaced as well,
+        // so it needs model configs that the replaced server accepts.
+        boolean officialPackage = OFFICIAL_GBOARD_PACKAGE.equals(packageName);
         if ((packageName == null
+                || officialPackage
                 || packageName.equals(RENAMED_GBOARD_PACKAGE)
                 || packageName.startsWith(RENAMED_GBOARD_PACKAGE))
                 && GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER.equals(
@@ -788,7 +796,9 @@ public final class GboardAiWritingToolsRuntime {
                 return PROOFREAD_MODEL_CONFIG;
             }
             if (FLAG_WRITING_HELPER_TEXT_STYLIZATION_MODEL_VERSION.equals(flagName)) {
-                return TEXT_STYLIZATION_MODEL_CONFIG;
+                return officialPackage
+                        ? OFFICIAL_PACKAGE_TEXT_STYLIZATION_MODEL_CONFIG
+                        : TEXT_STYLIZATION_MODEL_CONFIG;
             }
         }
 
