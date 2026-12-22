@@ -27,33 +27,31 @@ public final class GboardAiWritingToolsSettingsTest {
                 GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER,
                 preferences.values.get(GboardAiWritingToolsSettings.PREF_KEY_BACKEND_TYPE));
         Assert.assertEquals(
-                Boolean.TRUE,
-                preferences.values.get(GboardAiWritingToolsSettings.PREF_KEY_BACKEND_RESET_MIGRATED));
-        Assert.assertEquals(
                 Boolean.FALSE,
                 preferences.values.get(GboardAiWritingToolsSettings.PREF_KEY_V2_ENABLED));
     }
 
     @Test
-    public void ensureDefaultsMigratesExistingBackendSelectionBackToServer() {
-        InMemorySharedPreferences preferences = new InMemorySharedPreferences();
-        preferences.edit()
-                .putString(
-                        GboardAiWritingToolsSettings.PREF_KEY_BACKEND_TYPE,
-                        GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE)
-                .apply();
+    public void defaultsPreserveExplicitChoicesBeforeAndAfterLegacyMigration() {
+        for (String backend : new String[] {
+                GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE,
+                GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_ASTREA,
+                GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER}) {
+            InMemorySharedPreferences preferences = new InMemorySharedPreferences();
+            preferences.edit()
+                    .putBoolean(GboardAiWritingToolsSettings.PREF_KEY_ALL_KEYBOARDS, false)
+                    .putBoolean(GboardAiWritingToolsSettings.PREF_KEY_ENABLED, false)
+                    .putString(GboardAiWritingToolsSettings.PREF_KEY_BACKEND_TYPE, backend)
+                    .apply();
 
-        GboardAiWritingToolsSettings.ensureDefaults(preferences);
-
-        Assert.assertEquals(
-                GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER,
-                GboardAiWritingToolsSettings.readBackendType(preferences));
-        Assert.assertEquals(
-                GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER,
-                preferences.values.get(GboardAiWritingToolsSettings.PREF_KEY_BACKEND_TYPE));
-        Assert.assertEquals(
-                Boolean.TRUE,
-                preferences.values.get(GboardAiWritingToolsSettings.PREF_KEY_BACKEND_RESET_MIGRATED));
+            for (boolean migrated : new boolean[] {false, true}) {
+                preferences.edit().putBoolean("pref_backend_force_server_v2", migrated).apply();
+                GboardAiWritingToolsSettings.ensureDefaults(preferences);
+                Assert.assertEquals(backend, GboardAiWritingToolsSettings.readBackendType(preferences));
+                Assert.assertFalse(GboardAiWritingToolsSettings.readAllKeyboardsEnabled(preferences));
+                Assert.assertFalse(GboardAiWritingToolsSettings.readEnabled(preferences));
+            }
+        }
     }
 
     @Test

@@ -8,6 +8,27 @@ import org.junit.Test;
 
 public final class GboardAiWritingToolsRuntimeTest {
     @Test
+    public void preserveStockPrivacyAndEligibilityFlags() {
+        for (String flag : new String[] {
+                GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_FOR_MINORS,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_TOOLS_CONTEXT_OPT_IN,
+                GboardAiWritingToolsRuntime.FLAG_ENABLE_SPELL_CHECKER_TRAINING_CACHE,
+                GboardAiWritingToolsRuntime.FLAG_ENABLE_PC_USER_HISTORY_NGRAM_COUNT,
+                GboardAiWritingToolsRuntime.FLAG_POPULATE_NGRAM_COUNT_WITH_CONTEXT,
+                GboardAiWritingToolsRuntime.FLAG_POPULATE_NGRAM_TIMESTAMP_IN_USER_HISTORY,
+                GboardAiWritingToolsRuntime.FLAG_ENABLE_MULTIWORD_PREDICTIONS_FROM_USER_HISTORY,
+                GboardAiWritingToolsRuntime.FLAG_ENABLE_MULTIWORD_SUGGESTIONS_FROM_USER_HISTORY,
+                GboardAiWritingToolsRuntime.FLAG_PRESERVE_CONTEXT_IN_DYNAMIC_LM_COMPUTE_HISTORY,
+                GboardAiWritingToolsRuntime.FLAG_LEARNING_FOR_EDITOR_WITHOUT_AUTO_CORRECTION}) {
+            Assert.assertFalse(flag, GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(flag));
+            for (Boolean value : new Boolean[] {Boolean.FALSE, Boolean.TRUE}) {
+                Assert.assertSame(flag, value, GboardAiWritingToolsRuntime.computeOverrideValue(
+                        flag, value, serverSettings(true), official(true, true)));
+            }
+        }
+    }
+
+    @Test
     public void masterOffPreservesEveryStockResultIdentity() {
         Object original = Long.valueOf(3L);
 
@@ -65,7 +86,7 @@ public final class GboardAiWritingToolsRuntimeTest {
                 Boolean.FALSE,
                 settings,
                 writingToolsOff));
-        Assert.assertSame(Boolean.TRUE, GboardAiWritingToolsRuntime.computeOverrideValue(
+        Assert.assertSame(Boolean.FALSE, GboardAiWritingToolsRuntime.computeOverrideValue(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_WRITING_TOOLS_FOR_MINORS,
                 Boolean.FALSE,
                 settings,

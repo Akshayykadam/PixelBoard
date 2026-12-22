@@ -386,9 +386,9 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
         SpellCheckerTrainingCacheFlagReceiver trainingCacheReceiver =
                 new SpellCheckerTrainingCacheFlagReceiver();
         ShadowLog.clear();
-        Assert.assertSame(Boolean.TRUE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
+        Assert.assertSame(Boolean.FALSE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 trainingCacheReceiver, Boolean.FALSE));
-        Assert.assertEquals(1L, warningCount(
+        Assert.assertEquals(0L, warningCount(
                 "flag=enable_spell_checker_training_cache, original=Boolean(false), enforced=Boolean(true)"));
 
         // Non-boolean preserved
@@ -436,23 +436,23 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
                 GboardAiWritingToolsRuntime.FLAG_WRITING_HELPER_CHIP_IN_SPELLCHECKER));
         Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_SPELL_CHECKER_HIGHLIGHT_ON_WEB_INPUT));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_SPELL_CHECKER_TRAINING_CACHE));
 
         // Delight5 LM User History and Learning flags
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_PC_USER_HISTORY_NGRAM_COUNT));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_POPULATE_NGRAM_COUNT_WITH_CONTEXT));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_POPULATE_NGRAM_TIMESTAMP_IN_USER_HISTORY));
         Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_DYNAMIC_LM_UNIGRAM_CONTINUATION_SCORING));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_PRESERVE_CONTEXT_IN_DYNAMIC_LM_COMPUTE_HISTORY));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_MULTIWORD_PREDICTIONS_FROM_USER_HISTORY));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_MULTIWORD_SUGGESTIONS_FROM_USER_HISTORY));
         Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_DYNAMIC_LM_NOISE_FILTER));
@@ -894,6 +894,34 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
         Object enforced = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 receiver, Boolean.FALSE);
         Assert.assertEquals(Boolean.TRUE, enforced);
+    }
+
+    @Test
+    public void defaultsLeaveConsentAndScreenContextToGboard() {
+        Context context = RuntimeEnvironment.getApplication();
+        SharedPreferences prefs =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(context);
+        String[] keys = {"pref_key_writing_tools_opt_in", "pref_key_writing_tools_screen_context_opt_in",
+                "pref_key_writing_tools_screen_context_opt_in_v1", "pref_key_writing_tools_enable_pi_override"};
+        prefs.edit().clear().commit();
+        GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
+        Assert.assertTrue(prefs.contains("show_suggestion_strip"));
+        Assert.assertFalse(prefs.contains("jarvis_consent_history"));
+        for (String key : keys) {
+            Assert.assertFalse(key, prefs.contains(key));
+        }
+        for (boolean value : new boolean[] {false, true}) {
+            SharedPreferences.Editor editor = prefs.edit().putString("jarvis_consent_history", "existing");
+            for (String key : keys) {
+                editor.putBoolean(key, value);
+            }
+            editor.commit();
+            GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
+            Assert.assertEquals("existing", prefs.getString("jarvis_consent_history", null));
+            for (String key : keys) {
+                Assert.assertEquals(key, value, prefs.getBoolean(key, !value));
+            }
+        }
     }
 
     @Test

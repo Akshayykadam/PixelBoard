@@ -402,18 +402,6 @@ public final class GboardAiWritingToolsRuntime {
     static final String PREF_KEY_ENABLE_ENTITY_EXTRACTION =
             "enable_entity_extraction";
 
-    // Writing Tools & Jarvis consent preference keys
-    static final String PREF_KEY_JARVIS_CONSENT_HISTORY =
-            "jarvis_consent_history";
-    static final String PREF_KEY_WRITING_TOOLS_OPT_IN =
-            "pref_key_writing_tools_opt_in";
-    static final String PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN =
-            "pref_key_writing_tools_screen_context_opt_in";
-    static final String PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1 =
-            "pref_key_writing_tools_screen_context_opt_in_v1";
-    static final String PREF_KEY_WRITING_TOOLS_ENABLE_PI_OVERRIDE =
-            "pref_key_writing_tools_enable_pi_override";
-
     static final String ALL_LANGUAGES_ALLOWLIST_VALUE = "*";
     static final String MODELESS_SMART_EDIT_REGEX_VERSION = "v3";
     static final String RENAMED_GBOARD_PACKAGE =
@@ -464,14 +452,7 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_ENABLE_SPELL_CHECKER_EXTENSION.equals(flagName)
                 || FLAG_WRITING_HELPER_CHIP_IN_SPELLCHECKER.equals(flagName)
                 || FLAG_ENABLE_SPELL_CHECKER_HIGHLIGHT_ON_WEB_INPUT.equals(flagName)
-                || FLAG_ENABLE_SPELL_CHECKER_TRAINING_CACHE.equals(flagName)
-                || FLAG_ENABLE_PC_USER_HISTORY_NGRAM_COUNT.equals(flagName)
-                || FLAG_POPULATE_NGRAM_COUNT_WITH_CONTEXT.equals(flagName)
-                || FLAG_POPULATE_NGRAM_TIMESTAMP_IN_USER_HISTORY.equals(flagName)
-                || FLAG_ENABLE_MULTIWORD_PREDICTIONS_FROM_USER_HISTORY.equals(flagName)
-                || FLAG_ENABLE_MULTIWORD_SUGGESTIONS_FROM_USER_HISTORY.equals(flagName)
                 || FLAG_ENABLE_DYNAMIC_LM_UNIGRAM_CONTINUATION_SCORING.equals(flagName)
-                || FLAG_PRESERVE_CONTEXT_IN_DYNAMIC_LM_COMPUTE_HISTORY.equals(flagName)
                 || FLAG_ENABLE_DYNAMIC_LM_NOISE_FILTER.equals(flagName)
                 || FLAG_ENABLE_OOV_DEDUPLICATION.equals(flagName)
                 || FLAG_CONFIG_EXPRESSION.equals(flagName)
@@ -493,7 +474,6 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_IMMEDIATELY_END_DICTATION_ON_KEYBOARD_HIDDEN.equals(flagName)
                 || FLAG_POPULATE_SCORE_FOR_UNMATCHED_LITERAL_CANDIDATE.equals(flagName)
                 || FLAG_FIX_FIRST_AUTO_CORRECTION_COMMIT.equals(flagName)
-                || FLAG_LEARNING_FOR_EDITOR_WITHOUT_AUTO_CORRECTION.equals(flagName)
                 || FLAG_ENABLE_REVERT_AUTO_CORRECT_ON_PK.equals(flagName)
                 || FLAG_TRY_INITIALIZE_DECODER_AFTER_LM_LOADS.equals(flagName)
                 || FLAG_ENABLE_SPACE_TRANSPOSITION_POST_CORRECTION.equals(flagName)
@@ -837,12 +817,10 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_WRITING_TOOLS.equals(flagName)
                 || FLAG_WRITING_HELPER_ENABLE_TEXT_STYLIZATION_INTERNAL.equals(flagName)
                 || FLAG_WRITING_HELPER.equals(flagName)
-                || FLAG_ENABLE_WRITING_TOOLS_FOR_MINORS.equals(flagName)
                 || FLAG_ENABLE_WRITING_TOOLS_COOPERATIVE_MODE.equals(flagName)
                 || FLAG_WRITING_TOOLS_ENABLE_STABLE_ENTRANCE.equals(flagName)
                 || FLAG_ENABLE_WRITING_TOOLS_REPLACE_BUTTON.equals(flagName)
                 || FLAG_WRITING_TOOLS_REPLACE_BUTTON.equals(flagName)
-                || FLAG_WRITING_TOOLS_CONTEXT_OPT_IN.equals(flagName)
                 || FLAG_WRITING_HELPER_ON_SELECTED_TEXT.equals(flagName)
                 || FLAG_WRITING_TOOLS_USE_V2_LANDSCAPE_LAYOUT.equals(flagName)) {
             return Boolean.TRUE;
@@ -1112,27 +1090,7 @@ public final class GboardAiWritingToolsRuntime {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean(PREF_KEY_ENABLE_ENTITY_EXTRACTION, false);
             }
-            if (!prefs.contains(PREF_KEY_JARVIS_CONSENT_HISTORY)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putString(PREF_KEY_JARVIS_CONSENT_HISTORY, "Granted (Form)");
-            }
-            if (!prefs.contains(PREF_KEY_WRITING_TOOLS_OPT_IN)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_WRITING_TOOLS_OPT_IN, true);
-            }
-            if (!prefs.contains(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN, true);
-            }
-            if (!prefs.contains(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1, true);
-            }
-            if (!prefs.contains(PREF_KEY_WRITING_TOOLS_ENABLE_PI_OVERRIDE)
-                    || !prefs.getBoolean(PREF_KEY_WRITING_TOOLS_ENABLE_PI_OVERRIDE, true)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_WRITING_TOOLS_ENABLE_PI_OVERRIDE, true);
-            }
+            // Only Gboard's consent UI can establish consent and screen-context choices.
             if (editor != null) {
                 editor.commit();
             }
