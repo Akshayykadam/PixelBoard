@@ -46,8 +46,8 @@ Enjoy a fresh Material 3 Expressive design, rounded keys, Google Sans Flex typog
 - **In-Line AI Writing Assistant**: One-tap proofreading, grammar fixes via interactive suggestion chips, quick tone rewrite (*Professional*, *Casual*, *Concise*, *Emotive*), and free-cursor lock mode across every application.
 - **In-App Updater & Direct APK Sharing**: The signed PixelBoard APK can check for releases, show changelogs, download updates from Settings, and share the PixelBoard APK directly.
 - **Unlimited Translate & Undo**: Removes the built-in translator character cap and removes undo history limits so you can revert further back while editing.
-- **Clipboard Translate**: Copy text and open **Translate** from the keyboard toolbar. Review the translation, then tap **Insert** to put it into the current text field. Tap **Use clipboard** to translate another clip.
-- **Extended Clipboard Retention & Quick Clear**: Customizable retention duration (1 hour, 24 hours, 7 days, 30 days, or Never) with recent unpinned history expanded to 100 clips, quick clear-unpinned / clear-all buttons, floating screenshot chips, and local clipboard history updates on Samsung One UI and Vivo.
+- **Clipboard Translate**: In source builds with the [privacy changes](docs/privacy.md), open **Translate** and tap **Use clipboard** to load a clip. Review the translation before tapping **Insert**. Version 1.4.2 can load an eligible clip automatically when Translate opens.
+- **Extended Clipboard Retention & Quick Clear**: Customizable retention duration (1 hour, 24 hours, 7 days, 30 days, or Never). The source default is one hour for unpinned clips. Version 1.4.2 defaults to 24 hours. Options include up to 100 recent clips, quick clear, screenshot chips and local history updates on Samsung One UI and Vivo.
 - **Restored Frequent Emojis & Vibrant Previews**: Restores proper sorting for frequently used emojis, enables Google's expandable emoji search field and category strip, includes Super Insert, adjustable emoji sizes, and keeps candidate emojis at full opacity.
 - **Modern Spell Checker & Grammar Chips**: Interactive clickable suggestion chips, grammar checks, and native red squiggly underlines on misspelled words across all apps.
 - **Scan Text (Camera OCR)**: Direct camera viewfinder tool in the toolbar to capture and extract text directly at your cursor from real-world documents.
@@ -57,7 +57,7 @@ Enjoy a fresh Material 3 Expressive design, rounded keys, Google Sans Flex typog
 - **Side-by-Side Coexistence & Phenotype Baseline**: Installs as an independent package (`com.akshaykadam.pixelboard`) alongside stock Gboard with restored Phenotype baseline flags even when GMS sync is unavailable.
 
 > [!NOTE]
-> **Google Pixel Device Support**: Advanced on-device inference (**Private AICore / Astrea**) is available **only on Google Pixel devices**. Core **Rambler Natural Voice Typing**, **AI Writing Assistant**, proofreading, and tone rewrite work across all Android devices.
+> **Processing location** — Writing Tools defaults to the Gboard server. A Pixel device alone does not guarantee local processing. See [privacy and upgrade notes](docs/privacy.md).
 
 ---
 
@@ -113,7 +113,7 @@ PixelBoard features a clean, minimal preference screen modeled directly after th
 
 - **Enable AI Writing Tools**: Enables proofreading and rewriting from the keyboard features menu and supported suggestion strips.
 - **Support All Keyboards**: Extends AI writing assistance beyond English to all keyboard layouts.
-- **Inference Backend Type**: On supported hardware, select between `GBOARD_SERVER`, `PRIVATE_INFERENCE_AICORE`, and `PRIVATE_INFERENCE_ASTREA`.
+- **Writing Tools processing** defaults to `GBOARD_SERVER`. Advanced settings do not expose a backend selector.
 - **Enable Advanced Voice Typing**: Unlocks the *Rambler* dictation engine in Voice typing settings.
 - **In-App Updates**: The signed PixelBoard APK includes an updater for releases from GitHub.
 - **Expressive look**: Enable rounded keycaps, rounded top corners, and sunburst toolbar buttons.
@@ -226,7 +226,7 @@ GBoardMod/
 | **Root Required** | **No** (Standalone side-by-side coexistence) |
 
 > [!NOTE]
-> **Google Pixel Device Support**: Advanced on-device inference (**Private AICore / Astrea**) is available **only on Google Pixel devices**. Core **Rambler Natural Voice Typing**, **AI Writing Assistant**, proofreading, and tone rewrite work across all Android devices.
+> **Processing location** — Writing Tools defaults to the Gboard server. A Pixel device alone does not guarantee local processing. See [privacy and upgrade notes](docs/privacy.md).
 
 ---
 
