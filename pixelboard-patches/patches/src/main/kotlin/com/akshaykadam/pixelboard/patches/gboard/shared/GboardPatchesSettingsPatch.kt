@@ -43,6 +43,8 @@ import com.akshaykadam.pixelboard.patches.gboard.features.phenotype.gboardPhenot
 import com.akshaykadam.pixelboard.patches.gboard.features.translate.gboardTranslateLimitPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.themes.gboardCustomThemePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.undo.gboardUndoUnlimitedPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.ocr.gboardMultilingualOcrBytecodePatch
+import com.akshaykadam.pixelboard.patches.gboard.features.ocr.gboardMultilingualOcrResourcePatch
 
 internal val gboardPatchesSettingsPatch = resourcePatch(
     description = "Add Patches entry to the bottom of Gboard settings."
@@ -78,6 +80,8 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
         gboardTranslateLimitPatch,
         gboardCustomThemePatch,
         gboardUndoUnlimitedPatch,
+        gboardMultilingualOcrBytecodePatch,
+        gboardMultilingualOcrResourcePatch,
     )
 
     finalize {

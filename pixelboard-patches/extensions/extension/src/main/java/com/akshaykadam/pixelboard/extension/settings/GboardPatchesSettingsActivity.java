@@ -81,6 +81,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.VideoView;
 import com.akshaykadam.pixelboard.extension.advancedvoice.GboardAdvancedVoiceSettings;
+import com.akshaykadam.pixelboard.extension.ocr.GboardOcrSettingsFeature;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerSettings;
 import com.akshaykadam.pixelboard.extension.writingtools.GboardAiWritingToolsSettings;
 import java.io.File;
@@ -3270,6 +3271,20 @@ public final class GboardPatchesSettingsActivity extends Activity
         sections.add(new GboardPatchesSettingsContract.Section(
                 GboardSettingsText.get(context, R.string.gboard_patches_section_ui_keyboard),
                 uiRows));
+        GboardPatchesSettingsContract.Feature ocrFeature = resolveOcrSettingsFeature(context);
+        if (ocrFeature != null) {
+            String ocrSummary = ocrFeature instanceof GboardOcrSettingsFeature
+                    ? ((GboardOcrSettingsFeature) ocrFeature).buildRootSummary(context)
+                    : ocrFeature.getEntrySummary();
+            sections.add(new GboardPatchesSettingsContract.Section(
+                    ocrFeature.getEntryTitle(),
+                    Collections.singletonList(
+                            new GboardPatchesSettingsContract.NavigationRow(
+                                    ocrFeature.getEntryTitle(),
+                                    ocrSummary,
+                                    true,
+                                    () -> openFeature(ocrFeature)))));
+        }
 
         return new GboardPatchesSettingsContract.Screen(
                 GboardSettingsText.get(context, R.string.gboard_patches_activity_title),
@@ -3280,6 +3295,23 @@ public final class GboardPatchesSettingsActivity extends Activity
                 sections,
                 GboardPatchesSettingsContract.RefreshPolicy.none(),
                 GboardPatchesSettingsContract.PanelStyle.FLAT);
+    }
+
+    private GboardPatchesSettingsContract.Feature resolveOcrSettingsFeature(Context context) {
+        List<GboardPatchesSettingsContract.Feature> currentFeatures = features;
+        if (currentFeatures != null) {
+            for (GboardPatchesSettingsContract.Feature feature : currentFeatures) {
+                if (feature instanceof GboardOcrSettingsFeature) {
+                    return feature;
+                }
+            }
+        }
+        try {
+            return new GboardOcrSettingsFeature(context);
+        } catch (Throwable throwable) {
+            Log.w(TAG, "Failed to initialize OCR settings feature", throwable);
+            return null;
+        }
     }
 
     static GboardPatchesSettingsContract.Screen createRootScreen(
