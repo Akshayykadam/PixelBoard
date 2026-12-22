@@ -3119,24 +3119,8 @@ public final class GboardPatchesSettingsActivity extends Activity
         SharedPreferences voicePrefs = GboardAdvancedVoiceSettings.preferences(context);
         SharedPreferences patchesPrefs = GboardPatchesSettings.preferences(context);
 
-        if (writingPrefs != null) {
-            GboardAiWritingToolsSettings.ensureDefaults(writingPrefs);
-            if (!writingPrefs.getBoolean("pref_defaults_migrated_v4", false)) {
-                writingPrefs.edit()
-                        .putBoolean(GboardAiWritingToolsSettings.PREF_KEY_ENABLED, true)
-                        .putBoolean(GboardAiWritingToolsSettings.PREF_KEY_ALL_KEYBOARDS, true)
-                        .putBoolean("pref_defaults_migrated_v4", true)
-                        .apply();
-            }
-        }
-        if (voicePrefs != null) {
-            if (!voicePrefs.getBoolean("pref_defaults_migrated_v4", false)) {
-                voicePrefs.edit()
-                        .putBoolean(GboardAdvancedVoiceSettings.PREF_KEY_ENABLED, true)
-                        .putBoolean("pref_defaults_migrated_v4", true)
-                        .apply();
-            }
-        }
+        GboardAiWritingToolsSettings.ensureDefaults(writingPrefs);
+        GboardAdvancedVoiceSettings.ensureDefaults(voicePrefs);
         if (patchesPrefs != null) {
             GboardGoogleSansSettings.ensureDefaults(context, patchesPrefs);
             GboardUndoSettings.ensureDefaults(context, patchesPrefs);

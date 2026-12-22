@@ -18,6 +18,17 @@ public final class GboardAdvancedVoice1803RuntimeSettingsTest {
             "pref_advanced_voice_zh_tw_punctuation_enabled";
 
     @Test
+    public void initializationKeepsVoiceOptOutAcrossUpgrades() {
+        TestSharedPreferences preferences = new TestSharedPreferences();
+        preferences.values.put(ENABLED_KEY, Boolean.FALSE);
+        GboardAdvancedVoiceSettings.ensureDefaults(preferences);
+        GboardAdvancedVoiceSettings.ensureDefaults(preferences);
+        Assert.assertFalse(GboardAdvancedVoiceSettings.readEnabled(preferences));
+        Assert.assertEquals(GboardVoiceInputMode.STANDARD,
+                GboardAdvancedVoice1803RuntimeSettings.snapshotFromPreferences(preferences).effectiveMode);
+    }
+
+    @Test
     public void nullAndEmptyPreferencesDefaultEnabled() {
         GboardAdvancedVoice1803RuntimeSettings.Snapshot nullSnapshot =
                 GboardAdvancedVoice1803RuntimeSettings.snapshotFromPreferences(null);
