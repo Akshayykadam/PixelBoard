@@ -392,27 +392,8 @@ public final class GboardAiWritingToolsRuntime {
     static final String PROD_GBOARD_IMAGEN_SERVER_TARGET =
             "gboardimagen-pa.googleapis.com";
 
-    // Clipboard suggestion chips preference keys
-    static final String PREF_KEY_ENABLE_AUTO_PASTE_CHIPS =
-            "enable_auto_paste_chips";
-    static final String PREF_KEY_ENABLE_SCREENSHOT_IN_CLIPBOARD =
-            "enable_screenshot_in_clipboard";
-    static final String PREF_KEY_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE =
-            "clipboard_screenshot_enabled_at_least_once";
     static final String PREF_KEY_ENABLE_ENTITY_EXTRACTION =
             "enable_entity_extraction";
-
-    // Writing Tools & Jarvis consent preference keys
-    static final String PREF_KEY_JARVIS_CONSENT_HISTORY =
-            "jarvis_consent_history";
-    static final String PREF_KEY_WRITING_TOOLS_OPT_IN =
-            "pref_key_writing_tools_opt_in";
-    static final String PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN =
-            "pref_key_writing_tools_screen_context_opt_in";
-    static final String PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1 =
-            "pref_key_writing_tools_screen_context_opt_in_v1";
-    static final String PREF_KEY_WRITING_TOOLS_ENABLE_PI_OVERRIDE =
-            "pref_key_writing_tools_enable_pi_override";
 
     static final String ALL_LANGUAGES_ALLOWLIST_VALUE = "*";
     static final String MODELESS_SMART_EDIT_REGEX_VERSION = "v3";
@@ -464,14 +445,7 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_ENABLE_SPELL_CHECKER_EXTENSION.equals(flagName)
                 || FLAG_WRITING_HELPER_CHIP_IN_SPELLCHECKER.equals(flagName)
                 || FLAG_ENABLE_SPELL_CHECKER_HIGHLIGHT_ON_WEB_INPUT.equals(flagName)
-                || FLAG_ENABLE_SPELL_CHECKER_TRAINING_CACHE.equals(flagName)
-                || FLAG_ENABLE_PC_USER_HISTORY_NGRAM_COUNT.equals(flagName)
-                || FLAG_POPULATE_NGRAM_COUNT_WITH_CONTEXT.equals(flagName)
-                || FLAG_POPULATE_NGRAM_TIMESTAMP_IN_USER_HISTORY.equals(flagName)
-                || FLAG_ENABLE_MULTIWORD_PREDICTIONS_FROM_USER_HISTORY.equals(flagName)
-                || FLAG_ENABLE_MULTIWORD_SUGGESTIONS_FROM_USER_HISTORY.equals(flagName)
                 || FLAG_ENABLE_DYNAMIC_LM_UNIGRAM_CONTINUATION_SCORING.equals(flagName)
-                || FLAG_PRESERVE_CONTEXT_IN_DYNAMIC_LM_COMPUTE_HISTORY.equals(flagName)
                 || FLAG_ENABLE_DYNAMIC_LM_NOISE_FILTER.equals(flagName)
                 || FLAG_ENABLE_OOV_DEDUPLICATION.equals(flagName)
                 || FLAG_CONFIG_EXPRESSION.equals(flagName)
@@ -493,7 +467,6 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_IMMEDIATELY_END_DICTATION_ON_KEYBOARD_HIDDEN.equals(flagName)
                 || FLAG_POPULATE_SCORE_FOR_UNMATCHED_LITERAL_CANDIDATE.equals(flagName)
                 || FLAG_FIX_FIRST_AUTO_CORRECTION_COMMIT.equals(flagName)
-                || FLAG_LEARNING_FOR_EDITOR_WITHOUT_AUTO_CORRECTION.equals(flagName)
                 || FLAG_ENABLE_REVERT_AUTO_CORRECT_ON_PK.equals(flagName)
                 || FLAG_TRY_INITIALIZE_DECODER_AFTER_LM_LOADS.equals(flagName)
                 || FLAG_ENABLE_SPACE_TRANSPOSITION_POST_CORRECTION.equals(flagName)
@@ -505,7 +478,6 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_CONFIG_OCR.equals(flagName)
                 || FLAG_ENABLE_CAMERA_PERMISSION_OVERLAY.equals(flagName)
                 || FLAG_OCR_PASSWORD_ALLOWLIST.equals(flagName)
-                || FLAG_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE.equals(flagName)
                 || FLAG_ENABLE_CLIPBOARD_IMAGE_SUGGESTION.equals(flagName)
                 || FLAG_ENABLE_SCREENSHOT_NOTIFICATION_FLOW.equals(flagName)
                 || FLAG_ENABLE_SCREENSHOT_CHIP.equals(flagName)
@@ -611,11 +583,6 @@ public final class GboardAiWritingToolsRuntime {
                     && originalResult instanceof Long) {
                 return ENFORCED_WRITING_HELPER_INPUT_WORDS_LIMIT;
             }
-            if ((FLAG_WRITING_HELPER_SERVER_TARGET.equals(flagName)
-                    || FLAG_GBOARD_IMAGEN_API_HOST.equals(flagName))
-                    && originalResult instanceof String) {
-                return PROD_GBOARD_IMAGEN_SERVER_TARGET;
-            }
             if ((FLAG_ENABLED_OCR_LANGUAGE_TAGS.equals(flagName)
                     || FLAG_FAST_ACCESS_BAR_APP_WHITELIST.equals(flagName)
                     || FLAG_ENABLE_EMOJIFY_LANGUAGE_TAGS.equals(flagName)
@@ -719,6 +686,10 @@ public final class GboardAiWritingToolsRuntime {
                 return target;
             }
             if (context == null) {
+                // We cannot check the saved backend yet. Keep Gboard's own endpoints.
+                if (isWritingToolsHost(flagName)) {
+                    return originalResult;
+                }
                 GboardAiWritingToolsSettings.Snapshot defaultSettings =
                         GboardAiWritingToolsSettings.snapshot(null);
                 return computeOverrideValue(
@@ -754,6 +725,11 @@ public final class GboardAiWritingToolsRuntime {
         }
     }
 
+    private static boolean isWritingToolsHost(String flagName) {
+        return FLAG_WRITING_HELPER_SERVER_TARGET.equals(flagName)
+                || FLAG_GBOARD_IMAGEN_API_HOST.equals(flagName);
+    }
+
     static Object computeOverrideValue(String flagName, Object originalResult,
             GboardAiWritingToolsSettings.Snapshot settings,
             GboardAiWritingToolsOfficialPreferences.Snapshot officialPreferences) {
@@ -779,8 +755,7 @@ public final class GboardAiWritingToolsRuntime {
                 && GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER.equals(
                         settings.backendType)
                 && originalResult instanceof String) {
-            if (FLAG_WRITING_HELPER_SERVER_TARGET.equals(flagName)
-                    || FLAG_GBOARD_IMAGEN_API_HOST.equals(flagName)) {
+            if (isWritingToolsHost(flagName)) {
                 return PROD_GBOARD_IMAGEN_SERVER_TARGET;
             }
             if (FLAG_WRITING_HELPER_MODEL_VERSION.equals(flagName)
@@ -837,12 +812,10 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_WRITING_TOOLS.equals(flagName)
                 || FLAG_WRITING_HELPER_ENABLE_TEXT_STYLIZATION_INTERNAL.equals(flagName)
                 || FLAG_WRITING_HELPER.equals(flagName)
-                || FLAG_ENABLE_WRITING_TOOLS_FOR_MINORS.equals(flagName)
                 || FLAG_ENABLE_WRITING_TOOLS_COOPERATIVE_MODE.equals(flagName)
                 || FLAG_WRITING_TOOLS_ENABLE_STABLE_ENTRANCE.equals(flagName)
                 || FLAG_ENABLE_WRITING_TOOLS_REPLACE_BUTTON.equals(flagName)
                 || FLAG_WRITING_TOOLS_REPLACE_BUTTON.equals(flagName)
-                || FLAG_WRITING_TOOLS_CONTEXT_OPT_IN.equals(flagName)
                 || FLAG_WRITING_HELPER_ON_SELECTED_TEXT.equals(flagName)
                 || FLAG_WRITING_TOOLS_USE_V2_LANDSCAPE_LAYOUT.equals(flagName)) {
             return Boolean.TRUE;
@@ -1060,83 +1033,53 @@ public final class GboardAiWritingToolsRuntime {
     static void initializeDefaultPreferences(Context context) {
         try {
             GboardAiWritingToolsSettings.ensureDefaults(context);
-            android.content.SharedPreferences prefs =
-                    android.preference.PreferenceManager.getDefaultSharedPreferences(context);
-            android.content.SharedPreferences.Editor editor = null;
-            if (!prefs.contains("pref_key_enable_emoji_suggestion")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("pref_key_enable_emoji_suggestion", true);
-            }
-            if (!prefs.contains("enable_fast_access_bar")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("enable_fast_access_bar", true);
-            }
-            if (!prefs.contains("enable_emojify")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("enable_emojify", true);
-            }
-            if (!prefs.contains("spellchecker_enable_chips_ui")
-                    || !prefs.getBoolean("spellchecker_enable_chips_ui", false)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("spellchecker_enable_chips_ui", true);
-            }
-            if (!prefs.getBoolean("enable_mark_misspelled_words", false)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("enable_mark_misspelled_words", true);
-            }
-            if (!prefs.contains("pref_key_enable_grammar_checker")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("pref_key_enable_grammar_checker", true);
-            }
-            if (!prefs.contains("pref_key_auto_correction")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("pref_key_auto_correction", true);
-            }
-            if (!prefs.contains("show_suggestion_strip")) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean("show_suggestion_strip", true);
-            }
-            if (!prefs.contains(PREF_KEY_ENABLE_AUTO_PASTE_CHIPS)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_ENABLE_AUTO_PASTE_CHIPS, true);
-            }
-            if (!prefs.contains(PREF_KEY_ENABLE_SCREENSHOT_IN_CLIPBOARD)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_ENABLE_SCREENSHOT_IN_CLIPBOARD, true);
-            }
-            if (!prefs.contains(PREF_KEY_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE, true);
-            }
-            if (!prefs.contains(PREF_KEY_ENABLE_ENTITY_EXTRACTION)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_ENABLE_ENTITY_EXTRACTION, false);
-            }
-            if (!prefs.contains(PREF_KEY_JARVIS_CONSENT_HISTORY)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putString(PREF_KEY_JARVIS_CONSENT_HISTORY, "Granted (Form)");
-            }
-            if (!prefs.contains(PREF_KEY_WRITING_TOOLS_OPT_IN)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_WRITING_TOOLS_OPT_IN, true);
-            }
-            if (!prefs.contains(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN, true);
-            }
-            if (!prefs.contains(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_WRITING_TOOLS_SCREEN_CONTEXT_OPT_IN_V1, true);
-            }
-            if (!prefs.contains(PREF_KEY_WRITING_TOOLS_ENABLE_PI_OVERRIDE)
-                    || !prefs.getBoolean(PREF_KEY_WRITING_TOOLS_ENABLE_PI_OVERRIDE, true)) {
-                if (editor == null) editor = prefs.edit();
-                editor.putBoolean(PREF_KEY_WRITING_TOOLS_ENABLE_PI_OVERRIDE, true);
-            }
-            if (editor != null) {
-                editor.commit();
-            }
+            initializeStockDefaults(android.preference.PreferenceManager.getDefaultSharedPreferences(context));
         } catch (Throwable ignored) {
+        }
+    }
+
+    // Leave consent history, screen context and clipboard opt-ins to the user's settings.
+    static void initializeStockDefaults(android.content.SharedPreferences prefs) {
+        android.content.SharedPreferences.Editor editor = null;
+        if (!prefs.contains("pref_key_enable_emoji_suggestion")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("pref_key_enable_emoji_suggestion", true);
+        }
+        if (!prefs.contains("enable_fast_access_bar")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("enable_fast_access_bar", true);
+        }
+        if (!prefs.contains("enable_emojify")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("enable_emojify", true);
+        }
+        if (!prefs.contains("spellchecker_enable_chips_ui")
+                || !prefs.getBoolean("spellchecker_enable_chips_ui", false)) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("spellchecker_enable_chips_ui", true);
+        }
+        if (!prefs.getBoolean("enable_mark_misspelled_words", false)) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("enable_mark_misspelled_words", true);
+        }
+        if (!prefs.contains("pref_key_enable_grammar_checker")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("pref_key_enable_grammar_checker", true);
+        }
+        if (!prefs.contains("pref_key_auto_correction")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("pref_key_auto_correction", true);
+        }
+        if (!prefs.contains("show_suggestion_strip")) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean("show_suggestion_strip", true);
+        }
+        if (!prefs.contains(PREF_KEY_ENABLE_ENTITY_EXTRACTION)) {
+            if (editor == null) editor = prefs.edit();
+            editor.putBoolean(PREF_KEY_ENABLE_ENTITY_EXTRACTION, false);
+        }
+        if (editor != null) {
+            editor.commit();
         }
     }
 

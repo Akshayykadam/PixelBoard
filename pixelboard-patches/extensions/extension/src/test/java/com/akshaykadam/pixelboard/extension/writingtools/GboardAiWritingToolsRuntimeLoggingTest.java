@@ -386,9 +386,9 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
         SpellCheckerTrainingCacheFlagReceiver trainingCacheReceiver =
                 new SpellCheckerTrainingCacheFlagReceiver();
         ShadowLog.clear();
-        Assert.assertSame(Boolean.TRUE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
+        Assert.assertSame(Boolean.FALSE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 trainingCacheReceiver, Boolean.FALSE));
-        Assert.assertEquals(1L, warningCount(
+        Assert.assertEquals(0L, warningCount(
                 "flag=enable_spell_checker_training_cache, original=Boolean(false), enforced=Boolean(true)"));
 
         // Non-boolean preserved
@@ -436,23 +436,23 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
                 GboardAiWritingToolsRuntime.FLAG_WRITING_HELPER_CHIP_IN_SPELLCHECKER));
         Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_SPELL_CHECKER_HIGHLIGHT_ON_WEB_INPUT));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_SPELL_CHECKER_TRAINING_CACHE));
 
         // Delight5 LM User History and Learning flags
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_PC_USER_HISTORY_NGRAM_COUNT));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_POPULATE_NGRAM_COUNT_WITH_CONTEXT));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_POPULATE_NGRAM_TIMESTAMP_IN_USER_HISTORY));
         Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_DYNAMIC_LM_UNIGRAM_CONTINUATION_SCORING));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_PRESERVE_CONTEXT_IN_DYNAMIC_LM_COMPUTE_HISTORY));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_MULTIWORD_PREDICTIONS_FROM_USER_HISTORY));
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_MULTIWORD_SUGGESTIONS_FROM_USER_HISTORY));
         Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_DYNAMIC_LM_NOISE_FILTER));
@@ -530,7 +530,7 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
                 GboardAiWritingToolsRuntime.FLAG_OCR_PASSWORD_ALLOWLIST));
 
         // Clipboard Screenshot & Image Floating Banner flags
-        Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
+        Assert.assertFalse(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_CLIPBOARD_SCREENSHOT_ENABLED_AT_LEAST_ONCE));
         Assert.assertTrue(GboardAiWritingToolsRuntime.isStockPhenotypeEnforcedFlag(
                 GboardAiWritingToolsRuntime.FLAG_ENABLE_CLIPBOARD_IMAGE_SUGGESTION));
@@ -870,21 +870,37 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
     }
 
     @Test
-    public void writingHelperServerTargetEnforcesProduction() throws Exception {
-        WritingHelperServerTargetFlagReceiver receiver =
-                new WritingHelperServerTargetFlagReceiver();
-        Object enforced = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
-                receiver, "other-host.googleapis.com");
-        Assert.assertEquals("gboardimagen-pa.googleapis.com", enforced);
-    }
-
-    @Test
-    public void gboardImagenApiHostEnforcesProduction() throws Exception {
-        GboardImagenApiHostFlagReceiver receiver =
-                new GboardImagenApiHostFlagReceiver();
-        Object enforced = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
-                receiver, "other-host.googleapis.com");
-        Assert.assertEquals("gboardimagen-pa.googleapis.com", enforced);
+    public void hostFlagsRespectWritingToolsAndBackendSettings() throws Exception {
+        Context context = new ContextWrapper(RuntimeEnvironment.getApplication()) {
+            @Override public String getPackageName() {
+                return GboardAiWritingToolsRuntime.RENAMED_GBOARD_PACKAGE;
+            }
+        };
+        staticField("applicationContext").set(null, context);
+        SharedPreferences prefs = GboardAiWritingToolsSettings.preferences(context);
+        String original = "stock.invalid";
+        try {
+            for (boolean enabled : new boolean[] {false, true}) {
+                for (String backend : new String[] {
+                        GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER,
+                        GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE,
+                        GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_ASTREA}) {
+                    Assert.assertTrue(prefs.edit()
+                            .putBoolean(GboardAiWritingToolsSettings.PREF_KEY_ENABLED, enabled)
+                            .putString(GboardAiWritingToolsSettings.PREF_KEY_BACKEND_TYPE, backend)
+                            .commit());
+                    boolean server = enabled
+                            && GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER.equals(backend);
+                    for (Object receiver : new Object[] {new WritingHelperServerTargetFlagReceiver(),
+                            new GboardImagenApiHostFlagReceiver()}) {
+                        Assert.assertEquals(server ? "gboardimagen-pa.googleapis.com" : original,
+                                GboardAiWritingToolsRuntime.applyOverriddenFlagValue(receiver, original));
+                    }
+                }
+            }
+        } finally {
+            prefs.edit().clear().commit();
+        }
     }
 
     @Test
@@ -904,9 +920,9 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
         prefs.edit().clear().commit();
 
         GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
-        Assert.assertTrue(prefs.getBoolean("enable_auto_paste_chips", false));
-        Assert.assertTrue(prefs.getBoolean("enable_screenshot_in_clipboard", false));
-        Assert.assertTrue(prefs.getBoolean("clipboard_screenshot_enabled_at_least_once", false));
+        Assert.assertFalse(prefs.contains("enable_auto_paste_chips"));
+        Assert.assertFalse(prefs.contains("enable_screenshot_in_clipboard"));
+        Assert.assertFalse(prefs.contains("clipboard_screenshot_enabled_at_least_once"));
         Assert.assertFalse(prefs.getBoolean("enable_entity_extraction", true));
 
         prefs.edit().putBoolean("enable_entity_extraction", true).commit();

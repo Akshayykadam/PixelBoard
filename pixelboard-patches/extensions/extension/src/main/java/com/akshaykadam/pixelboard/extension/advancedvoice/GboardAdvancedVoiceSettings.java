@@ -30,10 +30,8 @@ public final class GboardAdvancedVoiceSettings {
         }
         SharedPreferences.Editor editor = preferences.edit();
         boolean changed = false;
-        if (!preferences.contains(PREF_KEY_ENABLED)
-                || !preferences.getBoolean("pref_defaults_migrated_v3", false)) {
-            editor.putBoolean(PREF_KEY_ENABLED, true);
-            editor.putBoolean("pref_defaults_migrated_v3", true);
+        if (!preferences.contains(PREF_KEY_ENABLED)) {
+            editor.putBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED);
             changed = true;
         }
         if (!preferences.contains(PREF_KEY_BACKEND)) {

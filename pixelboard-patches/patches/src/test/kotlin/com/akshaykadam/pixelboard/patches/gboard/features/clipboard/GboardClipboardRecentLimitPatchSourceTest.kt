@@ -61,30 +61,20 @@ class GboardClipboardRecentLimitPatchSourceTest {
     }
 
     @Test
-    fun `default retention patch makes Gboard's unset retention 24 hours`() {
-        val source = read(
-            "patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/" +
-                "features/clipboard/GboardClipboardDefaultRetentionPatch.kt",
-        )
-        assertTrue(source.contains("private const val STOCK_DEFAULT_RETENTION_HOURS = \"1\""))
-        assertTrue(source.contains("private const val DEFAULT_RETENTION_HOURS = \"24\""))
-        assertTrue(source.contains("private const val CLIPBOARD_HISTORY_RETENTION_KEY = 0x7f140914"))
-        assertTrue(source.contains("private const val CLIPBOARD_HISTORY_RETENTION_KEY_1863 = 0x7f1408fb"))
-        assertTrue(source.contains("CLIPBOARD_RETENTION_GETTER_1863"))
-        assertTrue(source.contains("\"Lfqr;\",\n    \"a\",\n    listOf(\"Landroid/content/Context;\"),\n    \"J\","))
-
+    fun `keep stock clipboard defaults until the user chooses otherwise`() {
         val settings = read(
             "patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/" +
                 "shared/GboardPatchesSettingsPatch.kt",
         )
-        assertTrue(settings.contains("        gboardClipboardDefaultRetentionPatch,\n"))
+        assertTrue(!settings.contains("gboardClipboardDefaultRetentionPatch"))
+        assertTrue(!settings.contains("applyClipboardXmlOverride"))
 
         // The extension's default must match, so the settings page and keyboard agree.
         val extensionSettings = read(
             "extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/" +
                 "clipboard/GboardClipboardHistorySettings.java",
         )
-        assertTrue(extensionSettings.contains("DEFAULT_DURATION = DURATION_24_HOURS;"))
+        assertTrue(extensionSettings.contains("DEFAULT_DURATION = DURATION_1_HOUR;"))
     }
 
     @Test

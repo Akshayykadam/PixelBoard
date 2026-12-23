@@ -15,6 +15,25 @@ import java.util.List;
 public class ReleaseInfoTest {
 
     @Test
+    public void requireOfficialVersionedReleaseAssetIncludingCachedMetadata() {
+        String base = "https://github.com/Akshayykadam/PixelBoard/releases";
+        String name = "PixelBoard-1.4.2.apk";
+        String url = base + "/download/1.4.2/" + name;
+        Assert.assertTrue(ReleaseInfo.isReleaseApk("1.4.2", name, url));
+        Assert.assertTrue(ReleaseInfo.isReleaseApk("v1.4.2", name, base + "/download/v1.4.2/" + name));
+        Assert.assertFalse(ReleaseInfo.isReleaseApk("1.4.2", "other.apk", url));
+        Assert.assertFalse(ReleaseInfo.isReleaseApk("1.4.3", name, url));
+        Assert.assertFalse(ReleaseInfo.isReleaseApk("1.4.2", name, url.replace("https:", "http:")));
+        Assert.assertFalse(ReleaseInfo.isReleaseApk("1.4.2", name, url + "?other"));
+        Assert.assertFalse(new ReleaseInfo("1.4.2", "", "", "", "",
+                url.replace("github.com", "example.org"), name, 1).hasApkAsset());
+        Assert.assertEquals(base, ReleaseInfo.safeReleasePage(url));
+        Assert.assertEquals(base, ReleaseInfo.safeReleasePage(null));
+        Assert.assertEquals(base, ReleaseInfo.safeReleasePage("https://example.org"));
+        Assert.assertEquals(base + "/tag/1.4.2", ReleaseInfo.safeReleasePage(base + "/tag/1.4.2"));
+    }
+
+    @Test
     public void versionCleaningHandlesVPrefixAndWhitespace() {
         Assert.assertEquals("1.3.0", ReleaseInfo.cleanVersion("v1.3.0"));
         Assert.assertEquals("1.3.0", ReleaseInfo.cleanVersion("V1.3.0"));

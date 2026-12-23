@@ -10,8 +10,6 @@ public final class GboardAiWritingToolsSettings {
             "pref_ai_writing_tools_all_keyboards_enabled";
     public static final String PREF_KEY_BACKEND_TYPE =
             "pref_ai_writing_tools_backend_type";
-    public static final String PREF_KEY_BACKEND_RESET_MIGRATED =
-            "pref_backend_force_server_v2";
     public static final String PREF_KEY_V2_ENABLED =
             "pref_ai_writing_tools_v2_enabled";
     public static final String BACKEND_GBOARD_SERVER = "GBOARD_SERVER";
@@ -65,21 +63,17 @@ public final class GboardAiWritingToolsSettings {
             editor = preferences.edit();
             editor.putBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED);
         }
-        if (!preferences.contains(PREF_KEY_ALL_KEYBOARDS)
-                || !preferences.getBoolean("pref_defaults_migrated_v3", false)) {
+        if (!preferences.contains(PREF_KEY_ALL_KEYBOARDS)) {
             if (editor == null) {
                 editor = preferences.edit();
             }
             editor.putBoolean(PREF_KEY_ALL_KEYBOARDS, DEFAULT_ALL_KEYBOARDS);
-            editor.putBoolean("pref_defaults_migrated_v3", true);
         }
-        if (!DEFAULT_BACKEND_TYPE.equals(preferences.getString(PREF_KEY_BACKEND_TYPE, null))
-                || !preferences.getBoolean(PREF_KEY_BACKEND_RESET_MIGRATED, false)) {
+        if (!preferences.contains(PREF_KEY_BACKEND_TYPE)) {
             if (editor == null) {
                 editor = preferences.edit();
             }
             editor.putString(PREF_KEY_BACKEND_TYPE, DEFAULT_BACKEND_TYPE);
-            editor.putBoolean(PREF_KEY_BACKEND_RESET_MIGRATED, true);
         }
         if (!preferences.getBoolean("pref_v2_force_disabled_v1", false)) {
             if (editor == null) {

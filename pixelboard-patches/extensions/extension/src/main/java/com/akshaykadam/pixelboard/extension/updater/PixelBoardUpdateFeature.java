@@ -148,7 +148,7 @@ public final class PixelBoardUpdateFeature implements GboardPatchesSettingsContr
                                 GboardPatchesSettingsContract.refresh(host);
                             });
                         } else {
-                            PixelBoardUpdateManager.openReleasePage(context, targetRelease.getApkDownloadUrl());
+                            PixelBoardUpdateManager.openReleasePage(context, targetRelease.getHtmlUrl());
                         }
                     }));
 
