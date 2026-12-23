@@ -148,6 +148,32 @@ public final class GboardAiWritingToolsRuntimeTest {
     }
 
     @Test
+    public void hostOverridesOnlyApplyToEnabledServerProcessingInPixelBoard() {
+        String original = "stock.invalid";
+        String renamed = GboardAiWritingToolsRuntime.RENAMED_GBOARD_PACKAGE;
+        for (String flag : new String[] {GboardAiWritingToolsRuntime.FLAG_WRITING_HELPER_SERVER_TARGET,
+                GboardAiWritingToolsRuntime.FLAG_GBOARD_IMAGEN_API_HOST}) {
+            for (boolean enabled : new boolean[] {false, true}) {
+                for (String backend : new String[] {
+                        GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER,
+                        GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE,
+                        GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_ASTREA}) {
+                    GboardAiWritingToolsSettings.Snapshot selected = settings(enabled, true, backend);
+                    boolean server = enabled
+                            && GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER.equals(backend);
+                    Assert.assertEquals(server ? "gboardimagen-pa.googleapis.com" : original,
+                            GboardAiWritingToolsRuntime.computeOverrideValue(
+                                    flag, original, selected, null, renamed));
+                    Assert.assertSame(original, GboardAiWritingToolsRuntime.computeOverrideValue(
+                            flag, original, selected, null, "com.google.android.inputmethod.latin"));
+                    Assert.assertSame(Boolean.FALSE, GboardAiWritingToolsRuntime.computeOverrideValue(
+                            flag, Boolean.FALSE, selected, null, renamed));
+                }
+            }
+        }
+    }
+
+    @Test
     public void renamedServerPackageUsesModelConfigs() {
         GboardAiWritingToolsSettings.Snapshot settings = serverSettings(false);
 

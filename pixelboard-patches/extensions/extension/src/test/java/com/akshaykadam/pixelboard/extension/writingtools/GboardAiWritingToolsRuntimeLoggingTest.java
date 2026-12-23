@@ -870,21 +870,37 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
     }
 
     @Test
-    public void writingHelperServerTargetEnforcesProduction() throws Exception {
-        WritingHelperServerTargetFlagReceiver receiver =
-                new WritingHelperServerTargetFlagReceiver();
-        Object enforced = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
-                receiver, "other-host.googleapis.com");
-        Assert.assertEquals("gboardimagen-pa.googleapis.com", enforced);
-    }
-
-    @Test
-    public void gboardImagenApiHostEnforcesProduction() throws Exception {
-        GboardImagenApiHostFlagReceiver receiver =
-                new GboardImagenApiHostFlagReceiver();
-        Object enforced = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
-                receiver, "other-host.googleapis.com");
-        Assert.assertEquals("gboardimagen-pa.googleapis.com", enforced);
+    public void hostFlagsRespectWritingToolsAndBackendSettings() throws Exception {
+        Context context = new ContextWrapper(RuntimeEnvironment.getApplication()) {
+            @Override public String getPackageName() {
+                return GboardAiWritingToolsRuntime.RENAMED_GBOARD_PACKAGE;
+            }
+        };
+        staticField("applicationContext").set(null, context);
+        SharedPreferences prefs = GboardAiWritingToolsSettings.preferences(context);
+        String original = "stock.invalid";
+        try {
+            for (boolean enabled : new boolean[] {false, true}) {
+                for (String backend : new String[] {
+                        GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER,
+                        GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE,
+                        GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_ASTREA}) {
+                    Assert.assertTrue(prefs.edit()
+                            .putBoolean(GboardAiWritingToolsSettings.PREF_KEY_ENABLED, enabled)
+                            .putString(GboardAiWritingToolsSettings.PREF_KEY_BACKEND_TYPE, backend)
+                            .commit());
+                    boolean server = enabled
+                            && GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER.equals(backend);
+                    for (Object receiver : new Object[] {new WritingHelperServerTargetFlagReceiver(),
+                            new GboardImagenApiHostFlagReceiver()}) {
+                        Assert.assertEquals(server ? "gboardimagen-pa.googleapis.com" : original,
+                                GboardAiWritingToolsRuntime.applyOverriddenFlagValue(receiver, original));
+                    }
+                }
+            }
+        } finally {
+            prefs.edit().clear().commit();
+        }
     }
 
     @Test

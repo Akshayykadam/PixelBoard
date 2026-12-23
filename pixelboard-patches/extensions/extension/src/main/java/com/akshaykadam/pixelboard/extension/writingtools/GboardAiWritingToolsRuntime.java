@@ -583,11 +583,6 @@ public final class GboardAiWritingToolsRuntime {
                     && originalResult instanceof Long) {
                 return ENFORCED_WRITING_HELPER_INPUT_WORDS_LIMIT;
             }
-            if ((FLAG_WRITING_HELPER_SERVER_TARGET.equals(flagName)
-                    || FLAG_GBOARD_IMAGEN_API_HOST.equals(flagName))
-                    && originalResult instanceof String) {
-                return PROD_GBOARD_IMAGEN_SERVER_TARGET;
-            }
             if ((FLAG_ENABLED_OCR_LANGUAGE_TAGS.equals(flagName)
                     || FLAG_FAST_ACCESS_BAR_APP_WHITELIST.equals(flagName)
                     || FLAG_ENABLE_EMOJIFY_LANGUAGE_TAGS.equals(flagName)
@@ -691,6 +686,10 @@ public final class GboardAiWritingToolsRuntime {
                 return target;
             }
             if (context == null) {
+                // We cannot check the saved backend yet. Keep Gboard's own endpoints.
+                if (isWritingToolsHost(flagName)) {
+                    return originalResult;
+                }
                 GboardAiWritingToolsSettings.Snapshot defaultSettings =
                         GboardAiWritingToolsSettings.snapshot(null);
                 return computeOverrideValue(
@@ -726,6 +725,11 @@ public final class GboardAiWritingToolsRuntime {
         }
     }
 
+    private static boolean isWritingToolsHost(String flagName) {
+        return FLAG_WRITING_HELPER_SERVER_TARGET.equals(flagName)
+                || FLAG_GBOARD_IMAGEN_API_HOST.equals(flagName);
+    }
+
     static Object computeOverrideValue(String flagName, Object originalResult,
             GboardAiWritingToolsSettings.Snapshot settings,
             GboardAiWritingToolsOfficialPreferences.Snapshot officialPreferences) {
@@ -751,8 +755,7 @@ public final class GboardAiWritingToolsRuntime {
                 && GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER.equals(
                         settings.backendType)
                 && originalResult instanceof String) {
-            if (FLAG_WRITING_HELPER_SERVER_TARGET.equals(flagName)
-                    || FLAG_GBOARD_IMAGEN_API_HOST.equals(flagName)) {
+            if (isWritingToolsHost(flagName)) {
                 return PROD_GBOARD_IMAGEN_SERVER_TARGET;
             }
             if (FLAG_WRITING_HELPER_MODEL_VERSION.equals(flagName)
