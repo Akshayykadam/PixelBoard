@@ -210,7 +210,7 @@ public final class GboardExpressiveLookRuntime {
             Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
     private static final Map<View, Targets> targetsByRoot =
             Collections.synchronizedMap(new WeakHashMap<View, Targets>());
-    private static final Map<View, Boolean> activeKeyboardViews =
+    private static final Map<View, Boolean> activeKeyboardRoots =
             Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
     private static final Map<View, Boolean> keyPressStates =
             Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
@@ -428,11 +428,13 @@ public final class GboardExpressiveLookRuntime {
                 || view.getWidth() == 0 || view.getHeight() == 0) {
             return;
         }
-        if (Boolean.TRUE.equals(activeKeyboardViews.get(view))) {
+        // ?123 and ABC can replace or reattach the key grid within the same IME window.
+        // Only the window's first grid should slide in.
+        View root = view.getRootView();
+        if (activeKeyboardRoots.put(root, Boolean.TRUE) != null) {
             return;
         }
-        activeKeyboardViews.put(view, Boolean.TRUE);
-        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
             }
@@ -440,7 +442,7 @@ public final class GboardExpressiveLookRuntime {
             @Override
             public void onViewDetachedFromWindow(View v) {
                 v.removeOnAttachStateChangeListener(this);
-                activeKeyboardViews.remove(v);
+                activeKeyboardRoots.remove(v);
             }
         });
         if (!GboardExpressiveLookSettings.isKeyBounceEnabled(view.getContext())

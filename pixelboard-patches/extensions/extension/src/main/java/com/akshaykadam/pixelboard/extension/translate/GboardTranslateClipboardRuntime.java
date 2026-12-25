@@ -26,6 +26,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.akshaykadam.pixelboard.extension.R;
+import com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardSettingsText;
 
 import java.lang.ref.WeakReference;
@@ -65,14 +66,17 @@ public final class GboardTranslateClipboardRuntime {
         try {
             EditText editor = getTranslationEditor(keyboard);
             Session previous = sessions.get(extension);
-            if (previous != null && !previous.closed && previous.editor.get() == editor) {
+            boolean enabled = editor != null && Boolean.TRUE.equals(clipboardAllowed.get(keyboard))
+                    && GboardPatchesSettings.isTranslateClipboardEnabled(
+                            GboardPatchesSettings.preferences(editor.getContext()));
+            if (enabled && previous != null && !previous.closed && previous.editor.get() == editor) {
                 return;
             }
             if (previous != null) {
                 sessions.remove(extension);
                 previous.close();
             }
-            if (editor == null || !Boolean.TRUE.equals(clipboardAllowed.get(keyboard))) {
+            if (!enabled) {
                 return;
             }
             Method commit = extension.getClass().getDeclaredMethod(commitMethod, CharSequence.class);
@@ -85,10 +89,7 @@ public final class GboardTranslateClipboardRuntime {
                         || !editor.isActivated() || editor.length() != 0) {
                     return;
                 }
-                String clip = clipboardText(editor.getContext());
-                if (clip != null) {
-                    session.begin(editor, clip);
-                }
+                session.begin(editor);
             });
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             // A mismatched native binding leaves manual translation available.
@@ -171,14 +172,14 @@ public final class GboardTranslateClipboardRuntime {
             this.commit = commit;
         }
 
-        void begin(EditText field, String clip) {
+        void begin(EditText field) {
             if (!createPopup(field)) {
                 return;
             }
             clipboardMode = true;
             field.addTextChangedListener(this);
             field.addOnAttachStateChangeListener(this);
-            loadText(field, clip);
+            render(field, message(field, R.string.gboard_patches_translate_clipboard_ready), false);
         }
 
         void loadText(EditText field, String text) {
