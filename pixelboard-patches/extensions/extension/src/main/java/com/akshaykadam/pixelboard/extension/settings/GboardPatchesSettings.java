@@ -5,6 +5,12 @@ import android.content.SharedPreferences;
 
 public final class GboardPatchesSettings {
     public static final String PREF_FILE = "gboard_patches_settings";
+    public static final String PREF_KEY_TRANSLATE_CLIPBOARD = "translate_clipboard_panel";
+
+    public static boolean isTranslateClipboardEnabled(SharedPreferences preferences) {
+        return preferences != null && preferences.getBoolean(PREF_KEY_TRANSLATE_CLIPBOARD, false);
+    }
+
     public static final String PREF_KEY_SETTINGS_UI_LANGUAGE =
             "pref_settings_ui_language";
     public static final String DEFAULT_SETTINGS_UI_LANGUAGE =

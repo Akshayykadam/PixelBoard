@@ -3183,6 +3183,18 @@ public final class GboardPatchesSettingsActivity extends Activity
                     }
                 }));
 
+        writingToolsRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                GboardSettingsText.get(context, R.string.gboard_patches_translate_clipboard_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_translate_clipboard_summary),
+                patchesPrefs != null,
+                GboardPatchesSettings.isTranslateClipboardEnabled(patchesPrefs),
+                value -> {
+                    if (patchesPrefs != null) {
+                        patchesPrefs.edit().putBoolean(
+                                GboardPatchesSettings.PREF_KEY_TRANSLATE_CLIPBOARD, value).apply();
+                    }
+                }));
+
         List<GboardPatchesSettingsContract.Row> ramblerRows =
                 new ArrayList<GboardPatchesSettingsContract.Row>();
 
