@@ -200,4 +200,54 @@ public final class GboardRambler1803StockPolicyTest {
                 GboardRambler1803StockPolicy.isTargetFlagName(
                         GboardRambler1803StockPolicy.AGENTIC_DICTATION_ENABLE_SEAMLESS_FALLBACK_FLAG));
     }
+
+    @Test
+    public void batchRetryUsesUnaryRecognizerOnlyWhileRamblerIsSelected() {
+        GboardRambler1803OfficialSelectionRuntime.updateOfficialSelection(true);
+        Assert.assertSame(Boolean.TRUE,
+                GboardRambler1803StockPolicy.maybeForceStockRouteValue(
+                        GboardRambler1803StockPolicy.JETSON_BATCH_USE_UNARY_RECOGNIZER_FLAG,
+                        Boolean.FALSE));
+        Integer wrongType = Integer.valueOf(1);
+        Assert.assertSame(wrongType,
+                GboardRambler1803StockPolicy.maybeForceStockRouteValue(
+                        GboardRambler1803StockPolicy.JETSON_BATCH_USE_UNARY_RECOGNIZER_FLAG,
+                        wrongType));
+
+        GboardRambler1803OfficialSelectionRuntime.updateOfficialSelection(false);
+        Assert.assertSame(Boolean.FALSE,
+                GboardRambler1803StockPolicy.maybeForceStockRouteValue(
+                        GboardRambler1803StockPolicy.JETSON_BATCH_USE_UNARY_RECOGNIZER_FLAG,
+                        Boolean.FALSE));
+        Assert.assertTrue(
+                GboardRambler1803StockPolicy.isTargetFlagName(
+                        GboardRambler1803StockPolicy.JETSON_BATCH_USE_UNARY_RECOGNIZER_FLAG));
+    }
+
+    @Test
+    public void sessionCapIsLoweredOnlyWhileRamblerIsSelected() {
+        GboardRambler1803OfficialSelectionRuntime.updateOfficialSelection(true);
+        Assert.assertEquals(Long.valueOf(290L),
+                GboardRambler1803StockPolicy.maybeForceStockRouteValue(
+                        GboardRambler1803StockPolicy.JETSON_MAX_SESSION_DURATION_SECONDS_FLAG,
+                        Long.valueOf(300L)));
+        Assert.assertEquals(Long.valueOf(120L),
+                GboardRambler1803StockPolicy.maybeForceStockRouteValue(
+                        GboardRambler1803StockPolicy.JETSON_MAX_SESSION_DURATION_SECONDS_FLAG,
+                        Long.valueOf(120L)));
+        Integer wrongType = Integer.valueOf(300);
+        Assert.assertSame(wrongType,
+                GboardRambler1803StockPolicy.maybeForceStockRouteValue(
+                        GboardRambler1803StockPolicy.JETSON_MAX_SESSION_DURATION_SECONDS_FLAG,
+                        wrongType));
+
+        GboardRambler1803OfficialSelectionRuntime.updateOfficialSelection(false);
+        Assert.assertEquals(Long.valueOf(300L),
+                GboardRambler1803StockPolicy.maybeForceStockRouteValue(
+                        GboardRambler1803StockPolicy.JETSON_MAX_SESSION_DURATION_SECONDS_FLAG,
+                        Long.valueOf(300L)));
+        Assert.assertTrue(
+                GboardRambler1803StockPolicy.isTargetFlagName(
+                        GboardRambler1803StockPolicy.JETSON_MAX_SESSION_DURATION_SECONDS_FLAG));
+    }
 }
