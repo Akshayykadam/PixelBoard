@@ -150,14 +150,55 @@ public final class GboardAiWritingToolsRuntimeTest {
     }
 
     @Test
-    public void officialServerPackagePreservesItsRemoteModelConfigs() {
-        String stockModel = "official-remote-model";
+    public void officialServerPackageUsesServerAcceptedModelConfigs() {
+        GboardAiWritingToolsSettings.Snapshot settings = serverSettings(false);
+
+        for (String flag : new String[]{
+                GboardAiWritingToolsRuntime.FLAG_WRITING_HELPER_MODEL_VERSION,
+                GboardAiWritingToolsRuntime.FLAG_WRITING_HELPER_VOICE_INPUT_MODEL_VERSION
+        }) {
+            Assert.assertEquals("202408051448_prod_sd_config",
+                    GboardAiWritingToolsRuntime.computeOverrideValue(
+                            flag,
+                            "official-remote-model",
+                            settings,
+                            official(true, true),
+                            "com.google.android.inputmethod.latin"));
+        }
+        Assert.assertEquals("composer_stylization_base",
+                GboardAiWritingToolsRuntime.computeOverrideValue(
+                        GboardAiWritingToolsRuntime
+                                .FLAG_WRITING_HELPER_TEXT_STYLIZATION_MODEL_VERSION,
+                        "official-remote-model",
+                        settings,
+                        official(true, true),
+                        "com.google.android.inputmethod.latin"));
+    }
+
+    @Test
+    public void officialPackagePrivateBackendsPreserveTheirStockModelConfigs() {
+        String stockModel = "private-stock-model";
+
+        Assert.assertSame(stockModel, GboardAiWritingToolsRuntime.computeOverrideValue(
+                GboardAiWritingToolsRuntime.FLAG_WRITING_HELPER_MODEL_VERSION,
+                stockModel,
+                settings(
+                        true,
+                        false,
+                        GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE),
+                official(true, true),
+                "com.google.android.inputmethod.latin"));
+    }
+
+    @Test
+    public void unknownPackagePreservesItsRemoteModelConfigs() {
+        String stockModel = "other-remote-model";
         Assert.assertSame(stockModel, GboardAiWritingToolsRuntime.computeOverrideValue(
                 GboardAiWritingToolsRuntime.FLAG_WRITING_HELPER_MODEL_VERSION,
                 stockModel,
                 serverSettings(false),
                 official(true, true),
-                "com.google.android.inputmethod.latin"));
+                "com.example.other"));
     }
 
     @Test
