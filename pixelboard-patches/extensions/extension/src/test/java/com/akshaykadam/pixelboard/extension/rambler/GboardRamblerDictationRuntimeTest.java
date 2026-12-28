@@ -1039,6 +1039,70 @@ public final class GboardRamblerDictationRuntimeTest {
     }
 
     @Test
+    public void appendsDictationWhoseFirstWordOnlyStartsLikeACommand() {
+        String existing = "See you tomorrow";
+        for (String speech : new String[] {
+                "Clearly that works", "Undoubtedly the best", "Removed the old file",
+                "Deleted it already", "Make items easy to find", "Rewriting it took a day"}) {
+            FakeAction action = new FakeAction();
+            action.c = 0; // DEFAULT_INTENT_DICTATION
+            action.d = speech;
+            action.e = new FakeDiff();
+            action.e.c = "";
+            action.e.d = existing;
+            action.e.e = "";
+            FakeSpan span = dictation(speech, action);
+
+            GboardRamblerDictationRuntime.filterVoiceText(
+                    new FakeExtension1883(existing, "", ""), result(span));
+
+            assertAppend(action, existing + " " + speech, "");
+            Assert.assertEquals(speech, span.c);
+        }
+    }
+
+    @Test
+    public void keepsTextAfterTheCursorWhenTheFirstWordOnlyStartsLikeACommand() {
+        String speech = "Clearly the report is late.";
+        FakeAction action = new FakeAction();
+        action.c = 0; // DEFAULT_INTENT_DICTATION
+        action.d = speech;
+        action.e = new FakeDiff();
+        action.e.c = "Good day,\n\n" + speech;
+        action.e.d = "";
+        action.e.e = ""; // Server omitted textAfter
+        FakeSpan span = dictation(speech, action);
+
+        GboardRamblerDictationRuntime.filterVoiceText(
+                new FakeExtension1883("Good day,\n\n", "", "\n\nKind regards"), result(span));
+
+        assertAppend(action, "Good day,\n\n" + speech, "\n\nKind regards");
+    }
+
+    @Test
+    public void stillRecognizesCommandWordsFollowedByPunctuationOrMoreWords() {
+        String existing = "See you tomorrow";
+        for (String command : new String[] {
+                "Clear", "Undo.", "Delete, please", "Remove the last word", "Make it shorter", "Rewrite this"}) {
+            FakeAction action = new FakeAction();
+            action.c = 3; // INTENT_REWRITE
+            action.d = command;
+            action.e = new FakeDiff();
+            action.e.c = "";
+            action.e.d = existing;
+            action.e.e = "";
+            FakeSpan span = dictation("Edited", action);
+
+            GboardRamblerDictationRuntime.filterVoiceText(
+                    new FakeExtension1883(existing, "", ""), result(span));
+
+            Assert.assertEquals(command, 3, action.c);
+            Assert.assertEquals(command, existing, action.e.d);
+            Assert.assertEquals(command, "Edited", span.c);
+        }
+    }
+
+    @Test
     public void handlesNullOrMalformedGracefully() {
         GboardRamblerDictationRuntime.filterVoiceText(null);
         GboardRamblerDictationRuntime.filterVoiceText("not_a_proto");
