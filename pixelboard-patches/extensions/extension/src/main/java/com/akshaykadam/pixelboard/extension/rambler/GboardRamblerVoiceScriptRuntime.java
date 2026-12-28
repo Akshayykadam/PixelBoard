@@ -8,6 +8,7 @@
 package com.akshaykadam.pixelboard.extension.rambler;
 
 import android.content.Context;
+import android.os.Bundle;
 import android.util.Log;
 
 import java.lang.reflect.Field;
@@ -120,39 +121,72 @@ public final class GboardRamblerVoiceScriptRuntime {
         return converted != null ? converted : languageTag;
     }
 
+    /** Lets Standard voice try a layout's native locale before using its normal fallback. */
+    public static Object normalizeSupportedStandardLanguageTag(Object activeTag, Object languageFilter) {
+        Object nativeTag = normalizePrimaryLanguageTag(activeTag);
+        if (nativeTag == activeTag || languageFilter == null) {
+            return null;
+        }
+        try {
+            Method accepts = languageFilter.getClass().getMethod("b", nativeTag.getClass());
+            accepts.setAccessible(true);
+            if (accepts.getReturnType() == boolean.class
+                    && Boolean.TRUE.equals(accepts.invoke(languageFilter, nativeTag))) {
+                return nativeTag;
+            }
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // A changed language filter binding leaves Standard's stock lookup available.
+        }
+        return null;
+    }
+
     /** Qualifies the language sent to Rambler's recognizer after Gboard selects the voice route. */
     public static Object qualifyS3PrimaryLanguageTag(Object languageTag, boolean rambler) {
         if (!rambler || languageTag == null) {
             return languageTag;
         }
         String rawTag = readTagString(languageTag);
-        String language = baseLanguageCode(rawTag);
-        if ("ru".equals(language)) {
-            Locale locale = Locale.forLanguageTag(rawTag.replace('_', '-'));
-            Locale.Builder builder = new Locale.Builder().setLocale(locale).setScript("Cyrl");
-            if (locale.getCountry().isEmpty()) {
-                builder.setRegion("RU");
-            }
-            String scriptTag = builder.build().toLanguageTag();
-            if (scriptTag.equalsIgnoreCase(rawTag)) {
-                return languageTag;
-            }
-            Object qualified = createLanguageTag(languageTag.getClass(), scriptTag);
-            return qualified != null ? qualified : languageTag;
-        }
-        if (!"mr".equals(language) && !"hi".equals(language)) {
-            return languageTag;
-        }
-        Context context = GboardRambler1803OfficialSelectionRuntime.applicationContext();
-        if (!GboardRamblerSettings.isIndicNativeScriptEnabled(context)) {
-            return languageTag;
-        }
-        String scriptTag = language + "-Deva-IN";
-        if (scriptTag.equalsIgnoreCase(rawTag)) {
+        String scriptTag = nativeRamblerTag(rawTag);
+        if (scriptTag == null || scriptTag.equalsIgnoreCase(rawTag)) {
             return languageTag;
         }
         Object qualified = createLanguageTag(languageTag.getClass(), scriptTag);
         return qualified != null ? qualified : languageTag;
+    }
+
+    private static String nativeRamblerTag(String rawTag) {
+        if (rawTag == null) {
+            return null;
+        }
+        String mapped = mapIndicTransliterationTag(rawTag);
+        Locale locale = Locale.forLanguageTag(mapped != null ? mapped : rawTag.replace('_', '-'));
+        String script;
+        String defaultRegion = "";
+        switch (locale.getLanguage()) {
+            case "ru":
+                script = "Cyrl";
+                defaultRegion = "RU";
+                break;
+            case "ar":
+            case "fa":
+                script = "Arab";
+                break;
+            case "bn":
+                script = "Beng";
+                break;
+            case "mr":
+            case "hi":
+                script = "Deva";
+                defaultRegion = "IN";
+                break;
+            default:
+                return null;
+        }
+        Locale.Builder builder = new Locale.Builder().setLocale(locale).setScript(script);
+        if (locale.getCountry().isEmpty()) {
+            builder.setRegion(defaultRegion);
+        }
+        return builder.build().toLanguageTag();
     }
 
     /**
@@ -162,16 +196,21 @@ public final class GboardRamblerVoiceScriptRuntime {
      */
     public static Collection<?> filterSecondaryLanguageTags(
             Object primaryLanguageTag,
-            Object secondaryLanguageTags) {
+            Object secondaryLanguageTags,
+            Object sessionType) {
         if (!(secondaryLanguageTags instanceof Collection<?>)) {
             return Collections.emptyList();
         }
         Collection<?> original = (Collection<?>) secondaryLanguageTags;
+        String primaryTag = readTagString(primaryLanguageTag);
+        if (isRamblerSession(sessionType) && hasRecognizableLanguage(primaryTag)) {
+            // Stock sends every installed layout as a second recognition locale in Rambler.
+            return Collections.emptyList();
+        }
         Context context = GboardRambler1803OfficialSelectionRuntime.applicationContext();
         if (!GboardRamblerSettings.isIndicNativeScriptEnabled(context)) {
             return original;
         }
-        String primaryTag = readTagString(primaryLanguageTag);
         if (!isIndicLanguageTag(primaryTag)) {
             return original;
         }
@@ -224,21 +263,20 @@ public final class GboardRamblerVoiceScriptRuntime {
     }
 
     /**
-     * Enriches session user_preferences inside VoiceImeUtils.getSessionParams using the resolved
-     * primary LanguageTag so the Indic Devanagari/native script instruction is always sent on the
-     * very first Rambler session without relying on custom-instruction UI.
+     * Adds the selected language and script to the first voice session's user_preferences.
      */
-    public static List<String> buildIndicUserPreferences(
+    public static List<String> buildUserPreferences(
             Context context,
             Object primaryLanguageTag,
-            List<?> existingPreferences) {
-        if (!GboardRamblerSettings.isIndicNativeScriptEnabled(context)) {
-            return null;
-        }
+            List<?> existingPreferences,
+            Object sessionType) {
         String rawTag = readTagString(primaryLanguageTag);
         String mapped = mapIndicTransliterationTag(rawTag);
         String effectiveTag = mapped != null ? mapped : rawTag;
-        String instruction = buildIndicScriptInstructionForTag(effectiveTag);
+        String instruction = isRamblerSession(sessionType) && hasRecognizableLanguage(effectiveTag)
+                ? buildRamblerOutputInstruction(effectiveTag)
+                : GboardRamblerSettings.isIndicNativeScriptEnabled(context)
+                        ? buildIndicScriptInstructionForTag(effectiveTag) : null;
         if (instruction == null) {
             return null;
         }
@@ -257,6 +295,45 @@ public final class GboardRamblerVoiceScriptRuntime {
         }
         updated.add(instruction);
         return updated;
+    }
+
+    private static boolean isRamblerSession(Object sessionType) {
+        return "jetson".equals(sessionType) || (sessionType instanceof Bundle
+                && "jetson".equals(((Bundle) sessionType).getString("session_type")));
+    }
+
+    private static boolean hasRecognizableLanguage(String tag) {
+        String language = baseLanguageCode(tag);
+        return language.length() >= 2 && !language.equals("und") && !language.equals("mul")
+                && !Locale.forLanguageTag(tag.replace('_', '-')).getLanguage().isEmpty();
+    }
+
+    private static String buildRamblerOutputInstruction(String tag) {
+        Locale locale = Locale.forLanguageTag(tag.replace('_', '-'));
+        String script = buildIndicScriptInstructionForTag(tag);
+        String language = locale.getDisplayLanguage(Locale.ENGLISH);
+        String nativeForm = "";
+        switch (locale.getLanguage()) {
+            case "ru":
+                nativeForm = " Use Cyrillic script for Russian words.";
+                break;
+            case "ar":
+            case "fa":
+                nativeForm = " Use Arabic script for words in the selected language.";
+                break;
+            default:
+                break;
+        }
+        String translation = "id".equals(locale.getLanguage())
+                ? " An instruction such as \"translate dalam bahasa Inggris\" or"
+                        + " \"terjemahkan ke bahasa Inggris\" requests English translation."
+                : "";
+        return "Transcribe the words actually spoken. The selected dictation language is "
+                + language + ". Use it for ambiguous utterances, including short ones."
+                + nativeForm + (script != null ? " " + script : "")
+                + " Preserve quoted and explicitly spoken foreign words. Only translate when asked."
+                + " Apply explicit translation commands to the preceding dictated text in the requested language."
+                + translation;
     }
 
     private static String buildIndicScriptInstructionForTag(String tag) {

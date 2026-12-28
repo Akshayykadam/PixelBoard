@@ -29,6 +29,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.isOpcode
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD_SIGNATURE_BYPASS
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_RELEASE
 
 private const val SIGNATURE_UTILS_CLASS = "Lrpv;"
 private const val SIGNATURE_UTILS_CLASS_1831 = "Lajpz;"
@@ -44,7 +45,8 @@ internal val gboardSignatureBypassBytecodePatch = bytecodePatch(
 
     execute {
         if (packageMetadata.versionName == GBOARD_18610_RELEASE ||
-            packageMetadata.versionName == GBOARD_1883_RELEASE
+            packageMetadata.versionName == GBOARD_1883_RELEASE ||
+            packageMetadata.versionName == GBOARD_1884_RELEASE
         ) {
             return@execute
         }

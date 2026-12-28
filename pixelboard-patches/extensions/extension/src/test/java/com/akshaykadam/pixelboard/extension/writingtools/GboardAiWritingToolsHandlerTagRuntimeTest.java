@@ -2,6 +2,7 @@ package com.akshaykadam.pixelboard.extension.writingtools;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.UserManager;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -9,21 +10,54 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public final class GboardAiWritingToolsHandlerTagRuntimeTest {
+    private static int refreshCount;
 
     @After
     public void tearDown() {
+        Context context = RuntimeEnvironment.getApplication();
+        Shadows.shadowOf(context.getSystemService(UserManager.class)).setUserUnlocked(true);
+        GboardAiWritingToolsHandlerTagRuntime.refreshAfterUnlock();
+        refreshCount = 0;
         GboardAiWritingToolsHandlerTagRuntime.setApplicationContextForTesting(null);
         GboardAiWritingToolsDeviceSupport.setForcedDeviceSupportForTesting(null);
-        Context context = RuntimeEnvironment.getApplication();
         context.getSharedPreferences(GboardAiWritingToolsSettings.PREF_FILE, Context.MODE_PRIVATE)
                 .edit()
                 .clear()
                 .commit();
+    }
+
+    @Test
+    public void nativeTagUpdateRunsOnceAfterTheUserUnlocks() {
+        Context context = RuntimeEnvironment.getApplication();
+        var userManager = Shadows.shadowOf(context.getSystemService(UserManager.class));
+        userManager.setUserUnlocked(false);
+
+        GboardAiWritingToolsHandlerTagRuntime.trackHandlerTagUpdate(
+                context, GboardAiWritingToolsHandlerTagRuntimeTest.class, "recordNativeTagUpdate");
+        GboardAiWritingToolsHandlerTagRuntime.trackHandlerTagUpdate(
+                context, GboardAiWritingToolsHandlerTagRuntimeTest.class, "recordNativeTagUpdate");
+        Assert.assertFalse(GboardAiWritingToolsHandlerTagRuntime.shouldUseServerHandlerFallback(context));
+        Assert.assertEquals(0, refreshCount);
+
+        userManager.setUserUnlocked(true);
+        GboardAiWritingToolsHandlerTagRuntime.refreshAfterUnlock();
+        Assert.assertTrue(GboardAiWritingToolsHandlerTagRuntime.shouldUseServerHandlerFallback(context));
+        Assert.assertEquals(1, refreshCount);
+
+        GboardAiWritingToolsHandlerTagRuntime.trackHandlerTagUpdate(
+                context, GboardAiWritingToolsHandlerTagRuntimeTest.class, "recordNativeTagUpdate");
+        GboardAiWritingToolsHandlerTagRuntime.refreshAfterUnlock();
+        Assert.assertEquals(1, refreshCount);
+    }
+
+    private static void recordNativeTagUpdate() {
+        refreshCount++;
     }
 
     @Test

@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /** LanguageDownloadQueue.enqueue(languageTag, source, durationConsumer). */
 private val languageDownloadEnqueueTargets = listOf(
+    GboardMethodTarget("Ltdm;", "c", listOf("Ljava/lang/String;", "Lteg;", "Ljava/util/function/Consumer;"), "V"),
     GboardMethodTarget("Ltdk;", "c", listOf("Ljava/lang/String;", "Ltee;", "Ljava/util/function/Consumer;"), "V"),
     // 18.6.10 release
     GboardMethodTarget(

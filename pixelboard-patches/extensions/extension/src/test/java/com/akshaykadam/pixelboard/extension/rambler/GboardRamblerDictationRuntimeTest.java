@@ -7,6 +7,9 @@
  */
 package com.akshaykadam.pixelboard.extension.rambler;
 
+import android.text.InputType;
+import android.view.inputmethod.EditorInfo;
+
 import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -354,6 +357,112 @@ public final class GboardRamblerDictationRuntimeTest {
     }
 
     @Test
+    public void removesTrailingEchoEvenWhenTheEarlierTextIsNotAtTheStartOfTheResult() {
+        FakeAction action = new FakeAction();
+        action.d = "Test two.";
+        FakeSpan span = dictation("Test two. Test one.", action);
+
+        GboardRamblerDictationRuntime.filterVoiceText(
+                new FakeExtension1883("Test one.", "", ""), result(span));
+
+        Assert.assertEquals("Test two.", span.c);
+        assertAppend(action, "Test one. Test two.", "");
+    }
+
+    @Test
+    public void preventsAPlainDictationDiffFromOverwritingUnpunctuatedText() {
+        FakeAction action = new FakeAction();
+        action.b = 0x10;
+        action.d = "brand new words";
+        action.e = new FakeDiff();
+        action.e.c = "";
+        action.e.d = "brand new words";
+        action.e.e = "";
+        FakeSpan span = dictation("Brand new words.", action);
+
+        GboardRamblerDictationRuntime.filterVoiceText(
+                new FakeExtension1883("Unfinished draft", "", ""), result(span));
+
+        Assert.assertEquals("Brand new words.", span.c);
+        assertAppend(action, "Unfinished draft Brand new words.", "");
+    }
+
+    @Test
+    public void insertsFirstResultInAnEmptySearchFieldUsingTheNativeAppendPath() {
+        FakeExtension1883 extension = new FakeExtension1883("", "", "");
+        extension.h = new EditorInfo();
+        extension.h.inputType = InputType.TYPE_CLASS_TEXT;
+        extension.h.imeOptions = EditorInfo.IME_ACTION_SEARCH;
+        FakeAction action = new FakeAction();
+        action.d = "Paulo";
+        FakeSpan span = dictation("Paulo", action);
+
+        GboardRamblerDictationRuntime.filterVoiceText(extension, result(span));
+
+        Assert.assertEquals("Paulo", span.c);
+        assertAppend(action, "Paulo", "");
+    }
+
+    @Test
+    public void preservesLiveEditorTextAfterTheCursorMovesDuringDictation() {
+        FakeExtension1883 extension = new FakeExtension1883("Stale context", "", "");
+        extension.operator = new FakeEditorOperator("Current text", "", " still here");
+        FakeAction action = new FakeAction();
+        action.d = "new words";
+        FakeSpan span = dictation("New words.", action);
+
+        GboardRamblerDictationRuntime.filterVoiceText(extension, result(span));
+
+        Assert.assertEquals("New words.", span.c);
+        assertAppend(action, "Current text New words.", " still here");
+    }
+
+    @Test
+    public void excludesTheEchoOfTheSessionSnapshotFromTheLiveEditor() {
+        FakeExtension1883 extension = new FakeExtension1883("Stale context.", "", "");
+        extension.operator = new FakeEditorOperator("Current text.", "", " still here");
+        FakeAction action = new FakeAction();
+        action.d = "new words";
+        FakeSpan span = dictation("Stale context. New words.", action);
+
+        GboardRamblerDictationRuntime.filterVoiceText(extension, result(span));
+
+        Assert.assertEquals("New words.", span.c);
+        assertAppend(action, "Current text. New words.", " still here");
+    }
+
+    @Test
+    public void neverInvokesLegacyAbortVoiceSessionWhenLookingUpTheEditor() {
+        FakeExtension18610 extension = new FakeExtension18610();
+        FakeAction action = new FakeAction();
+        action.d = "new words";
+        FakeSpan span = dictation("New words.", action);
+
+        GboardRamblerDictationRuntime.filterVoiceText(extension, result(span));
+
+        Assert.assertFalse(extension.aborted);
+        assertAppend(action, "First take New words.", "");
+    }
+
+    @Test
+    public void replacesAnIncorrectDiffSuffixWithLiveTextAfterTheCursor() {
+        FakeAction action = new FakeAction();
+        action.b = 0x10;
+        action.d = "new words";
+        action.e = new FakeDiff();
+        action.e.c = "Current text";
+        action.e.d = "";
+        action.e.e = " here";
+        FakeSpan span = dictation("New words.", action);
+
+        GboardRamblerDictationRuntime.filterVoiceText(
+                new FakeExtension1883("Current text", "", " stay here"), result(span));
+
+        Assert.assertEquals("New words.", span.c);
+        assertAppend(action, "Current text New words.", " stay here");
+    }
+
+    @Test
     public void keepsPunctuationWhenRamblerReturnsExistingTextAndSpokenText() {
         FakeAction action = new FakeAction();
         action.d = "are you ready";
@@ -387,6 +496,27 @@ public final class GboardRamblerDictationRuntimeTest {
         Assert.assertEquals(3, action.c);
         Assert.assertEquals("Hello. Ayo bermain bersama.", span.c);
         Assert.assertNull(action.e);
+    }
+
+    @Test
+    public void preservesAnExplicitIndonesianTranslationCommandAfterTheDictatedText() {
+        FakeAction action = new FakeAction();
+        action.c = 3;
+        action.d = "aku sedang bermain game, translate dalam bahasa inggris";
+        action.e = new FakeDiff();
+        action.e.c = "";
+        action.e.d = "Aku sedang bermain game.";
+        action.e.e = "";
+        FakeDiff translationDiff = action.e;
+        FakeSpan span = dictation("I am playing a game.", action);
+
+        GboardRamblerDictationRuntime.filterVoiceText(
+                new FakeExtension("Aku sedang bermain game.", "", "", "com.microsoft.office.outlook"),
+                result(span));
+
+        Assert.assertEquals(3, action.c);
+        Assert.assertEquals("I am playing a game.", span.c);
+        Assert.assertSame(translationDiff, action.e);
     }
 
     @Test
@@ -627,11 +757,65 @@ public final class GboardRamblerDictationRuntimeTest {
 
     public static class FakeExtension1883 {
         public FakeSurroundingText1883 j;
-        public android.view.inputmethod.EditorInfo h;
+        public EditorInfo h;
+        private FakeEditorOperator operator;
 
         FakeExtension1883(CharSequence before, CharSequence selected, CharSequence after) {
             this.j = new FakeSurroundingText1883(before, selected, after);
         }
+
+        public FakeEditorOperator w() {
+            return operator;
+        }
+    }
+
+    public static class FakeEditorOperator {
+        private final FakeSurroundingText1883 surroundings;
+
+        FakeEditorOperator(String before, String selected, String after) {
+            surroundings = new FakeSurroundingText1883(before, selected, after);
+        }
+
+        public FakeSurroundingText1883 m(int beforeLimit, int afterLimit, int flags) {
+            return surroundings;
+        }
+
+        public EditorInfo l() {
+            return null;
+        }
+    }
+
+    public static class FakeExtension18610 {
+        private boolean aborted;
+
+        public void w() {
+            aborted = true;
+        }
+
+        public FakeEditorOperator v() {
+            return new FakeEditorOperator("First take", "", "");
+        }
+    }
+
+    private static FakeSpan dictation(String text, FakeAction action) {
+        FakeSpan span = new FakeSpan();
+        span.c = text;
+        span.j = action;
+        return span;
+    }
+
+    private static FakeProto result(FakeSpan span) {
+        FakeProto proto = new FakeProto();
+        proto.b = Collections.singletonList(span);
+        return proto;
+    }
+
+    private static void assertAppend(FakeAction action, String afterInsertion, String textAfter) {
+        Assert.assertNotNull(action.e);
+        Assert.assertEquals(afterInsertion, action.e.c);
+        Assert.assertEquals("", action.e.d);
+        Assert.assertEquals(textAfter, action.e.e);
+        Assert.assertEquals(0x10, action.b & 0x10);
     }
 
     @Test

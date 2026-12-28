@@ -12,6 +12,7 @@ import com.akshaykadam.pixelboard.patches.shared.resourcePatch
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_RELEASE
 import org.w3c.dom.Attr
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -155,6 +156,7 @@ private fun applyPatchesSettingsPatch(includeUpdater: Boolean) = with(context) {
     }
 
     val settingsStringValues = document("res/values/strings.xml").use { stringsDocument ->
+        enableSimplifiedExpressionKeyboard(stringsDocument)
         readGboardSettingsStringValues(stringsDocument)
     }
     document("AndroidManifest.xml").use { manifestDocument ->
@@ -173,7 +175,7 @@ private fun applyPatchesSettingsPatch(includeUpdater: Boolean) = with(context) {
     applySpellCheckerXmlOverride()
     applyEmojiSuggestionXmlOverride(settingsStringValues)
     applyClipboardXmlOverride(settingsStringValues)
-    applyLauncherIconXmlOverride(settingsStringValues)
+    applyPreferencesXmlOverrides(settingsStringValues)
     applyPixelboardStringsOverride(includeUpdater)
 }
 
@@ -409,6 +411,14 @@ internal fun readGboardSettingsStringValues(stringsDocument: Document): Map<Stri
         string.getAttribute("name") to string.textContent.trim()
     }
 
+internal fun enableSimplifiedExpressionKeyboard(stringsDocument: Document) {
+    stringsDocument.documentElement.childElements("string").forEach { string ->
+        if (string.textContent.trim() == "enable_simplified_expression_keyboard=false") {
+            string.textContent = "enable_simplified_expression_keyboard=true"
+        }
+    }
+}
+
 private fun resolveGboardSettingsKey(
     value: String?,
     stringValues: Map<String, String>,
@@ -433,7 +443,9 @@ internal fun applyPixelboardBranding(
     val launcherActivity = application.childElements("activity").firstOrNull {
         it.androidAttribute("name") == "com.google.android.libraries.inputmethod.launcher.LauncherActivity"
     }
-    launcherActivity?.setAndroidAttribute("enabled", "true")
+    // Android can show an App info icon when a manifest-enabled launcher activity is disabled.
+    // PixelBoard enables the activity at runtime according to the saved preference.
+    launcherActivity?.setAndroidAttribute("enabled", "false")
 
     val settingsActivity = application.childElements("activity").firstOrNull {
         it.androidAttribute("name") == GBOARD_SETTINGS_ACTIVITY_CLASS
@@ -466,7 +478,7 @@ internal fun applySpellCheckerXmlOverride() = with(context) {
             // If it is already a resource reference, keep it so TypedArray.getResourceId() succeeds.
             if (currentLabel == null || !currentLabel.startsWith("@string/")) {
                 val labelId = when (packageMetadata.versionName) {
-                    GBOARD_1883_RELEASE -> "d79"
+                    GBOARD_1883_RELEASE, GBOARD_1884_RELEASE -> "d79"
                     GBOARD_18610_RELEASE -> "d56"
                     else -> "d61"
                 }
@@ -515,10 +527,11 @@ internal fun applyClipboardXmlOverride(stringValues: Map<String, String>) = with
 }
 
 context(context: ResourcePatchContext)
-internal fun applyLauncherIconXmlOverride(stringValues: Map<String, String>) = with(context) {
+private fun applyPreferencesXmlOverrides(stringValues: Map<String, String>) = with(context) {
     try {
         document("res/xml/setting_preferences.xml").use { doc ->
             applyLauncherIconDefaultValue(doc, stringValues)
+            keepTrackpadPreferenceVisible(doc, stringValues)
         }
     } catch (_: Throwable) {
     }
@@ -537,6 +550,29 @@ internal fun applyLauncherIconDefaultValue(
     }
 }
 
+internal fun keepTrackpadPreferenceVisible(
+    document: Document,
+    stringValues: Map<String, String>,
+) {
+    val switches = document.getElementsByTagName("SwitchPreferenceCompat")
+    for (i in 0 until switches.length) {
+        val switch = switches.item(i) as? Element ?: continue
+        val key = resolveGboardSettingsKey(switch.androidAttribute("key"), stringValues)
+        if (key != "enable_free_cursor_by_long_press_space") continue
+
+        // Gboard normally hides the switch if Free Cursor is off. Keep it reachable
+        // so the same preference can switch between native glide and the trackpad.
+        switch.childElements("extra")
+            .filter {
+                it.androidAttribute("name") == "hide_if_flag_is_false" &&
+                    resolveGboardSettingsKey(it.androidAttribute("value"), stringValues) == "free_cursor=false"
+            }
+            .forEach { switch.removeChild(it) }
+        switch.removeAndroidAttribute("summary")
+        switch.setAndroidAttribute("defaultValue", "true")
+    }
+}
+
 context(context: ResourcePatchContext)
 internal fun applyPixelboardStringsOverride(includeUpdater: Boolean = false) = with(context) {
     val resDir = try {
@@ -552,7 +588,7 @@ internal fun applyPixelboardStringsOverride(includeUpdater: Boolean = false) = w
 
     val version = packageMetadata.versionName
     val (spellCheckerStringNames, spellCheckerSettingsStringNames, settingsStringNames) = when (version) {
-        GBOARD_1883_RELEASE -> Triple(setOf("string_0x7f140d79"), setOf("string_0x7f140d83"), setOf("string_0x7f140cb4"))
+        GBOARD_1883_RELEASE, GBOARD_1884_RELEASE -> Triple(setOf("string_0x7f140d79"), setOf("string_0x7f140d83"), setOf("string_0x7f140cb4"))
         GBOARD_18610_RELEASE -> Triple(setOf("string_0x7f140d56"), setOf("string_0x7f140d60"), setOf("string_0x7f140c92"))
         else -> Triple(
             setOf("string_0x7f140d61", "string_0x7f140d5e"),

@@ -27,7 +27,7 @@ public final class GboardRoundedKeysSettingsTest {
     }
 
     @Test
-    public void applyToGboardPreferencesSetsAndRemovesPreferenceKey() {
+    public void applyToGboardPreferencesPersistsBothChoices() {
         Context context = RuntimeEnvironment.getApplication();
         SharedPreferences gboardPrefs = context.getSharedPreferences(
                 context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
@@ -36,6 +36,7 @@ public final class GboardRoundedKeysSettingsTest {
         Assert.assertTrue(gboardPrefs.getBoolean("enable_rounded_keys", false));
 
         GboardRoundedKeysSettings.applyToGboardPreferences(context, false);
-        Assert.assertFalse(gboardPrefs.contains("enable_rounded_keys"));
+        Assert.assertTrue(gboardPrefs.contains("enable_rounded_keys"));
+        Assert.assertFalse(gboardPrefs.getBoolean("enable_rounded_keys", true));
     }
 }

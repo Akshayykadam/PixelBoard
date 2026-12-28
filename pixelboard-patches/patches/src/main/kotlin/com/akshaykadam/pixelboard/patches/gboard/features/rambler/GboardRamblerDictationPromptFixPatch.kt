@@ -20,10 +20,12 @@ import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.MutableMethod
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
 import com.akshaykadam.pixelboard.patches.shared.bytecodePatch
+import com.akshaykadam.pixelboard.patches.shared.replaceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private val ramblerOnVoiceTextTargets = listOf(
+    GboardMethodTarget("Lfiw;", "j", listOf("Labhz;", "Lsmi;", "Ljava/lang/String;"), "V"),
     GboardMethodTarget("Lfiu;", "j", listOf("Labhx;", "Lsmg;", "Ljava/lang/String;"), "V"),
     GboardMethodTarget("Lisi;", "j", listOf("Ladxp;", "Lvni;", "Ljava/lang/String;"), "V"),
     GboardMethodTarget(
@@ -79,10 +81,33 @@ internal val gboardRamblerDictationPromptFixPatch = bytecodePatch(
                     RuntimeCallEmitter.invoke(call, "p0 .. p1"),
                 )
             }
+            mutableClassDefByOrNull(method.definingClass)?.methods
+                ?.singleOrNull { it.hasStringConstant("commitTextWithDiff") }
+                ?.preserveFinalSentencePeriod()
         }
 
         findSessionBundleBuilderMethod()?.applySessionBundlePreferencesHook()
     }
+}
+
+private fun MutableMethod.preserveFinalSentencePeriod() {
+    val instructions = implementation?.instructions ?: return
+    val endsWith = "Ljava/lang/String;->endsWith(Ljava/lang/String;)Z"
+    val periodCheck = (0 until (instructions.size - 5)).singleOrNull { index ->
+        instructions[index].isOpcode("CONST_STRING") &&
+            (instructions[index] as? ReferenceInstruction)?.reference?.toString() == "." &&
+            instructions[index + 1].isMethodReference(endsWith) &&
+            instructions[index + 2].isOpcode("MOVE_RESULT") &&
+            instructions[index + 3].isOpcode("IF_EQZ") &&
+            instructions[index + 4].isOpcode("CONST_STRING") &&
+            (instructions[index + 4] as? ReferenceInstruction)?.reference?.toString() == ".." &&
+            instructions[index + 5].isMethodReference(endsWith)
+    } ?: return
+    // Keep the finalized span on the same path as question marks and ellipses.
+    val endsInSinglePeriod = instructions[periodCheck + 2] as? OneRegisterInstruction ?: return
+    val periodBranch = instructions[periodCheck + 3] as? OneRegisterInstruction ?: return
+    if (endsInSinglePeriod.registerA != periodBranch.registerA) return
+    replaceInstruction(periodCheck + 2, "const/16 v${endsInSinglePeriod.registerA}, 0")
 }
 
 private fun com.akshaykadam.pixelboard.patches.shared.BytecodePatchContext.findSessionBundleBuilderMethod(): MutableMethod? {

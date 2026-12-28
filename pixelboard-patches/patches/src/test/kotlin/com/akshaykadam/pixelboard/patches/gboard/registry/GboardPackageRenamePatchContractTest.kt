@@ -55,6 +55,7 @@ class GboardPackageRenamePatchContractTest {
                 TARGET_VERSION_1863_RELEASE,
                 TARGET_VERSION_18610_RELEASE,
                 TARGET_VERSION_1883_RELEASE,
+                TARGET_VERSION_1884_RELEASE,
             ),
             compatibilities.single().targets.map { target -> target.version },
         )
@@ -99,6 +100,7 @@ class GboardPackageRenamePatchContractTest {
                 TARGET_VERSION_1863_RELEASE,
                 TARGET_VERSION_18610_RELEASE,
                 TARGET_VERSION_1883_RELEASE,
+                TARGET_VERSION_1884_RELEASE,
             ),
             packages.getAsJsonArray(GBOARD_PACKAGE_NAME).map { it.asString },
         )
@@ -158,6 +160,7 @@ class GboardPackageRenamePatchContractTest {
         const val TARGET_VERSION_1863_RELEASE = "18.6.3.1002251336-release-arm64-v8a"
         const val TARGET_VERSION_18610_RELEASE = "18.6.10.1002251336-release-arm64-v8a"
         const val TARGET_VERSION_1883_RELEASE = "18.8.3.1022711984-release-arm64-v8a"
+        const val TARGET_VERSION_1884_RELEASE = "18.8.4.1022711984-release-arm64-v8a"
         const val PACKAGE_RENAME_DESCRIPTION =
             "Rename the package to com.akshaykadam.pixelboard " +
                 "and allow a custom app name so it can be installed alongside " +

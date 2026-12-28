@@ -44,6 +44,7 @@ PRESERVED_XML_PATTERNS = {
     'res/xml/spell_checker.xml',
     'res/xml/setting_expression.xml',
     'res/xml/setting_clipboard.xml',
+    'res/xml/setting_preferences.xml',
     'res/drawable/drawable_0x7f080516.xml',
     'res/drawable/drawable_0x7f08054d.xml',
     # Known obfuscated paths for Gboard 18.6.3
@@ -80,6 +81,7 @@ def resolve_target_resource_paths(input_apk, aapt2_path):
             r'xml/spell_checker\b',
             r'xml/setting_expression\b',
             r'xml/setting_clipboard\b',
+            r'xml/setting_preferences\b',
             r'0x7f080516',
             r'0x7f08054d',
         ]

@@ -1,5 +1,5 @@
 {
-  "version": "1.4.2",
+  "version": "1.4.3",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -15,7 +15,8 @@
           "18.5.3.993608717-release-arm64-v8a",
           "18.6.3.1002251336-release-arm64-v8a",
           "18.6.10.1002251336-release-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
+          "18.8.3.1022711984-release-arm64-v8a",
+          "18.8.4.1022711984-release-arm64-v8a"
         ]
       },
       "options": []
@@ -51,7 +52,8 @@
           "18.5.3.993608717-release-arm64-v8a",
           "18.6.3.1002251336-release-arm64-v8a",
           "18.6.10.1002251336-release-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
+          "18.8.3.1022711984-release-arm64-v8a",
+          "18.8.4.1022711984-release-arm64-v8a"
         ]
       },
       "options": []
@@ -70,7 +72,8 @@
           "18.5.3.993608717-release-arm64-v8a",
           "18.6.3.1002251336-release-arm64-v8a",
           "18.6.10.1002251336-release-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
+          "18.8.3.1022711984-release-arm64-v8a",
+          "18.8.4.1022711984-release-arm64-v8a"
         ]
       },
       "options": [
@@ -92,7 +95,7 @@
         {
           "key": "signing_certificate_sha256",
           "title": "Signing certificate SHA-256",
-          "description": "Optional SHA-256 digest of the certificate used to sign PixelBoard for Gboard 18.6.10 and 18.8.3.",
+          "description": "Optional SHA-256 digest of the certificate used to sign PixelBoard for Gboard 18.6.10, 18.8.3, and 18.8.4.",
           "required": false,
           "type": "kotlin.String",
           "default": null,

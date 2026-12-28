@@ -357,6 +357,7 @@ public final class GboardAiWritingToolsRuntime {
             "stop_deferring_access_points_tasks";
 
     // Free Cursor & Lock Mode (trackpad cursor control)
+    static final String PREF_KEY_TRACKPAD = "enable_free_cursor_by_long_press_space";
     static final String FLAG_FREE_CURSOR =
             "free_cursor";
     static final String FLAG_FREE_CURSOR_LOCK_MODE =
@@ -534,9 +535,7 @@ public final class GboardAiWritingToolsRuntime {
                 || FLAG_EMOGEN_IN_ACCESS_POINTS.equals(flagName)
                 || FLAG_STOP_DEFERRING_ACCESS_POINTS_TASKS.equals(flagName)
                 || FLAG_ENABLE_AUTO_CORRECTION_STATS.equals(flagName)
-                || FLAG_ENABLE_CORRECTION_COMMIT_ANIMATION.equals(flagName)
-                || FLAG_FREE_CURSOR.equals(flagName)
-                || FLAG_FREE_CURSOR_LOCK_MODE.equals(flagName);
+                || FLAG_ENABLE_CORRECTION_COMMIT_ANIMATION.equals(flagName);
     }
 
     static boolean isWritingToolsV2Flag(String flagName) {
@@ -656,6 +655,13 @@ public final class GboardAiWritingToolsRuntime {
                     || FLAG_AUTO_CORRECT_WITH_REPLACE_TEXT.equals(flagName))
                     && originalResult instanceof Boolean) {
                 return Boolean.FALSE;
+            }
+            if ((FLAG_FREE_CURSOR.equals(flagName) || FLAG_FREE_CURSOR_LOCK_MODE.equals(flagName))
+                    && originalResult instanceof Boolean) {
+                Context stockContext = context == null || context.isDeviceProtectedStorage()
+                        ? context : context.createDeviceProtectedStorageContext();
+                return Boolean.valueOf(stockContext == null || android.preference.PreferenceManager
+                        .getDefaultSharedPreferences(stockContext).getBoolean(PREF_KEY_TRACKPAD, true));
             }
             if (isStockPhenotypeEnforcedFlag(flagName)
                     && originalResult instanceof Boolean) {
@@ -1039,17 +1045,23 @@ public final class GboardAiWritingToolsRuntime {
                 try {
                     android.content.IntentFilter filter = new android.content.IntentFilter(
                             android.content.Intent.ACTION_USER_UNLOCKED);
-                    context.registerReceiver(new android.content.BroadcastReceiver() {
+                    android.content.BroadcastReceiver receiver = new android.content.BroadcastReceiver() {
                         @Override
                         public void onReceive(Context ctx, android.content.Intent intent) {
                             try {
                                 initializeDefaultPreferences(context);
                                 CE_PREFERENCES_INITIALIZED.set(true);
+                                GboardAiWritingToolsHandlerTagRuntime.refreshAfterUnlock();
+                            } finally {
                                 context.unregisterReceiver(this);
-                            } catch (Throwable ignored) {
                             }
                         }
-                    }, filter);
+                    };
+                    if (android.os.Build.VERSION.SDK_INT >= 33) {
+                        context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                    } else {
+                        context.registerReceiver(receiver, filter);
+                    }
                 } catch (Throwable ignored) {
                     UNLOCK_RECEIVER_REGISTERED.set(false);
                 }
@@ -1075,12 +1087,15 @@ public final class GboardAiWritingToolsRuntime {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean("enable_emojify", true);
             }
-            if (!prefs.contains("spellchecker_enable_chips_ui")
-                    || !prefs.getBoolean("spellchecker_enable_chips_ui", false)) {
+            if (!prefs.contains(PREF_KEY_TRACKPAD)) {
+                if (editor == null) editor = prefs.edit();
+                editor.putBoolean(PREF_KEY_TRACKPAD, true);
+            }
+            if (!prefs.contains("spellchecker_enable_chips_ui")) {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean("spellchecker_enable_chips_ui", true);
             }
-            if (!prefs.getBoolean("enable_mark_misspelled_words", false)) {
+            if (!prefs.contains("enable_mark_misspelled_words")) {
                 if (editor == null) editor = prefs.edit();
                 editor.putBoolean("enable_mark_misspelled_words", true);
             }

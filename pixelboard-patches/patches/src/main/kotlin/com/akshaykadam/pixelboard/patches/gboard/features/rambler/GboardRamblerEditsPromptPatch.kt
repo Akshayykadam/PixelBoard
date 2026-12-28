@@ -7,6 +7,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.isInvoke
 import com.akshaykadam.pixelboard.patches.gboard.shared.isRegisterOperation
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.MutableMethod
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
@@ -22,6 +23,22 @@ internal val gboardRamblerEditsPromptPatch = bytecodePatch(
     description = "Enable Rambler’s stock Edits prompt in supported Gboard versions.",
 ) {
     execute {
+        if (packageMetadata.versionName == GBOARD_1884_RELEASE) {
+            val prompt = findMutableMethodOrThrow(GboardMethodTarget("Lfje;", "a", listOf("I", "Ljava/lang/Runnable;"), "V"))
+            val limit = findMutableMethodOrThrow(GboardMethodTarget(
+                "Lfhy;", "apply", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;",
+            ))
+            val versionResult = prompt.findEditsFlagResult(
+                "Lndh;->am:Lomj;", "intValue()I", "MOVE_RESULT", 8, "Lomj;",
+            )
+            val limitResult = limit.findEditsFlagResult(
+                "Lndh;->an:Lomj;", "longValue()J", "MOVE_RESULT_WIDE", 9, "Lomj;",
+            )
+            prompt.allowShortDrafts("Lpfj;", "Lpgr;")
+            prompt.enablePromptVersion(versionResult)
+            limit.allowPromptImpressions(limitResult)
+            return@execute
+        }
         if (packageMetadata.versionName == GBOARD_1883_RELEASE) {
             val prompt = findMutableMethodOrThrow(GboardMethodTarget("Lfjc;", "a", listOf("I", "Ljava/lang/Runnable;"), "V"))
             val limit = findMutableMethodOrThrow(GboardMethodTarget(

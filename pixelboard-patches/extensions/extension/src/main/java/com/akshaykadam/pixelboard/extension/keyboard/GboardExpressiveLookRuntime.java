@@ -18,6 +18,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -38,8 +39,7 @@ import java.util.WeakHashMap;
 /**
  * Material 3 Expressive look and motion (issue #133): sunburst-shaped toolbar
  * buttons with press/rotation morphs, no divider line above the emoji row at
- * the rounded keyboard top, spring key-press/popup physics, and smooth panel
- * and toolbar spacing transitions.
+ * the rounded keyboard top, and spring key-press/popup physics.
  *
  * <p>Called from Gboard's top-rounded keyboard module, {@code SoftKeyView}, and
  * {@code BasicPopupView}. Every step is best effort and leaves the stock look
@@ -70,20 +70,14 @@ public final class GboardExpressiveLookRuntime {
 
     static final String MENU_KEY_ID = "key_pos_header_access_points_menu";
     static final String MIC_KEY_ID = "key_pos_header_power_key";
-    static final String CANDIDATES_HOLDER_ID = "softkey_holder_fixed_candidates";
-    static final String SHOW_MORE_CANDIDATES_ID = "key_pos_show_more_candidates";
-    static final String PROACTIVE_SUGGESTIONS_ID = "key_pos_proactive_suggestions";
-    static final String KEYBOARD_HEADER_AREA_TAG = ".keyboard-header-area";
     static final String TOOLBAR_HOLDER_ID = "keyboard_header_view_holder";
     // Obfuscated resource IDs for the keyboard and voice-action slots in the companion widget.
     private static final int[][] VOICE_TOOLBAR_KEYS = {
-            {0x7f0b2a71, 0x7f0b2a81}, // Gboard 18.8.3
+            {0x7f0b2a71, 0x7f0b2a81}, // Gboard 18.8.3 / 18.8.4
             {0x7f0b2a35, 0x7f0b2a45}, // Gboard 18.6.3
     };
     /** android:tag on the emoji row (fast access bar) container in Gboard's layout. */
     static final String EMOJI_ROW_DIVIDER_TAG = ".divider.horizontal.for-fast-access-bar";
-    /** Extra space above the toolbar when it is the top row, clear of the rounded corners. */
-    static final int TOOLBAR_TOP_SPACING_DP = 8;
     /** Symmetric horizontal margin so toolbar buttons sit clear of the rounded corners and screen edges. */
     static final int TOOLBAR_SIDE_SPACING_DP = 12;
 
@@ -96,14 +90,12 @@ public final class GboardExpressiveLookRuntime {
     private static final int POPUP_START_TRANSLATION_DP = 5;
     private static final float POPUP_START_ALPHA = 0.70f;
     private static final long POPUP_ANIM_DURATION_MS = 165L;
-    private static final int PANEL_ENTRANCE_TRANSLATION_DP = 10;
-    private static final float TRANSFORM_EPSILON = 0.01f;
     private static final float PANEL_ENTRANCE_ALPHA = 0.88f;
-    private static final long PANEL_ENTRANCE_DURATION_MS = 230L;
 
     /** Views found on the last keyboard view change, re-checked before every frame. */
     private static final class Targets implements ViewTreeObserver.OnPreDrawListener {
         final WeakReference<View> rootRef;
+        final KeyboardEntrance entrance = new KeyboardEntrance();
         WeakReference<View> menuKey = new WeakReference<View>(null);
         WeakReference<View> micKey = new WeakReference<View>(null);
         WeakReference<View> emojiRow = new WeakReference<View>(null);
@@ -210,22 +202,14 @@ public final class GboardExpressiveLookRuntime {
             Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
     private static final Map<View, Targets> targetsByRoot =
             Collections.synchronizedMap(new WeakHashMap<View, Targets>());
-    private static final Map<View, Boolean> activeKeyboardViews =
-            Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
     private static final Map<View, Boolean> keyPressStates =
             Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
     private static final Map<View, Boolean> pendingPopupAnimations =
             Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
     private static final Map<View, ObjectAnimator> activePopupAlphaAnimators =
             Collections.synchronizedMap(new WeakHashMap<View, ObjectAnimator>());
-    private static final Map<View, Boolean> toolbarMarginInitialized =
-            Collections.synchronizedMap(new WeakHashMap<View, Boolean>());
-    private static final Map<View, int[]> originalToolbarMargins =
-            Collections.synchronizedMap(new WeakHashMap<View, int[]>());
-    private static final Map<View, int[]> originalHeaderPaddings =
-            Collections.synchronizedMap(new WeakHashMap<View, int[]>());
-    private static final Map<View, Integer> originalHeaderHeights =
-            Collections.synchronizedMap(new WeakHashMap<View, Integer>());
+    private static final Map<View, HeaderSideSpacing> headerSideSpacing =
+            Collections.synchronizedMap(new WeakHashMap<View, HeaderSideSpacing>());
     private static volatile int lastResolvedKeyboardBg;
     private static volatile int[] lastKeyboardSunburstColors;
     private static volatile String lastSummary;
@@ -401,9 +385,8 @@ public final class GboardExpressiveLookRuntime {
                 targets.toolbarHolder = new WeakReference<View>(toolbarHolder);
             }
             targets.onPreDraw();
-            if (!isInsideToolbarHolder(view, targets.toolbarHolder.get())
-                    && !GboardKeyboardAppearanceRuntime.isInvertedFeaturesMenuOpen(view)) {
-                animateKeyboardEntranceIfNew(view);
+            if (!isInsideToolbarHolder(view, targets.toolbarHolder.get())) {
+                animateKeyboardEntrance(view, targets.entrance);
             }
             logIfChanged("[expressive] menu=" + (targets.menuKey.get() != null)
                     + " mic=" + (targets.micKey.get() != null)
@@ -423,78 +406,34 @@ public final class GboardExpressiveLookRuntime {
 
     // ---- Keyboard / panel entrance guards -----------------------------------
 
-    private static void animateKeyboardEntranceIfNew(View view) {
-        if (!view.isAttachedToWindow() || view.getVisibility() != View.VISIBLE
-                || view.getWidth() == 0 || view.getHeight() == 0) {
+    private static void animateKeyboardEntrance(View view, KeyboardEntrance entrance) {
+        if (!view.isAttachedToWindow() || !view.isShown()
+                || view.getWidth() == 0 || view.getHeight() == 0
+                || !entrance.claimFirstAppearance()) {
             return;
         }
-        if (Boolean.TRUE.equals(activeKeyboardViews.get(view))) {
-            return;
+        if (GboardExpressiveLookSettings.isKeyBounceEnabled(view.getContext())
+                && M3ExpressiveMotion.shouldAnimate(view.getContext())
+                && Math.abs(view.getAlpha() - 1.0f) < 0.01f) {
+            // Gboard owns the position of floating and one-handed keyboards.
+            ObjectAnimator fade = ObjectAnimator.ofFloat(
+                    view, View.ALPHA, PANEL_ENTRANCE_ALPHA, 1.0f);
+            fade.setDuration(M3ExpressiveMotion.DURATION_EFFECTS_FAST_MS);
+            fade.setInterpolator(M3ExpressiveMotion.effectsFast());
+            fade.start();
         }
-        activeKeyboardViews.put(view, Boolean.TRUE);
-        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(View v) {
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(View v) {
-                v.removeOnAttachStateChangeListener(this);
-                activeKeyboardViews.remove(v);
-            }
-        });
-        if (!GboardExpressiveLookSettings.isKeyBounceEnabled(view.getContext())
-                || !M3ExpressiveMotion.shouldAnimate(view.getContext())) {
-            return;
-        }
-        // Gboard positions the keyboard itself with view transforms (one-handed
-        // mode shrinks and shifts it), so the pivot, scale and view.animate() are
-        // left alone; only an alpha fade and a translationY slide run, through
-        // separate animators, and the slide is skipped once Gboard has moved it.
-        if (Math.abs(view.getAlpha() - 1.0f) < 0.01f) {
-            ObjectAnimator alphaAnim =
-                    ObjectAnimator.ofFloat(view, View.ALPHA, PANEL_ENTRANCE_ALPHA, 1.0f);
-            alphaAnim.setDuration(M3ExpressiveMotion.DURATION_EFFECTS_FAST_MS);
-            alphaAnim.setInterpolator(M3ExpressiveMotion.effectsFast());
-            alphaAnim.start();
-        }
-        if (!canSlideKeyboardEntrance(view.getScaleX(), view.getScaleY(),
-                view.getTranslationX(), view.getTranslationY())) {
-            return;
-        }
-        ObjectAnimator slide = ObjectAnimator.ofFloat(
-                view, View.TRANSLATION_Y, dp(view, PANEL_ENTRANCE_TRANSLATION_DP), 0f);
-        slide.setDuration(PANEL_ENTRANCE_DURATION_MS);
-        slide.setInterpolator(M3ExpressiveMotion.bounceDefault());
-        slide.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
-            @Override
-            public void onAnimationUpdate(ValueAnimator animation) {
-                // Gboard started transforming the keyboard mid-slide: hand it back.
-                if (Math.abs(view.getScaleX() - 1.0f) > TRANSFORM_EPSILON
-                        || Math.abs(view.getScaleY() - 1.0f) > TRANSFORM_EPSILON
-                        || Math.abs(view.getTranslationX()) > TRANSFORM_EPSILON) {
-                    float ours = (Float) animation.getAnimatedValue();
-                    animation.removeUpdateListener(this);
-                    animation.cancel();
-                    if (Math.abs(view.getTranslationY() - ours) < TRANSFORM_EPSILON) {
-                        view.setTranslationY(0f);
-                    }
-                }
-            }
-        });
-        slide.start();
     }
 
-    /**
-     * The entrance slide only runs on a keyboard view Gboard has not scaled or
-     * shifted itself (for example in one-handed or floating mode).
-     */
-    static boolean canSlideKeyboardEntrance(
-            float scaleX, float scaleY, float translationX, float translationY) {
-        return Math.abs(scaleX - 1.0f) <= TRANSFORM_EPSILON
-                && Math.abs(scaleY - 1.0f) <= TRANSFORM_EPSILON
-                && Math.abs(translationX) <= TRANSFORM_EPSILON
-                && Math.abs(translationY) <= TRANSFORM_EPSILON;
+    static final class KeyboardEntrance {
+        private boolean appeared;
+
+        boolean claimFirstAppearance() {
+            if (appeared) {
+                return false;
+            }
+            appeared = true;
+            return true;
+        }
     }
 
     private static boolean isInsideToolbarHolder(View view, View toolbarHolder) {
@@ -590,162 +529,59 @@ public final class GboardExpressiveLookRuntime {
 
     // ---- Toolbar spacing -----------------------------------------------------
 
-    /**
-     * Insets visible prime/candidate headers inside {@code toolbarHolder} via
-     * inner padding (+ extra header height for the top inset) rather than outer
-     * {@code MarginLayoutParams}. Keeping {@code toolbarHolder} full-bleed lets
-     * the header's own themed background reach the rounded top and side edges
-     * instead of exposing a differently colored strip of {@code .keyboard-background}
-     * (issue #234), while maintaining consistent height across non-English
-     * toolbar <-> candidate transitions (issue #240).
-     */
     private static void spaceToolbar(View toolbarHolder, View menuKey, View micKey) {
-        if (toolbarHolder == null || !toolbarHolder.isAttachedToWindow()) {
+        if (!(toolbarHolder instanceof ViewGroup) || !toolbarHolder.isAttachedToWindow()) {
             return;
         }
-        if (toolbarHolder.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-            ViewGroup.MarginLayoutParams params =
-                    (ViewGroup.MarginLayoutParams) toolbarHolder.getLayoutParams();
-            int[] baseMargins = originalToolbarMargins.get(toolbarHolder);
-            if (baseMargins == null) {
-                baseMargins = new int[] {params.leftMargin, params.topMargin, params.rightMargin};
-                originalToolbarMargins.put(toolbarHolder, baseMargins);
-            }
-            if (params.leftMargin != baseMargins[0]
-                    || params.topMargin != baseMargins[1]
-                    || params.rightMargin != baseMargins[2]) {
-                params.leftMargin = baseMargins[0];
-                params.topMargin = baseMargins[1];
-                params.rightMargin = baseMargins[2];
-                toolbarHolder.setLayoutParams(params);
-            }
-        }
-        if (!(toolbarHolder instanceof ViewGroup) || !(toolbarHolder.getParent() instanceof ViewGroup)) {
-            return;
-        }
-        // The emoji / GIF / sticker headers live in the same holder; spacing them
-        // exposes a lighter strip of the keyboard background above the header.
         boolean hostsSunburstToolbar = isShownInside(menuKey, toolbarHolder)
                 || isShownInside(micKey, toolbarHolder);
-        boolean hostsCandidates = hasShownPrimeHeaderOrCandidates(toolbarHolder);
         int sideSpacing = dp(toolbarHolder, toolbarSideSpacingDp(hostsSunburstToolbar));
-        int topSpacing = dp(toolbarHolder, toolbarTopSpacingDp(
-                isFirstVisibleChild(toolbarHolder), hostsSunburstToolbar, hostsCandidates));
-
-        boolean initialized = Boolean.TRUE.equals(toolbarMarginInitialized.get(toolbarHolder));
-        if (!initialized) {
-            toolbarMarginInitialized.put(toolbarHolder, Boolean.TRUE);
-        }
-
         ViewGroup holderGroup = (ViewGroup) toolbarHolder;
         for (int i = 0; i < holderGroup.getChildCount(); i++) {
             View child = holderGroup.getChildAt(i);
             if (child.getVisibility() != View.VISIBLE) {
                 continue;
             }
-            applyInnerHeaderSpacing(child, sideSpacing, topSpacing, initialized);
-        }
-    }
-
-    private static void applyInnerHeaderSpacing(
-            View headerView, int sideSpacing, int topSpacing, boolean animateTopShift) {
-        int[] basePadding = originalHeaderPaddings.get(headerView);
-        if (basePadding == null) {
-            basePadding = new int[] {
-                    headerView.getPaddingLeft(),
-                    headerView.getPaddingTop(),
-                    headerView.getPaddingRight(),
-                    headerView.getPaddingBottom(),
-            };
-            originalHeaderPaddings.put(headerView, basePadding);
-        }
-        int wantedLeft = basePadding[0] + sideSpacing;
-        int wantedTop = basePadding[1] + topSpacing;
-        int wantedRight = basePadding[2] + sideSpacing;
-        int wantedBottom = basePadding[3];
-        int previousTopPadding = headerView.getPaddingTop();
-        if (headerView.getPaddingLeft() != wantedLeft
-                || previousTopPadding != wantedTop
-                || headerView.getPaddingRight() != wantedRight
-                || headerView.getPaddingBottom() != wantedBottom) {
-            headerView.setPadding(wantedLeft, wantedTop, wantedRight, wantedBottom);
-        }
-
-        ViewGroup.LayoutParams childParams = headerView.getLayoutParams();
-        if (childParams != null) {
-            Integer baseHeight = originalHeaderHeights.get(headerView);
-            if (baseHeight == null) {
-                baseHeight = Integer.valueOf(childParams.height);
-                originalHeaderHeights.put(headerView, baseHeight);
+            HeaderSideSpacing spacing = headerSideSpacing.get(child);
+            if (spacing == null && sideSpacing != 0) {
+                spacing = new HeaderSideSpacing(child);
+                headerSideSpacing.put(child, spacing);
             }
-            if (baseHeight.intValue() > 0) {
-                int wantedHeight = baseHeight.intValue() + topSpacing;
-                if (childParams.height != wantedHeight) {
-                    int previousHeight = childParams.height;
-                    childParams.height = wantedHeight;
-                    headerView.setLayoutParams(childParams);
-                    if (animateTopShift && previousHeight > 0
-                            && M3ExpressiveMotion.shouldAnimate(headerView.getContext())) {
-                        int delta = wantedHeight - previousHeight;
-                        headerView.animate().cancel();
-                        headerView.setTranslationY(headerView.getTranslationY() - delta);
-                        headerView.animate()
-                                .translationY(0f)
-                                .setDuration(M3ExpressiveMotion.DURATION_SMOOTH_SPATIAL_MS)
-                                .setInterpolator(M3ExpressiveMotion.spatialSmooth())
-                                .start();
-                    }
-                }
+            if (spacing != null) {
+                spacing.apply(child, sideSpacing);
             }
         }
     }
 
-    static int toolbarTopSpacingDp(boolean firstVisibleRow, boolean hostsSunburstToolbar) {
-        return toolbarTopSpacingDp(firstVisibleRow, hostsSunburstToolbar, false);
-    }
+    static final class HeaderSideSpacing {
+        private int baseLeft;
+        private int baseRight;
+        private int appliedLeft;
+        private int appliedRight;
 
-    static int toolbarTopSpacingDp(
-            boolean firstVisibleRow, boolean hostsSunburstToolbar, boolean hostsCandidates) {
-        return firstVisibleRow && (hostsSunburstToolbar || hostsCandidates)
-                ? TOOLBAR_TOP_SPACING_DP
-                : 0;
-    }
+        HeaderSideSpacing(View header) {
+            appliedLeft = baseLeft = header.getPaddingLeft();
+            appliedRight = baseRight = header.getPaddingRight();
+        }
 
-    private static boolean hasShownPrimeHeaderOrCandidates(View toolbarHolder) {
-        if (toolbarHolder instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) toolbarHolder;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View child = group.getChildAt(i);
-                if (child.getVisibility() == View.VISIBLE
-                        && KEYBOARD_HEADER_AREA_TAG.equals(child.getTag())) {
-                    return true;
-                }
+        void apply(View header, int inset) {
+            int currentLeft = header.getPaddingLeft();
+            int currentRight = header.getPaddingRight();
+            if (currentLeft != appliedLeft) {
+                baseLeft = currentLeft;
+            }
+            if (currentRight != appliedRight) {
+                baseRight = currentRight;
+            }
+            appliedLeft = baseLeft + inset;
+            appliedRight = baseRight + inset;
+            // Gboard can reset header dimensions on every bind. Updating its height or
+            // vertical padding here presents mismatched IME insets during a panel switch.
+            if (currentLeft != appliedLeft || currentRight != appliedRight) {
+                header.setPadding(appliedLeft, header.getPaddingTop(),
+                        appliedRight, header.getPaddingBottom());
             }
         }
-        return findShownViewByIdName(toolbarHolder, CANDIDATES_HOLDER_ID) != null
-                || findShownViewByIdName(toolbarHolder, SHOW_MORE_CANDIDATES_ID) != null
-                || findShownViewByIdName(toolbarHolder, PROACTIVE_SUGGESTIONS_ID) != null
-                || hasShownCandidateClass(toolbarHolder);
-    }
-
-    private static boolean hasShownCandidateClass(View view) {
-        if (view == null || view.getVisibility() != View.VISIBLE) {
-            return false;
-        }
-        String className = view.getClass().getSimpleName();
-        if (className.endsWith("CandidatesHolderView")
-                || className.endsWith("CandidatesRecyclerView")) {
-            return true;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                if (hasShownCandidateClass(group.getChildAt(i))) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     static int toolbarSideSpacingDp(boolean hostsSunburstToolbar) {
@@ -825,20 +661,6 @@ public final class GboardExpressiveLookRuntime {
                 parent = ((View) parent).getParent()) {
             if (parent == ancestor) {
                 return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isFirstVisibleChild(View child) {
-        ViewGroup parent = (ViewGroup) child.getParent();
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View sibling = parent.getChildAt(i);
-            if (sibling == child) {
-                return true;
-            }
-            if (sibling.getVisibility() == View.VISIBLE) {
-                return false;
             }
         }
         return false;
@@ -1111,6 +933,7 @@ public final class GboardExpressiveLookRuntime {
         }
 
         void updateColors(int fillColor, int iconColor) {
+            sunburst.updateIconAnchor();
             sunburst.setFillColor(fillColor);
             if (rippleIconColor != iconColor) {
                 rippleIconColor = iconColor;
@@ -1155,8 +978,44 @@ public final class GboardExpressiveLookRuntime {
         return activated ? SUNBURST_ACTIVE_PRESSED_SCALE : SUNBURST_PRESSED_SCALE;
     }
 
+    static boolean findToolbarIconBounds(View host, Rect bounds, RectF drawableBounds) {
+        ImageView icon = findToolbarIcon(host);
+        if (icon == null) {
+            return false;
+        }
+        drawableBounds.set(icon.getDrawable().getBounds());
+        icon.getImageMatrix().mapRect(drawableBounds);
+        drawableBounds.offset(icon.getPaddingLeft(), icon.getPaddingTop());
+        drawableBounds.round(bounds);
+        if (host != icon && host instanceof ViewGroup) {
+            ((ViewGroup) host).offsetDescendantRectToMyCoords(icon, bounds);
+        }
+        return !bounds.isEmpty();
+    }
+
+    private static ImageView findToolbarIcon(View view) {
+        if (view == null || view.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        if (view instanceof ImageView) {
+            ImageView image = (ImageView) view;
+            return image.getDrawable() != null && image.getWidth() > 0 && image.getHeight() > 0
+                    ? image : null;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ImageView found = findToolbarIcon(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
     /**
-     * Filled 12-wave sunburst centred in the drawable bounds. Pressing squishes
+     * Filled 12-wave sunburst centred behind the visible toolbar icon. Pressing squishes
      * it and softens the waves; while Gboard marks the key activated (features
      * menu open, dictation running) it springs into a soft 4-leaf clover, and
      * unfurls back into a sunburst, turning one tooth, when that ends.
@@ -1164,6 +1023,8 @@ public final class GboardExpressiveLookRuntime {
     static final class SunburstDrawable extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
+        private final Rect iconBounds = new Rect();
+        private final RectF drawableBounds = new RectF();
         private final WeakReference<View> hostRef;
         private final boolean voiceToolbar;
         private final float density;
@@ -1175,6 +1036,8 @@ public final class GboardExpressiveLookRuntime {
         private float currentCloverWeight;
         private float currentCloverDepth = CLOVER_DEPTH;
         private float currentRotationDeg;
+        private float centerX;
+        private float centerY;
         private float lastBuiltDepth = -1f;
         private float lastBuiltCloverWeight = -1f;
         private float lastBuiltCloverDepth = -1f;
@@ -1293,10 +1156,35 @@ public final class GboardExpressiveLookRuntime {
 
         @Override
         protected void onBoundsChange(Rect bounds) {
+            updateIconAnchor();
             lastBuiltDepth = -1f;
-            lastBuiltCloverWeight = -1f;
-            lastBuiltCloverDepth = -1f;
             rebuildPathForCurrentBounds();
+        }
+
+        void updateIconAnchor() {
+            Rect bounds = getBounds();
+            if (bounds.isEmpty()) {
+                return;
+            }
+            float x = bounds.exactCenterX();
+            float y = bounds.exactCenterY();
+            if (findToolbarIconBounds(hostRef.get(), iconBounds, drawableBounds)) {
+                // Some wide layouts align the graphic independently of the touch target.
+                float iconX = iconBounds.exactCenterX();
+                float iconY = iconBounds.exactCenterY();
+                if (iconX > bounds.left && iconX < bounds.right
+                        && iconY > bounds.top && iconY < bounds.bottom) {
+                    x = iconX;
+                    y = iconY;
+                }
+            }
+            if (x != centerX || y != centerY) {
+                centerX = x;
+                centerY = y;
+                lastBuiltDepth = -1f;
+                rebuildPathForCurrentBounds();
+                invalidateSelf();
+            }
         }
 
         private void rebuildPathForCurrentBounds() {
@@ -1312,8 +1200,11 @@ public final class GboardExpressiveLookRuntime {
             lastBuiltDepth = currentDepth;
             lastBuiltCloverWeight = currentCloverWeight;
             lastBuiltCloverDepth = currentCloverDepth;
-            buildSunburstPath(path, bounds.exactCenterX(), bounds.exactCenterY(),
-                    sunburstDiameter(Math.min(bounds.width(), bounds.height()), density, voiceToolbar) / 2f,
+            float edges = Math.min(Math.min(centerX - bounds.left, bounds.right - centerX),
+                    Math.min(centerY - bounds.top, bounds.bottom - centerY));
+            float radius = sunburstDiameter(Math.min(bounds.width(), bounds.height()),
+                    density, voiceToolbar) / 2f;
+            buildSunburstPath(path, centerX, centerY, Math.min(edges, radius),
                     currentDepth, currentCloverWeight, currentCloverDepth);
         }
 
@@ -1327,14 +1218,12 @@ public final class GboardExpressiveLookRuntime {
                 canvas.drawPath(path, paint);
                 return;
             }
-            float cx = bounds.exactCenterX();
-            float cy = bounds.exactCenterY();
             canvas.save();
             if (currentRotationDeg != 0f) {
-                canvas.rotate(currentRotationDeg, cx, cy);
+                canvas.rotate(currentRotationDeg, centerX, centerY);
             }
             if (currentScale != 1.0f) {
-                canvas.scale(currentScale, currentScale, cx, cy);
+                canvas.scale(currentScale, currentScale, centerX, centerY);
             }
             canvas.drawPath(path, paint);
             canvas.restore();

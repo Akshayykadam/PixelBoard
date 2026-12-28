@@ -10,8 +10,11 @@ package com.akshaykadam.pixelboard.extension.rambler;
 import android.content.ComponentCallbacks;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.hardware.display.DisplayManager;
+import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.Display;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
@@ -45,6 +48,7 @@ public final class GboardRamblerRotationGrace {
 
     private static final Object LOCK = new Object();
     private static volatile boolean listening;
+    private static volatile Context displayContext;
     private static int orientation = UNKNOWN;
     private static int widthDp = UNKNOWN;
     private static int heightDp = UNKNOWN;
@@ -58,7 +62,15 @@ public final class GboardRamblerRotationGrace {
 
     /** Returns the deactivation delay to hand Gboard: a grace period mid-rotation, else baseline delay. */
     static long deactivationDelayMs() {
-        long delay = deactivationDelayMs(nowUptimeMs());
+        long now = nowUptimeMs();
+        // The IME can deactivate before Android dispatches the configuration callback.
+        int currentRotation = readDisplayRotation(displayContext);
+        synchronized (LOCK) {
+            if (recordDisplayRotation(currentRotation)) {
+                graceUntil = now + DISPLAY_CHANGE_WINDOW_MS;
+            }
+        }
+        long delay = deactivationDelayMs(now);
         if (delay > BASELINE_DEACTIVATION_DELAY_MS) {
             logInfo("display changed, keeping Rambler alive for " + delay + " ms");
         }
@@ -66,7 +78,8 @@ public final class GboardRamblerRotationGrace {
     }
 
     static long deactivationDelayMs(long nowUptimeMs) {
-        return nowUptimeMs <= graceUntil ? DEACTIVATION_GRACE_MS : BASELINE_DEACTIVATION_DELAY_MS;
+        long until = graceUntil;
+        return until != 0L && nowUptimeMs <= until ? DEACTIVATION_GRACE_MS : BASELINE_DEACTIVATION_DELAY_MS;
     }
 
     /**
@@ -101,41 +114,42 @@ public final class GboardRamblerRotationGrace {
                     public void onLowMemory() {
                     }
                 });
-                record(context, context.getResources().getConfiguration());
-            } catch (Throwable failure) {
+            } catch (RuntimeException failure) {
                 logInfo("could not track display changes: " + failure);
             }
+            displayContext = context;
+            record(context, context.getResources().getConfiguration());
             // Never retry a failed registration on every flag read.
             listening = true;
         }
     }
 
-    private static void record(Configuration configuration) {
-        record(null, configuration);
+    private static void record(Context context, Configuration configuration) {
+        onDisplayConfigurationWithRotation(configuration.orientation, configuration.screenWidthDp,
+                configuration.screenHeightDp, readDisplayRotation(context), nowUptimeMs());
     }
 
-    private static void record(Context context, Configuration configuration) {
-        int rot = UNKNOWN;
-        if (context != null) {
+    private static int readDisplayRotation(Context context) {
+        if (context == null) {
+            return UNKNOWN;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
-                if (android.os.Build.VERSION.SDK_INT >= 30) {
-                    android.view.Display display = context.getDisplay();
-                    if (display != null) {
-                        rot = display.getRotation();
-                    }
+                Display display = context.getDisplay();
+                if (display != null) {
+                    return display.getRotation();
                 }
-                if (rot == UNKNOWN) {
-                    android.view.WindowManager wm = (android.view.WindowManager)
-                            context.getSystemService(Context.WINDOW_SERVICE);
-                    if (wm != null && wm.getDefaultDisplay() != null) {
-                        rot = wm.getDefaultDisplay().getRotation();
-                    }
-                }
-            } catch (Throwable ignored) {
+            } catch (UnsupportedOperationException ignored) {
+                // Application and device-protected contexts are not bound to a display.
             }
         }
-        onDisplayConfigurationWithRotation(configuration.orientation, configuration.screenWidthDp,
-                configuration.screenHeightDp, rot, nowUptimeMs());
+        try {
+            DisplayManager manager = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+            Display display = manager != null ? manager.getDisplay(Display.DEFAULT_DISPLAY) : null;
+            return display != null ? display.getRotation() : UNKNOWN;
+        } catch (RuntimeException ignored) {
+            return UNKNOWN;
+        }
     }
 
     private static long nowUptimeMs() {
@@ -152,21 +166,26 @@ public final class GboardRamblerRotationGrace {
             int newRotation, long nowUptimeMs) {
         synchronized (LOCK) {
             boolean known = orientation != UNKNOWN;
-            boolean rotKnown = displayRotation != UNKNOWN;
-            boolean rotChanged = newRotation != UNKNOWN && (!rotKnown || newRotation != displayRotation);
+            boolean rotationChanged = recordDisplayRotation(newRotation);
             boolean configChanged = newOrientation != orientation
                     || newWidthDp != widthDp
                     || newHeightDp != heightDp;
             orientation = newOrientation;
             widthDp = newWidthDp;
             heightDp = newHeightDp;
-            if (newRotation != UNKNOWN) {
-                displayRotation = newRotation;
-            }
-            if ((known && configChanged) || (rotKnown && rotChanged)) {
+            if ((known && configChanged) || rotationChanged) {
                 graceUntil = nowUptimeMs + DISPLAY_CHANGE_WINDOW_MS;
             }
         }
+    }
+
+    private static boolean recordDisplayRotation(int newRotation) {
+        if (newRotation == UNKNOWN) {
+            return false;
+        }
+        boolean changed = displayRotation != UNKNOWN && newRotation != displayRotation;
+        displayRotation = newRotation;
+        return changed;
     }
 
     private static void logInfo(String message) {
@@ -188,6 +207,7 @@ public final class GboardRamblerRotationGrace {
             clock = null;
             INFO_LOG_COUNT.set(0);
             listening = false;
+            displayContext = null;
             orientation = UNKNOWN;
             widthDp = UNKNOWN;
             heightDp = UNKNOWN;

@@ -57,6 +57,30 @@ public final class GboardAiWritingToolsSettingsTest {
     }
 
     @Test
+    public void initializationPreservesPostMigrationBackendAndExplicitLanguageSetting() {
+        InMemorySharedPreferences preferences = new InMemorySharedPreferences();
+        Assert.assertTrue(GboardAiWritingToolsSettings.writeBackendType(
+                preferences, GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_ASTREA));
+        Assert.assertTrue(GboardAiWritingToolsSettings.writeAllKeyboardsEnabled(preferences, false));
+
+        GboardAiWritingToolsSettings.ensureDefaults(preferences);
+        GboardAiWritingToolsSettings.ensureDefaults(preferences);
+        Assert.assertEquals(GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_ASTREA,
+                GboardAiWritingToolsSettings.readBackendType(preferences));
+        Assert.assertFalse(GboardAiWritingToolsSettings.readAllKeyboardsEnabled(preferences));
+
+        GboardAiWritingToolsDeviceSupport.setForcedDeviceSupportForTesting(false);
+        try {
+            Assert.assertEquals(GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER,
+                    GboardAiWritingToolsSettings.effectiveBackendType(preferences));
+            Assert.assertEquals(GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_ASTREA,
+                    GboardAiWritingToolsSettings.readBackendType(preferences));
+        } finally {
+            GboardAiWritingToolsDeviceSupport.setForcedDeviceSupportForTesting(null);
+        }
+    }
+
+    @Test
     public void readsAndWritesIndependentWritingToolsSettings() {
         InMemorySharedPreferences preferences = new InMemorySharedPreferences();
 

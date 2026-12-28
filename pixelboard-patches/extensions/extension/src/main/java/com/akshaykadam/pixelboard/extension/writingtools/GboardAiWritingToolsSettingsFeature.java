@@ -23,6 +23,11 @@ import com.akshaykadam.pixelboard.extension.settings.GboardSettingsText;
 public final class GboardAiWritingToolsSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
+    private static final String[] BACKEND_TYPES = {
+            GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER,
+            GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE,
+            GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_ASTREA
+    };
     private final String headerBadge;
     private final String entryTitle;
     private final String entrySummary;
@@ -108,6 +113,9 @@ public final class GboardAiWritingToolsSettingsFeature
                     value -> GboardAiWritingToolsSettings.writeAllKeyboardsEnabled(
                             preferences,
                             value)));
+            if (GboardAiWritingToolsDeviceSupport.isSupportedDevice()) {
+                behaviorRows.add(buildBackendRow(host, preferences, enabled));
+            }
 
             return new GboardPatchesSettingsContract.Screen(
                     entryTitle,
@@ -124,6 +132,33 @@ public final class GboardAiWritingToolsSettingsFeature
             Log.w(TAG, "Failed to render AI Writing Tools settings screen", throwable);
             return buildErrorScreen();
         }
+    }
+
+    private GboardPatchesSettingsContract.SelectorRow buildBackendRow(
+            GboardPatchesSettingsContract.FeatureHost host, SharedPreferences preferences,
+            boolean enabled) {
+        Context context = host.getContext();
+        String[] labels = {
+                GboardSettingsText.get(context, R.string.gboard_patches_writing_backend_cloud),
+                GboardSettingsText.get(context, R.string.gboard_patches_writing_backend_aicore),
+                GboardSettingsText.get(context, R.string.gboard_patches_writing_backend_astrea)
+        };
+        String current = GboardAiWritingToolsSettings.readBackendType(preferences);
+        String currentLabel = labels[java.util.Arrays.asList(BACKEND_TYPES).indexOf(current)];
+        return new GboardPatchesSettingsContract.SelectorRow(
+                GboardSettingsText.get(context, R.string.gboard_patches_ai_writing_tools_backend_type_title),
+                GboardSettingsText.get(context, R.string.gboard_patches_ai_writing_tools_backend_type_summary),
+                currentLabel,
+                enabled,
+                () -> GboardPatchesSettingsContract.showChoiceDialog(host,
+                        GboardSettingsText.get(context,
+                                R.string.gboard_patches_ai_writing_tools_backend_type_dialog_title),
+                        labels, BACKEND_TYPES.clone(), current, null, null,
+                        value -> {
+                            if (GboardAiWritingToolsSettings.writeBackendType(preferences, value)) {
+                                GboardPatchesSettingsContract.refresh(host);
+                            }
+                        }));
     }
 
     private GboardPatchesSettingsContract.Screen buildErrorScreen() {

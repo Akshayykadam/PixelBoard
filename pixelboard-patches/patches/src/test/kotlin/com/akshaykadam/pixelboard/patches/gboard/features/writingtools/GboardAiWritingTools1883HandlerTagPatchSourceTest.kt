@@ -30,6 +30,11 @@ class GboardAiWritingTools1883HandlerTagPatchSourceTest {
                 RuntimeCallId.AI_WRITING_TOOLS_HANDLER_TAG_RUNTIME_SHOULD_PRESERVE_EVER_PROVISIONED.name,
             ),
         )
+        assertTrue(
+            patchSource.contains(
+                RuntimeCallId.AI_WRITING_TOOLS_HANDLER_TAG_RUNTIME_TRACK_HANDLER_TAG_UPDATE.name,
+            ),
+        )
     }
 
     private fun repositoryRoot(): Path {

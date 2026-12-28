@@ -291,6 +291,8 @@ private fun patchUpdateModelTags(targets: ModelTagTargets) {
     val isPostedRef = targets.isTagPostedMethod.toString()
     val currentFieldRef = targets.currentHandlerProvisionedField.toString()
     val everFieldRef = targets.handlerEverProvisionedField.toString()
+    val trackUpdateCall = RuntimeCallId.AI_WRITING_TOOLS_HANDLER_TAG_RUNTIME_TRACK_HANDLER_TAG_UPDATE
+    val trackUpdateRef = RuntimeAbiCatalog.abi(trackUpdateCall).reference
 
     targets.updateModelTagsMethod.applyVerified(
         VerifiedTransformationPlan(
@@ -298,10 +300,11 @@ private fun patchUpdateModelTags(targets: ModelTagTargets) {
             classify = { target ->
                 val implementation = target.implementation
                     ?: return@VerifiedTransformationPlan VerifiedTransformationState.MALFORMED
-                if (implementation.registerCount < 1 || target.parameterTypes.isNotEmpty()) {
+                if (implementation.registerCount < 2 || target.parameterTypes.isNotEmpty()) {
                     return@VerifiedTransformationPlan VerifiedTransformationState.MALFORMED
                 }
                 val instructions = implementation.instructions
+                val tracksTagUpdate = instructions.getOrNull(2)?.isMethodReference(trackUpdateRef) == true
                 val returnIndices = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_VOID }
                 if (returnIndices.isEmpty()) {
                     return@VerifiedTransformationPlan VerifiedTransformationState.MALFORMED
@@ -318,8 +321,16 @@ private fun patchUpdateModelTags(targets: ModelTagTargets) {
                         instructions[returnIdx - 1].isMethodReference(postRef)
                 }
                 when (patchedCount) {
-                    0 -> VerifiedTransformationState.STOCK
-                    returnIndices.size -> VerifiedTransformationState.PATCHED
+                    0 -> if (tracksTagUpdate) {
+                        VerifiedTransformationState.MALFORMED
+                    } else {
+                        VerifiedTransformationState.STOCK
+                    }
+                    returnIndices.size -> if (tracksTagUpdate) {
+                        VerifiedTransformationState.PATCHED
+                    } else {
+                        VerifiedTransformationState.MALFORMED
+                    }
                     else -> VerifiedTransformationState.MALFORMED
                 }
             },
@@ -344,6 +355,14 @@ private fun patchUpdateModelTags(targets: ModelTagTargets) {
                         ExternalLabel("pixelboard_skip_ever_provisioned", newReturnInstruction),
                     )
                 }
+                target.addInstructions(
+                    0,
+                    """
+                        const-class v0, ${target.definingClass}
+                        const-string v1, "${target.name}"
+                        ${RuntimeCallEmitter.invoke(RuntimeCallId.AI_WRITING_TOOLS_HANDLER_TAG_RUNTIME_TRACK_HANDLER_TAG_UPDATE, "v0, v1")}
+                    """.trimIndent(),
+                )
                 target
             },
         ),

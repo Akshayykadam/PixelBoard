@@ -6,13 +6,16 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.net.Uri;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
 
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
 public class GboardClipboardSyncRuntimeTest {
 
     static class FakeClipboardDataHandler implements ClipboardManager.OnPrimaryClipChangedListener {
@@ -123,5 +126,27 @@ public class GboardClipboardSyncRuntimeTest {
         assertFalse(handler.resetCalled.get());
         assertTrue(handler.suggestionVisible.get());
         assertTrue(handler.clipChangedCalled.get());
+    }
+
+    @Test
+    public void screenshotOptOutBlocksObserverAndQueuedImportButStillSyncsCopiedText() {
+        Context context = RuntimeEnvironment.getApplication();
+        var prefs = GboardClipboardHistorySettings.gboardPreferences(context);
+        prefs.edit().putBoolean(GboardScreenshotClipboardRuntime.PREF_KEY_ENABLED, false).commit();
+        try {
+            ModernClipboardDataHandler handler = new ModernClipboardDataHandler(context);
+            GboardClipboardSyncRuntime.syncOnStartInputView(handler, "v");
+
+            assertFalse(handler.vCalled.get());
+            assertTrue(handler.clipChangedCalled.get());
+            assertFalse(GboardScreenshotClipboardRuntime.shouldImport(
+                    context, Uri.parse("content://media/external/images/media/1"), "Screenshot.png"));
+
+            prefs.edit().putBoolean(GboardScreenshotClipboardRuntime.PREF_KEY_ENABLED, true).commit();
+            GboardClipboardSyncRuntime.syncOnStartInputView(handler, "v");
+            assertTrue(handler.vCalled.get());
+        } finally {
+            prefs.edit().remove(GboardScreenshotClipboardRuntime.PREF_KEY_ENABLED).commit();
+        }
     }
 }

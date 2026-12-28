@@ -85,6 +85,12 @@ internal val gboardClipboardRecentLimitPatch = bytecodePatch(
         findMutableMethodOrNull(GboardMethodTarget("Lfsc;", "F", emptyList(), "V"))
             ?.raiseLimitBeforeCompare("IF_GT")
 
+        findMutableMethodOrNull(GboardMethodTarget(
+            "Lfsi;", "k", listOf("Landroid/content/Context;", "Z"), "Lwyz;",
+        ))?.raiseLimitReusedByArray()
+        findMutableMethodOrNull(GboardMethodTarget("Lfse;", "F", emptyList(), "V"))
+            ?.raiseLimitBeforeCompare("IF_GT")
+
         findMutableMethodOrNull(CLIPBOARD_LIST_BUILDER_18610)?.raiseLimitReusedByArray()
         findMutableMethodOrNull(CLIPBOARD_LEGACY_LIST_BUILDER_18610)?.raiseLimitBeforeCompare("IF_GT")
         findMutableMethodOrNull(CLIPBOARD_LIVE_TRIM_18610)?.raiseLimitBeforeCompare("IF_GT")

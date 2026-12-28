@@ -43,8 +43,14 @@ private val s3RequestMutatorTarget = GboardMethodTarget(
 
 private val s3RequestMutatorTarget18610 = GboardMethodTarget("Loaw;", "a", listOf("Ladrd;"), "V")
 
+private val unfilteredActiveLanguageLookups = mapOf(
+    "Lvki;->aN(Landroid/content/Context;Ltlp;)Lskw;" to "Lvki;->aL(Landroid/content/Context;)Lskw;",
+    "Lvkl;->aN(Landroid/content/Context;Ltlr;)Lsky;" to "Lvkl;->aL(Landroid/content/Context;)Lsky;",
+    "Lyky;->bT(Landroid/content/Context;Lwmr;)Lvma;" to "Lyky;->bS(Landroid/content/Context;)Lvma;",
+)
+
 internal val gboardRamblerLocaleScriptFixPatch = bytecodePatch(
-    description = "Ensure Indic transliteration keyboards (e.g. Marathi mr-Latn-IN) output native script instead of Romanized text during Rambler voice dictation.",
+    description = "Use the selected language and native script for Rambler dictation and normalize Indic transliteration layouts in voice typing.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)
@@ -61,6 +67,9 @@ internal val gboardRamblerLocaleScriptFixPatch = bytecodePatch(
         findMutableMethodOrNull(GboardMethodTarget("Lkup;", "a", listOf("Laaxb;"), "V"))?.patchS3PrimaryLanguage(
             "Lktt;", "Lskw;", "Laakf;->h(Lskw;)Labjc;",
         )
+        findMutableMethodOrNull(GboardMethodTarget("Lkur;", "a", listOf("Laaxd;"), "V"))?.patchS3PrimaryLanguage(
+            "Lktv;", "Lsky;", "Laaki;->h(Lsky;)Labjf;",
+        )
     }
 }
 
@@ -69,7 +78,8 @@ private fun MutableMethod.patchS3PrimaryLanguage(
     languageType: String,
     serializeLocale: String,
 ) {
-    val instructions = implementation?.instructions ?: return
+    val implementation = implementation ?: return
+    val instructions = implementation.instructions
     val call = RuntimeCallId.RAMBLER_VOICE_SCRIPT_QUALIFY_S3_PRIMARY
     if (instructions.any { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }) return
 
@@ -137,7 +147,11 @@ private fun MutableMethod.patchVoiceImeSessionParams(patchContext: BytecodePatch
     val filterRef = RuntimeAbiCatalog.abi(filterSecondaryCall).reference
     val buildUserPrefsRef = RuntimeAbiCatalog.abi(buildUserPrefsCall).reference
 
-    val instructions = implementation?.instructions ?: return
+    val implementation = implementation ?: return
+    val instructions = implementation.instructions
+    // getSessionParams(EditorInfo, Object) receives the session type in its last argument.
+    val sessionReg = implementation.registerCount - 1
+    if (sessionReg > 15) return
     if (instructions.any {
             it.isMethodReference(normalizeRef) ||
                 it.isMethodReference(filterRef) ||
@@ -186,6 +200,12 @@ private fun MutableMethod.patchVoiceImeSessionParams(patchContext: BytecodePatch
     if (moveResultIndex <= primaryLookupIndex || moveResultIndex >= secondaryPutIndex) return
     val primaryReg = (instructions[moveResultIndex] as? OneRegisterInstruction)?.registerA ?: return
     if (primaryReg > 15) return
+    val primaryLookup = (instructions[primaryLookupIndex] as ReferenceInstruction).reference as MethodReference
+    val primaryLookupRegisters = instructions[primaryLookupIndex].invokeRegisters(primaryLookup.toString()) ?: return
+    val activeLookup = unfilteredActiveLanguageLookups[primaryLookup.toString()]
+    // Native session building branches here on the Jetson flag, ahead of secondary locale lookup.
+    val ramblerBranch = instructions.getOrNull(moveResultIndex + 1)
+        ?.takeIf { it.isOpcode("IF_EQZ") } as? OneRegisterInstruction
 
     // 3. Locate `Lkmw;.j:(Lwhe;)V` after secondaryPutIndex and `Lwhe;.o:(Ljava/util/Collection;)Lwhe;`
     var copyOfMethodRef: MethodReference? = null
@@ -223,7 +243,7 @@ private fun MutableMethod.patchVoiceImeSessionParams(patchContext: BytecodePatch
         addInstructionsWithLabels(
             userPrefsSetterIndex,
             """
-                ${RuntimeCallEmitter.invoke(buildUserPrefsCall, "v$contextReg, v$primaryReg, v$userPrefsReg")}
+                ${RuntimeCallEmitter.invoke(buildUserPrefsCall, "v$contextReg, v$primaryReg, v$userPrefsReg, v$sessionReg")}
                 move-result-object v$secReg
                 if-eqz v$secReg, :skip_indic_user_prefs
                 invoke-static {v$secReg}, $resolvedCopyOf
@@ -237,18 +257,40 @@ private fun MutableMethod.patchVoiceImeSessionParams(patchContext: BytecodePatch
     addInstructions(
         secondaryPutIndex,
         """
-            ${RuntimeCallEmitter.invoke(filterSecondaryCall, "v$primaryReg, v$secReg")}
+            ${RuntimeCallEmitter.invoke(filterSecondaryCall, "v$primaryReg, v$secReg, v$sessionReg")}
             move-result-object v$secReg
         """.trimIndent(),
     )
 
-    // Normalize primary LanguageTag right after Luya.aV move-result-object.
-    addInstructions(
-        moveResultIndex + 1,
+    // The filtered lookup can substitute English before our normalizer sees the active layout.
+    // Rambler keeps the active layout, while Standard tests only its supported native locale.
+    val normalize =
         """
             ${RuntimeCallEmitter.invoke(normalizeCall, "v$primaryReg")}
             move-result-object v$primaryReg
             check-cast v$primaryReg, $primaryTagType
+        """.trimIndent()
+    if (activeLookup == null || ramblerBranch == null) {
+        addInstructions(moveResultIndex + 1, normalize)
+        return
+    }
+    val stockRegisters = primaryLookupRegisters.joinToString(", ") { "v$it" }
+    val filterReg = primaryLookupRegisters[1]
+    addInstructionsWithLabels(
+        moveResultIndex + 1,
+        """
+            invoke-static {v$contextReg}, $activeLookup
+            move-result-object v$primaryReg
+            if-nez v${ramblerBranch.registerA}, :accept_active_primary
+            ${RuntimeCallEmitter.invoke(RuntimeCallId.RAMBLER_VOICE_SCRIPT_NORMALIZE_SUPPORTED_STANDARD, "v$primaryReg, v$filterReg")}
+            move-result-object v$primaryReg
+            check-cast v$primaryReg, $primaryTagType
+            :accept_active_primary
+            if-nez v$primaryReg, :normalize_primary
+            invoke-static {$stockRegisters}, $primaryLookup
+            move-result-object v$primaryReg
+            :normalize_primary
+            $normalize
         """.trimIndent(),
     )
 }

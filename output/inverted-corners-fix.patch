@@ -1,0 +1,193 @@
+diff --git a/pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardAppearanceRuntime.java b/pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardAppearanceRuntime.java
+index 119fc8f..d3d0e2f 100644
+--- a/pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardAppearanceRuntime.java
++++ b/pixelboard-patches/extensions/extension/src/main/java/com/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardAppearanceRuntime.java
+@@ -1,5 +1,6 @@
+ package com.akshaykadam.pixelboard.extension.keyboard;
+ 
++import android.app.Dialog;
+ import android.content.Context;
+ import android.content.SharedPreferences;
+ import android.graphics.Canvas;
+@@ -8,16 +9,19 @@ import android.graphics.Outline;
+ import android.graphics.Paint;
+ import android.graphics.Path;
+ import android.graphics.Rect;
++import android.graphics.Region;
+ import android.graphics.drawable.ColorDrawable;
+ import android.graphics.drawable.Drawable;
+ import android.graphics.drawable.DrawableWrapper;
+ import android.graphics.drawable.GradientDrawable;
++import android.inputmethodservice.InputMethodService;
+ import android.os.Build;
+ import android.view.View;
+ import android.view.ViewGroup;
+ import android.view.ViewOutlineProvider;
+ import android.view.ViewParent;
+ import android.view.ViewTreeObserver;
++import android.view.Window;
+ 
+ import com.akshaykadam.pixelboard.extension.settings.GboardExpressiveLookSettings;
+ import com.akshaykadam.pixelboard.extension.themes.GboardCustomThemeManager;
+@@ -57,6 +61,50 @@ public final class GboardKeyboardAppearanceRuntime {
+         scheduleBackdrop(keyboard, null);
+     }
+ 
++    public static void adjustKeyboardInsets(InputMethodService service, InputMethodService.Insets insets) {
++        if (!service.isInputViewShown() || service.isFullscreenMode()) {
++            return;
++        }
++        Dialog dialog = service.getWindow();
++        Window window = dialog == null ? null : dialog.getWindow();
++        View decor = window == null ? null : window.peekDecorView();
++        if (decor == null) {
++            return;
++        }
++        for (Backdrop backdrop : backdrops.values()) {
++            View base = backdrop.baseView.get();
++            if (base == null || !backdrop.inverted || !base.isShown() || base.getRootView() != decor
++                    || !allowsInvertedCorners(base)
++                    || !(base.getBackground() instanceof InvertedBackground)) {
++                continue;
++            }
++            InvertedBackground background = (InvertedBackground) base.getBackground();
++            base.getLocationInWindow(backdrop.windowLocation);
++            int left = backdrop.windowLocation[0];
++            int top = backdrop.windowLocation[1];
++            int width = base.getWidth();
++            int depth = Math.min(background.radius, Math.min(width / 2, base.getHeight()));
++            if (applyCornerInsets(insets, left, top, left + width, depth)) {
++                return;
++            }
++        }
++    }
++
++    static boolean applyCornerInsets(
++            InputMethodService.Insets insets, int left, int top, int right, int depth) {
++        if (depth <= 0 || left >= right || top != insets.contentTopInsets || top != insets.visibleTopInsets) {
++            return false;
++        }
++        // Let the editor draw into the notch, where the keyboard only has decorative corners.
++        int edge = top + depth;
++        insets.contentTopInsets = edge;
++        insets.visibleTopInsets = edge;
++        if (insets.touchableInsets == InputMethodService.Insets.TOUCHABLE_INSETS_REGION) {
++            insets.touchableRegion.op(left, top, right, edge, Region.Op.DIFFERENCE);
++        }
++        return true;
++    }
++
+     public static void onFeaturesMenuVisibilityChanged(View panel) {
+         if (isFeaturesMenu(panel)) {
+             scheduleBackdrop(panel, panel);
+@@ -205,6 +253,7 @@ public final class GboardKeyboardAppearanceRuntime {
+     private static final class Backdrop implements ViewTreeObserver.OnPreDrawListener,
+             View.OnAttachStateChangeListener {
+         private final WeakReference<View> baseView;
++        private final int[] windowLocation = new int[2];
+         private Drawable nativeBackground;
+         private Drawable appliedBackground;
+         private int nativeTopPadding;
+diff --git a/pixelboard-patches/extensions/extension/src/test/java/com/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardAppearanceRuntimeTest.java b/pixelboard-patches/extensions/extension/src/test/java/com/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardAppearanceRuntimeTest.java
+index 7fde1bd..4195cb7 100644
+--- a/pixelboard-patches/extensions/extension/src/test/java/com/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardAppearanceRuntimeTest.java
++++ b/pixelboard-patches/extensions/extension/src/test/java/com/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardAppearanceRuntimeTest.java
+@@ -10,6 +10,7 @@ import android.graphics.Path;
+ import android.graphics.Rect;
+ import android.graphics.RectF;
+ import android.graphics.drawable.ColorDrawable;
++import android.inputmethodservice.InputMethodService.Insets;
+ import android.view.Gravity;
+ import android.view.View;
+ import android.view.ViewGroup;
+@@ -53,6 +54,38 @@ public final class GboardKeyboardAppearanceRuntimeTest {
+         assertFalse(GboardKeyboardAppearanceRuntime.allowsInvertedCorners(base));
+     }
+ 
++    @Test
++    public void dockedCornerStripResizesTheAppToTheNotchAndLeavesItTouchable() {
++        Insets insets = new Insets();
++        insets.contentTopInsets = 120;
++        insets.visibleTopInsets = 120;
++        insets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
++        insets.touchableRegion.set(20, 120, 320, 420);
++        insets.touchableRegion.union(new Rect(330, 120, 370, 170));
++
++        assertTrue(GboardKeyboardAppearanceRuntime.applyCornerInsets(insets, 20, 120, 320, 28));
++        assertEquals(148, insets.contentTopInsets);
++        assertEquals(148, insets.visibleTopInsets);
++        assertFalse(insets.touchableRegion.contains(150, 147));
++        assertTrue(insets.touchableRegion.contains(150, 148));
++        assertTrue(insets.touchableRegion.contains(350, 130));
++        assertFalse(GboardKeyboardAppearanceRuntime.applyCornerInsets(insets, 20, 120, 320, 28));
++    }
++
++    @Test
++    public void cornerInsetsPreserveNativeBoundsWhenACandidatePanelExtendsHigher() {
++        Insets insets = new Insets();
++        insets.contentTopInsets = 120;
++        insets.visibleTopInsets = 96;
++        insets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
++        insets.touchableRegion.set(20, 96, 320, 420);
++
++        assertFalse(GboardKeyboardAppearanceRuntime.applyCornerInsets(insets, 20, 120, 320, 28));
++        assertEquals(120, insets.contentTopInsets);
++        assertEquals(96, insets.visibleTopInsets);
++        assertTrue(insets.touchableRegion.contains(150, 120));
++    }
++
+     @Test
+     public void headerInsetsPreserveNativeHeightAndVerticalPaddingOnRebind() {
+         Context context = RuntimeEnvironment.getApplication();
+diff --git a/pixelboard-patches/patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/features/keyboard/GboardExpressiveLookPatch.kt b/pixelboard-patches/patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/features/keyboard/GboardExpressiveLookPatch.kt
+index 1478043..ec19461 100644
+--- a/pixelboard-patches/patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/features/keyboard/GboardExpressiveLookPatch.kt
++++ b/pixelboard-patches/patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/features/keyboard/GboardExpressiveLookPatch.kt
+@@ -20,6 +20,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
+ private const val SOFT_KEY_VIEW = "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;"
+ private const val BASIC_POPUP_VIEW = "Lcom/google/android/libraries/inputmethod/popup/BasicPopupView;"
+ private const val SOFT_KEYBOARD_VIEW = "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyboardView;"
++private const val LATIN_IME = "Lcom/android/inputmethod/latin/LatinIME;"
++private const val IME_INSETS = "Landroid/inputmethodservice/InputMethodService\$Insets;"
+ 
+ private const val COMPANION_WIDGET_VIEW =
+     "Lcom/google/android/libraries/inputmethod/companionwidget/widget/WidgetSoftKeyboardView;"
+@@ -80,6 +82,26 @@ internal val gboardExpressiveLookPatch = bytecodePatch(
+         hookSoftKeyViewPressed()
+         hookBasicPopupViewShow()
+         hookKeyboardLayout()
++        hookKeyboardInsets()
++    }
++}
++
++private fun BytecodePatchContext.hookKeyboardInsets() {
++    // Gboard can declare its implementation final in an obfuscated superclass.
++    val insets = generateSequence(mutableClassDefByOrNull(LATIN_IME)) { clazz ->
++        clazz.superclass?.let { mutableClassDefByOrNull(it) }
++    }.firstNotNullOfOrNull { clazz ->
++        clazz.methods.firstOrNull {
++            it.name == "onComputeInsets" && it.returnType == "V" && it.parameterTypes == listOf(IME_INSETS)
++        }
++    } ?: return
++    val call = RuntimeCallId.KEYBOARD_APPEARANCE_ADJUST_INSETS
++    val instructions = insets.implementation?.instructions ?: return
++    if (instructions.any { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }) return
++    val invoke = RuntimeCallEmitter.invoke(call, "p0 .. p1")
++    insets.returnInstructionIndices().asReversed().forEach { index ->
++        insets.replaceInstruction(index, invoke)
++        insets.addInstructions(index + 1, "return-void")
+     }
+ }
+ 
+diff --git a/pixelboard-patches/patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/shared/runtimeabi/RuntimeAbi.kt b/pixelboard-patches/patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/shared/runtimeabi/RuntimeAbi.kt
+index ea817a8..38d3759 100644
+--- a/pixelboard-patches/patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/shared/runtimeabi/RuntimeAbi.kt
++++ b/pixelboard-patches/patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/shared/runtimeabi/RuntimeAbi.kt
+@@ -64,6 +64,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
+     EXPRESSIVE_LOOK_RUNTIME_ON_SOFT_KEY_PRESSED("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardExpressiveLookRuntime;->onSoftKeyPressed(Landroid/view/View;Z)V"),
+     EXPRESSIVE_LOOK_RUNTIME_ON_POPUP_VIEW("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardExpressiveLookRuntime;->onPopupView(Landroid/view/View;)V"),
+     KEYBOARD_APPEARANCE_ON_LAYOUT("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardAppearanceRuntime;->onKeyboardLayout(Landroid/view/View;)V"),
++    KEYBOARD_APPEARANCE_ADJUST_INSETS("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardAppearanceRuntime;->adjustKeyboardInsets(Landroid/inputmethodservice/InputMethodService;Landroid/inputmethodservice/InputMethodService\$Insets;)V"),
+     LANGUAGE_CYCLE_RUNTIME_NEXT_ENTRY("Lcom/akshaykadam/pixelboard/extension/language/GboardLanguageCycleRuntime;->nextEntry(Ljava/lang/Object;Ljava/lang/Object;Z)Ljava/lang/Object;"),
+     PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE("Lcom/akshaykadam/pixelboard/extension/phenotype/GboardPhenotypeRuntime;->applyBaselineFlagValue(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
+     SHARE_PIXELBOARD_APK("Lcom/akshaykadam/pixelboard/extension/settings/GboardPatchesSettingsProvider;->sharePixelBoardApk(Landroid/content/Context;)V"),

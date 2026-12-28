@@ -65,15 +65,13 @@ public final class GboardAiWritingToolsSettings {
             editor = preferences.edit();
             editor.putBoolean(PREF_KEY_ENABLED, DEFAULT_ENABLED);
         }
-        if (!preferences.contains(PREF_KEY_ALL_KEYBOARDS)
-                || !preferences.getBoolean("pref_defaults_migrated_v3", false)) {
+        if (!preferences.contains(PREF_KEY_ALL_KEYBOARDS)) {
             if (editor == null) {
                 editor = preferences.edit();
             }
             editor.putBoolean(PREF_KEY_ALL_KEYBOARDS, DEFAULT_ALL_KEYBOARDS);
-            editor.putBoolean("pref_defaults_migrated_v3", true);
         }
-        if (!DEFAULT_BACKEND_TYPE.equals(preferences.getString(PREF_KEY_BACKEND_TYPE, null))
+        if (!preferences.contains(PREF_KEY_BACKEND_TYPE)
                 || !preferences.getBoolean(PREF_KEY_BACKEND_RESET_MIGRATED, false)) {
             if (editor == null) {
                 editor = preferences.edit();
@@ -138,6 +136,15 @@ public final class GboardAiWritingToolsSettings {
         }
     }
 
+    static String effectiveBackendType(SharedPreferences preferences) {
+        String backendType = readBackendType(preferences);
+        if (BACKEND_GBOARD_SERVER.equals(backendType)
+                || GboardAiWritingToolsDeviceSupport.isSupportedDevice()) {
+            return backendType;
+        }
+        return DEFAULT_BACKEND_TYPE;
+    }
+
     public static boolean writeEnabled(SharedPreferences preferences, boolean enabled) {
         if (preferences == null) {
             return false;
@@ -172,6 +179,7 @@ public final class GboardAiWritingToolsSettings {
         try {
             return preferences.edit()
                     .putString(PREF_KEY_BACKEND_TYPE, sanitizeBackendType(backendType))
+                    .putBoolean(PREF_KEY_BACKEND_RESET_MIGRATED, true)
                     .commit();
         } catch (Throwable ignored) {
             return false;
@@ -205,7 +213,7 @@ public final class GboardAiWritingToolsSettings {
         return new Snapshot(
                 readEnabled(preferences),
                 readAllKeyboardsEnabled(preferences),
-                readBackendType(preferences),
+                effectiveBackendType(preferences),
                 readV2Enabled(preferences));
     }
 

@@ -5,6 +5,9 @@ import android.content.ComponentCallbacks;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Configuration;
+import android.hardware.display.DisplayManager;
+import android.view.Display;
+import android.view.Surface;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -13,6 +16,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
 
 @RunWith(RobolectricTestRunner.class)
 public final class GboardRamblerRotationGraceListenerTest {
@@ -71,6 +76,27 @@ public final class GboardRamblerRotationGraceListenerTest {
     }
 
     @Test
+    @Config(sdk = 34)
+    public void samplesLiveRotationBeforeTheCallbackCanReachTheIme() {
+        long[] now = {1_000L};
+        GboardRamblerRotationGrace.setClockForTests(() -> now[0]);
+        CapturingContext context = new CapturingContext(RuntimeEnvironment.getApplication());
+        DisplayManager displays = context.getSystemService(DisplayManager.class);
+        Display display = displays.getDisplay(Display.DEFAULT_DISPLAY);
+        Shadows.shadowOf(display).setRotation(Surface.ROTATION_0);
+        GboardRamblerRotationGrace.ensureListening(context);
+        Assert.assertEquals(0L, GboardRamblerRotationGrace.deactivationDelayMs());
+
+        now[0] = 5_000L;
+        // The application context has no attached display, and the configuration event is queued.
+        Shadows.shadowOf(display).setRotation(Surface.ROTATION_180);
+        Assert.assertEquals(GboardRamblerRotationGrace.DEACTIVATION_GRACE_MS,
+                GboardRamblerRotationGrace.deactivationDelayMs());
+        now[0] += GboardRamblerRotationGrace.DISPLAY_CHANGE_WINDOW_MS + 1;
+        Assert.assertEquals(0L, GboardRamblerRotationGrace.deactivationDelayMs());
+    }
+
+    @Test
     public void failedRegistrationIsNotRetriedOnEveryFlagRead() {
         CapturingContext context = new CapturingContext(RuntimeEnvironment.getApplication());
         context.failRegistration = true;
@@ -96,6 +122,11 @@ public final class GboardRamblerRotationGraceListenerTest {
 
         CapturingContext(Context base) {
             super(base);
+        }
+
+        @Override
+        public Display getDisplay() {
+            throw new UnsupportedOperationException("Context has no associated display");
         }
 
         @Override

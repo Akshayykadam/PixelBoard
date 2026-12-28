@@ -17,6 +17,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLog;
 
 import java.lang.reflect.Field;
@@ -916,6 +917,57 @@ public final class GboardAiWritingToolsRuntimeLoggingTest {
         prefs.edit().putBoolean("enable_entity_extraction", false).commit();
         GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
         Assert.assertFalse(prefs.getBoolean("enable_entity_extraction", true));
+    }
+
+    @Test
+    public void initializeDefaultPreferencesKeepsExplicitSpellCheckChoices() {
+        Context context = RuntimeEnvironment.getApplication();
+        SharedPreferences prefs =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(context);
+        String[] keys = {"enable_mark_misspelled_words", "spellchecker_enable_chips_ui"};
+
+        for (String key : keys) {
+            prefs.edit().remove(key).commit();
+            GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
+            Assert.assertTrue(prefs.getBoolean(key, false));
+
+            for (boolean enabled : new boolean[] {false, true}) {
+                prefs.edit().putBoolean(key, enabled).commit();
+                GboardAiWritingToolsRuntime.initializeDefaultPreferences(context);
+                Assert.assertEquals(key, enabled, prefs.getBoolean(key, !enabled));
+            }
+        }
+    }
+
+    @Test
+    @Config(sdk = 34)
+    public void trackpadPreferenceGatesBothFreeCursorModes() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        SharedPreferences prefs =
+                android.preference.PreferenceManager.getDefaultSharedPreferences(
+                        context.createDeviceProtectedStorageContext());
+        staticField("applicationContext").set(null, context);
+        for (String flagName : new String[] {"free_cursor", "free_cursor_lock_mode"}) {
+            Object receiver = new TrackpadFlagReceiver(flagName);
+            prefs.edit().remove(GboardAiWritingToolsRuntime.PREF_KEY_TRACKPAD).commit();
+            Assert.assertEquals(Boolean.TRUE,
+                    GboardAiWritingToolsRuntime.applyOverriddenFlagValue(receiver, Boolean.FALSE));
+            prefs.edit().putBoolean(GboardAiWritingToolsRuntime.PREF_KEY_TRACKPAD, false).commit();
+            Assert.assertEquals(Boolean.FALSE,
+                    GboardAiWritingToolsRuntime.applyOverriddenFlagValue(receiver, Boolean.TRUE));
+            prefs.edit().putBoolean(GboardAiWritingToolsRuntime.PREF_KEY_TRACKPAD, true).commit();
+            Assert.assertEquals(Boolean.TRUE,
+                    GboardAiWritingToolsRuntime.applyOverriddenFlagValue(receiver, Boolean.FALSE));
+        }
+    }
+
+    private static final class TrackpadFlagReceiver {
+        @SuppressWarnings("unused")
+        private final String a;
+
+        private TrackpadFlagReceiver(String name) {
+            a = name;
+        }
     }
 
     private static final class MinCharNumLimitFlagReceiver {

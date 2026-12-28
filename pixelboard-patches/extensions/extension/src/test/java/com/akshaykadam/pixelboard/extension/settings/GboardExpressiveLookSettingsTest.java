@@ -70,9 +70,13 @@ public final class GboardExpressiveLookSettingsTest {
     }
 
     @Test
-    public void computeOverrideValueKeepsStockValuesWhenOff() {
+    public void computeOverrideValueDisablesExpressiveModulesWhenOff() {
         Assert.assertSame(Boolean.FALSE, GboardExpressiveLookSettings.computeOverrideValue(
-                "top_rounded_keyboard", Boolean.FALSE, false));
+                "top_rounded_keyboard", Boolean.TRUE, false));
+        Assert.assertSame(Boolean.FALSE, GboardExpressiveLookSettings.computeOverrideValue(
+                "always_top_rounded_keyboard_for_debug", Boolean.TRUE, false));
+        Assert.assertSame(Boolean.FALSE, GboardExpressiveLookSettings.computeOverrideValue(
+                "belka_rounded_keyboard", Boolean.TRUE, false));
         Double stockRadius = Double.valueOf(20.0d);
         Assert.assertSame(stockRadius, GboardExpressiveLookSettings.computeOverrideValue(
                 "top_rounded_keyboard_radius", stockRadius, false));

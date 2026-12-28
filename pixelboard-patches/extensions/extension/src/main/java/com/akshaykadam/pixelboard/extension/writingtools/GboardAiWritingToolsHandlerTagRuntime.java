@@ -3,6 +3,10 @@ package com.akshaykadam.pixelboard.extension.writingtools;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.UserManager;
+import android.util.Log;
+
+import java.lang.reflect.Method;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Restores Gboard server handler readiness tags in 18.8.3+ when AI Writing Tools runs
@@ -14,6 +18,7 @@ public final class GboardAiWritingToolsHandlerTagRuntime {
     static final int HANDLER_TYPE_IMAGEN_SERVER = 2;
 
     private static volatile Context applicationContext;
+    private static final AtomicReference<Method> PENDING_UNLOCK_REFRESH = new AtomicReference<>();
 
     private GboardAiWritingToolsHandlerTagRuntime() {
     }
@@ -40,6 +45,40 @@ public final class GboardAiWritingToolsHandlerTagRuntime {
         return shouldUseServerHandlerFallback();
     }
 
+    /** Retain the native tag updater until credential-protected settings are available. */
+    public static void trackHandlerTagUpdate(Class<?> tagClass, String updateMethodName) {
+        trackHandlerTagUpdate(GboardAiWritingToolsRuntime.resolveContext(), tagClass, updateMethodName);
+    }
+
+    static void trackHandlerTagUpdate(Context context, Class<?> tagClass, String updateMethodName) {
+        if (context == null || isUserUnlocked(context) || PENDING_UNLOCK_REFRESH.get() != null) {
+            return;
+        }
+        try {
+            Method method = tagClass.getDeclaredMethod(updateMethodName);
+            method.setAccessible(true);
+            PENDING_UNLOCK_REFRESH.compareAndSet(null, method);
+            // Unlock may have raced registration. This native update will read unlocked settings.
+            if (isUserUnlocked(context)) {
+                PENDING_UNLOCK_REFRESH.compareAndSet(method, null);
+            }
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            Log.w("GboardPatches", "Could not prepare Writing Tools refresh after unlock", exception);
+        }
+    }
+
+    static void refreshAfterUnlock() {
+        Method method = PENDING_UNLOCK_REFRESH.getAndSet(null);
+        if (method == null) {
+            return;
+        }
+        try {
+            method.invoke(null);
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            Log.w("GboardPatches", "Could not refresh Writing Tools after unlock", exception);
+        }
+    }
+
     static boolean shouldUseServerHandlerFallback() {
         return shouldUseServerHandlerFallback(resolveApplicationContext());
     }
@@ -49,15 +88,12 @@ public final class GboardAiWritingToolsHandlerTagRuntime {
             return false;
         }
         try {
-            SharedPreferences preferences = context.getSharedPreferences(
-                    GboardAiWritingToolsSettings.PREF_FILE,
-                    Context.MODE_PRIVATE);
+            SharedPreferences preferences = GboardAiWritingToolsSettings.preferences(context);
             if (!GboardAiWritingToolsSettings.readEnabled(preferences)) {
                 return false;
             }
-            String backendType = GboardAiWritingToolsSettings.readBackendType(preferences);
-            return GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER.equals(backendType)
-                    || !GboardAiWritingToolsDeviceSupport.isSupportedDevice();
+            return GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER.equals(
+                    GboardAiWritingToolsSettings.effectiveBackendType(preferences));
         } catch (IllegalStateException ignored) {
             return false;
         }

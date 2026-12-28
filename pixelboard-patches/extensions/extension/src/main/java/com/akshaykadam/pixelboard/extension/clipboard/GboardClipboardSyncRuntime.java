@@ -40,8 +40,13 @@ public final class GboardClipboardSyncRuntime {
         }
         try {
             ensureClipboardManager(handler);
-            ensureScreenshotObserver(handler, screenshotObserverMethodName);
-            syncVerbatimAccessPoint(handler);
+            Context context = resolveContext(handler);
+            if (GboardScreenshotClipboardRuntime.isEnabled(context)) {
+                ensureScreenshotObserver(handler, screenshotObserverMethodName);
+            }
+            if (context != null) {
+                GboardRamblerVerbatimAccessPointRuntime.syncAccessPoint(context);
+            }
 
             // Gboard's ClipboardDataHandler implements ClipboardManager.OnPrimaryClipChangedListener.
             // Invoking onPrimaryClipChanged() evaluates the user's opt-in setting and asynchronously
@@ -61,17 +66,15 @@ public final class GboardClipboardSyncRuntime {
         }
     }
 
-    private static void syncVerbatimAccessPoint(Object handler) {
+    private static Context resolveContext(Object handler) {
         try {
             Field ctxField = resolveContextField(handler);
             if (ctxField != null) {
-                Object value = ctxField.get(handler);
-                if (value instanceof Context) {
-                    GboardRamblerVerbatimAccessPointRuntime.syncAccessPoint((Context) value);
-                }
+                return (Context) ctxField.get(handler);
             }
         } catch (Throwable ignored) {
         }
+        return null;
     }
 
     private static void ensureScreenshotObserver(Object handler, String methodName) {
@@ -128,11 +131,14 @@ public final class GboardClipboardSyncRuntime {
 
     private static Field resolveContextField(Object handler) {
         if (contextField == null) {
-            for (Field field : handler.getClass().getDeclaredFields()) {
-                if (Context.class.isAssignableFrom(field.getType())) {
-                    field.setAccessible(true);
-                    contextField = field;
-                    break;
+            for (Class<?> type = handler.getClass(); type != null && type != Object.class;
+                    type = type.getSuperclass()) {
+                for (Field field : type.getDeclaredFields()) {
+                    if (Context.class.isAssignableFrom(field.getType())) {
+                        field.setAccessible(true);
+                        contextField = field;
+                        return field;
+                    }
                 }
             }
         }

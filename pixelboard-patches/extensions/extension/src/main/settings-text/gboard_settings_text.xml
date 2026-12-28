@@ -1,5 +1,14 @@
 <?xml version="1.0" ?>
 <settings-text locales="en es fr de it pt ru hi ja ko zh ar in tr vi pl nl th uk">
+    <string name="gboard_patches_translate_clipboard_title">
+        <translation locale="en">Clipboard preview in Translate</translation>
+    </string>
+    <string name="gboard_patches_translate_clipboard_summary">
+        <translation locale="en">Preview translations before inserting them. Tap Use clipboard to load copied text.</translation>
+    </string>
+    <string name="gboard_patches_translate_clear">
+        <translation locale="en">Clear</translation>
+    </string>
     <string name="gboard_patches_translate_clipboard_insert">
         <translation locale="en">Insert</translation>
     </string>
@@ -606,12 +615,21 @@
         <translation locale="ar">محرك معالجة الذكاء الاصطناعي</translation>
     </string>
     <string name="gboard_patches_ai_writing_tools_backend_type_summary">
-        <translation locale="en">Choose between Google Cloud processing or private on-device inference (AICore / Astrea).</translation>
-        <translation locale="ar">الاختيار بين المعالجة عبر سحابة Google أو الاستنتاج الخاص على الجهاز (AICore / Astrea).</translation>
+        <translation locale="en">Choose how Writing Tools processes text. AICore and Astrea can use Google servers for features unavailable on the device.</translation>
+        <translation locale="ar">اختر طريقة معالجة النص في أدوات الكتابة. يمكن أن يستخدم AICore وAstrea خوادم Google للميزات غير المتاحة على الجهاز.</translation>
     </string>
     <string name="gboard_patches_ai_writing_tools_backend_type_dialog_title">
         <translation locale="en">AI Processing Backend</translation>
         <translation locale="ar">محرك معالجة الذكاء الاصطناعي</translation>
+    </string>
+    <string name="gboard_patches_writing_backend_cloud">
+        <translation locale="en">Google Cloud</translation>
+    </string>
+    <string name="gboard_patches_writing_backend_aicore">
+        <translation locale="en">AICore</translation>
+    </string>
+    <string name="gboard_patches_writing_backend_astrea">
+        <translation locale="en">Astrea</translation>
     </string>
     <string name="gboard_patches_ai_writing_tools_v2_title">
         <translation locale="en">Writing Tools V2</translation>
@@ -2005,6 +2023,9 @@
         <translation locale="nl">Configureer Rambler AI-herschrijving en letterlijke transcriptie.</translation>
         <translation locale="th">กำหนดค่าการเรียบเรียง AI ของ Rambler และการถอดเสียงแบบตรงตัว</translation>
         <translation locale="uk">Налаштуйте ШІ-редагування Rambler і дослівне транскрибування.</translation>
+    </string>
+    <string name="gboard_patches_rambler_help_title">
+        <translation locale="en">Read the Rambler help guide</translation>
     </string>
     <string name="gboard_patches_rambler_section_transcription">
         <translation locale="en">Transcription &amp; AI Cleanup</translation>

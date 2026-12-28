@@ -11,6 +11,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.addInstruction
 import com.akshaykadam.pixelboard.patches.shared.addInstructionsWithLabels
@@ -47,6 +48,11 @@ internal val gboardEmojiSearchFallbackPatch = bytecodePatch(
 
     execute {
         val (dataTarget, readyTarget, logger) = when (packageMetadata.versionName) {
+            GBOARD_1884_RELEASE -> Triple(
+                GboardMethodTarget("Lgmw;", "d", listOf("Z", "Ljava/util/Locale;", "Lgmx;"), "Ljava/io/File;"),
+                GboardMethodTarget("Ljfm;", "f", emptyList(), "Z"),
+                "Lgmw;->l:Loce;",
+            )
             GBOARD_1883_RELEASE -> Triple(
                 GboardMethodTarget("Lgmu;", "d", listOf("Z", "Ljava/util/Locale;", "Lgmv;"), "Ljava/io/File;"),
                 GboardMethodTarget("Ljfk;", "f", emptyList(), "Z"),

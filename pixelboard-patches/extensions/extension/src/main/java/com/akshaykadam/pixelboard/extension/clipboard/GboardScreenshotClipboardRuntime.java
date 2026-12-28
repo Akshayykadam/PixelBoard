@@ -2,6 +2,7 @@ package com.akshaykadam.pixelboard.extension.clipboard;
 
 import android.content.ContentUris;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.ContentObserver;
 import android.database.Cursor;
 import android.net.Uri;
@@ -24,6 +25,7 @@ import java.util.regex.Pattern;
 
 /** Uses screenshot file events to deliver published MediaStore rows to the native clipboard observer. */
 public final class GboardScreenshotClipboardRuntime {
+    static final String PREF_KEY_ENABLED = "enable_screenshot_in_clipboard";
     private static final long RECENT_CAPTURE_MS = 60_000;
     private static final long DUPLICATE_WINDOW_MS = 15_000;
     private static final int RECENT_IMPORT_LIMIT = 64;
@@ -42,7 +44,19 @@ public final class GboardScreenshotClipboardRuntime {
     private GboardScreenshotClipboardRuntime() {
     }
 
+    static boolean isEnabled(Context context) {
+        try {
+            SharedPreferences preferences = GboardClipboardHistorySettings.gboardPreferences(context);
+            return preferences != null && preferences.getBoolean(PREF_KEY_ENABLED, true);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
     public static synchronized void startWatching(Context context, ContentObserver observer) {
+        if (observer == null || !isEnabled(context)) {
+            return;
+        }
         if (monitor != null && monitor.observer == observer) {
             return;
         }
@@ -63,6 +77,9 @@ public final class GboardScreenshotClipboardRuntime {
     }
 
     public static boolean shouldImport(Context context, Uri uri, String path) {
+        if (!isEnabled(context)) {
+            return false;
+        }
         try (Cursor cursor = context.getContentResolver().query(uri,
                 new String[] {Media.RELATIVE_PATH, Media.DISPLAY_NAME, Media.DATE_ADDED, Media.DATE_TAKEN, Media.IS_PENDING},
                 null, null, null)) {
@@ -75,7 +92,7 @@ public final class GboardScreenshotClipboardRuntime {
             // The media row may disappear or photo access may be revoked while the callback is queued.
             return false;
         }
-        return rememberImport(uri, path);
+        return isEnabled(context) && rememberImport(uri, path);
     }
 
     static boolean isRecentScreenshot(String directory, String name, long dateAddedSeconds,
@@ -232,7 +249,7 @@ public final class GboardScreenshotClipboardRuntime {
         }
 
         private void findPublishedImage(String directory, String name, String key, int attempt) {
-            if (monitor != this) {
+            if (monitor != this || !isEnabled(context)) {
                 return;
             }
             try (Cursor cursor = context.getContentResolver().query(Media.EXTERNAL_CONTENT_URI,
@@ -240,7 +257,7 @@ public final class GboardScreenshotClipboardRuntime {
                     Media.RELATIVE_PATH + " = ? AND " + Media.DISPLAY_NAME + " = ? AND " + Media.IS_PENDING + " = 0",
                     new String[] {directory + "/", name}, null)) {
                 if (cursor != null && cursor.moveToFirst()) {
-                    if (monitor == this) {
+                    if (monitor == this && isEnabled(context)) {
                         observer.onChange(false, ContentUris.withAppendedId(Media.EXTERNAL_CONTENT_URI, cursor.getLong(0)));
                     }
                     return;

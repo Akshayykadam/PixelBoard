@@ -16,7 +16,6 @@ import com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettingsContra
 import com.akshaykadam.pixelboard.extension.settings.GboardSettingsText;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -28,6 +27,7 @@ public final class GboardRamblerVoiceSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
 
     private static final String TAG = "PixelBoard";
+    private static final String RAMBLER_HELP_URL = "https://support.google.com/gboard/answer/17468539";
     private final String entryTitle;
     private final String entrySummary;
     private final String headerBadge;
@@ -89,6 +89,11 @@ public final class GboardRamblerVoiceSettingsFeature
                 ramblerEnabled,
                 verbatimEnabled,
                 value -> saveVerbatimMode(host, context, value)));
+        transcriptionRows.add(new GboardPatchesSettingsContract.CommandRow(
+                GboardSettingsText.get(context, R.string.gboard_patches_rambler_help_title),
+                null,
+                true,
+                () -> GboardPatchesSettingsContract.openExternalUrl(host, RAMBLER_HELP_URL)));
 
         return new GboardPatchesSettingsContract.Screen(
                 getEntryTitle(),

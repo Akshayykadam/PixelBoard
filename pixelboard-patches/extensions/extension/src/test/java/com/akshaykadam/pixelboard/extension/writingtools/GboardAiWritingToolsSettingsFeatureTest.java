@@ -4,7 +4,9 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 
+import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.util.Collections;
@@ -16,6 +18,16 @@ import java.util.Set;
 import com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettingsContract;
 
 public final class GboardAiWritingToolsSettingsFeatureTest {
+    @Before
+    public void useUnsupportedDeviceByDefault() {
+        GboardAiWritingToolsDeviceSupport.setForcedDeviceSupportForTesting(false);
+    }
+
+    @After
+    public void restoreDeviceSupport() {
+        GboardAiWritingToolsDeviceSupport.setForcedDeviceSupportForTesting(null);
+    }
+
     @Test
     public void buildScreenShowsExactlyMasterAndAllKeyboardsRows() {
         InMemorySharedPreferences preferences = new InMemorySharedPreferences();
@@ -87,6 +99,37 @@ public final class GboardAiWritingToolsSettingsFeatureTest {
                 screen.getRows(), "Support All Keyboards").isEnabled());
         Assert.assertNull(findSelectorRow(
                 screen.getRows(), "AI Processing Backend"));
+    }
+
+    @Test
+    public void supportedDeviceCanSelectAndRetainAnInferenceBackend() {
+        GboardAiWritingToolsDeviceSupport.setForcedDeviceSupportForTesting(true);
+        InMemorySharedPreferences preferences = new InMemorySharedPreferences();
+        CapturingHost host = new CapturingHost(preferences);
+        GboardAiWritingToolsSettingsFeature feature = new GboardAiWritingToolsSettingsFeature(null);
+        GboardPatchesSettingsContract.SelectorRow selector = findSelectorRow(
+                feature.buildScreen(host).getRows(), "AI Processing Backend");
+
+        Assert.assertEquals("Google Cloud", selector.getCurrentValue());
+        Assert.assertTrue(selector.isEnabled());
+        selector.getAction().run();
+        Assert.assertArrayEquals(new String[]{
+                GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER,
+                GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE,
+                GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_ASTREA
+        }, host.choiceValues);
+        Assert.assertEquals(GboardAiWritingToolsSettings.BACKEND_GBOARD_SERVER, host.choiceCurrentValue);
+        host.choiceConsumer.accept(GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE);
+
+        Assert.assertEquals(1, host.refreshCount);
+        Assert.assertEquals("AICore", findSelectorRow(
+                feature.buildScreen(host).getRows(), "AI Processing Backend").getCurrentValue());
+        Assert.assertEquals(GboardAiWritingToolsSettings.BACKEND_PRIVATE_INFERENCE_AICORE,
+                GboardAiWritingToolsSettings.snapshot(host.getContext()).backendType);
+
+        GboardAiWritingToolsSettings.writeEnabled(preferences, false);
+        Assert.assertFalse(findSelectorRow(
+                feature.buildScreen(host).getRows(), "AI Processing Backend").isEnabled());
     }
 
     private static GboardPatchesSettingsContract.ToggleRow findToggleRow(

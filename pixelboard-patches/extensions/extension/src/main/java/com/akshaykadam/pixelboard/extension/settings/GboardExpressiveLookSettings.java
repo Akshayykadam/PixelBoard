@@ -153,16 +153,13 @@ public final class GboardExpressiveLookSettings {
     }
 
     public static Object computeOverrideValue(String flagName, Object originalResult, boolean enabled) {
-        if (!enabled) {
-            return originalResult;
-        }
         if ((GboardRoundedKeysSettings.isRoundedKeyPhenotypeFlag(flagName)
                 || FLAG_TOP_ROUNDED_KEYBOARD.equals(flagName)
                 || FLAG_ALWAYS_TOP_ROUNDED_KEYBOARD.equals(flagName))
                 && originalResult instanceof Boolean) {
-            return Boolean.TRUE;
+            return Boolean.valueOf(enabled);
         }
-        if (FLAG_TOP_ROUNDED_KEYBOARD_RADIUS.equals(flagName) && originalResult instanceof Double) {
+        if (enabled && FLAG_TOP_ROUNDED_KEYBOARD_RADIUS.equals(flagName) && originalResult instanceof Double) {
             return Double.valueOf(TOP_CORNER_RADIUS_DP);
         }
         return originalResult;

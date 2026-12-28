@@ -13,6 +13,7 @@ import com.akshaykadam.pixelboard.patches.shared.BytecodePatchContext
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.MutableMethod
 import com.akshaykadam.pixelboard.patches.shared.addInstruction
@@ -138,6 +139,39 @@ private val POPUP_GUARD_TARGETS = listOf(
             returnType = "V",
         ),
     ),
+    PopupGuardTarget(
+        handlerClass = "Lqmi;",
+        callbacksInterface = "Lqmj;",
+        actionDefClass = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;",
+        actionField = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;->c:Lqec;",
+        alwaysShowPopupField = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;->h:Z",
+        keyDatasField = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;->d:Lwyz;",
+        keyDatasSizeMethod = "Lwyz;->size()I",
+        callbacksField = "Lqmi;->s:Lqmj;",
+        popupEnabledMethod = "Lqmj;->r()Z",
+        actionDefField = "Lqmi;->o:Lcom/google/android/libraries/inputmethod/metadata/ActionDef;",
+        actionDefIsValidMethod = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;->d()Z",
+        endTraceMethod = "Landroid/os/Trace;->endSection()V",
+        handleActionMethod = GboardMethodTarget(
+            classType = "Lqmi;",
+            name = "o",
+            parameterTypes = listOf(
+                "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;",
+                "Z",
+                "Z",
+                "Z",
+                "J",
+                "I",
+            ),
+            returnType = "V",
+        ),
+        showPopupMethod = GboardMethodTarget(
+            classType = "Lqmi;",
+            name = "F",
+            parameterTypes = listOf("J"),
+            returnType = "V",
+        ),
+    ),
 )
 
 private val popupEnabledTarget18610 = GboardMethodTarget("Ltpk;", "s", emptyList(), "Z")
@@ -157,13 +191,15 @@ internal val gboardKeyboardPopupGuardPatch = bytecodePatch(
     execute {
         val version = packageMetadata.versionName
         val (preference, store, storeBase) = when (version) {
+            GBOARD_1884_RELEASE -> Triple(GboardMethodTarget("Lqmg;", "r", emptyList(), "Z"), "Lqzo;", "Lcgm;")
             GBOARD_1883_RELEASE -> Triple(GboardMethodTarget("Lqmd;", "r", emptyList(), "Z"), "Lqzm;", "Lcgm;")
             GBOARD_18610_RELEASE -> Triple(popupEnabledTarget18610, "Lucq;", "Lceh;")
             else -> Triple(popupEnabledTarget, "Lqpn;", "Lcei;")
         }
-        val preferenceId = if (version == GBOARD_1883_RELEASE) "0x7f140960" else "0x7f140948"
+        val preferenceId = if (version == GBOARD_1883_RELEASE || version == GBOARD_1884_RELEASE) "0x7f140960" else "0x7f140948"
         findMutableMethodOrNull(preference)?.readCurrentPopupPreference(this, preference, store, storeBase, preferenceId)
         val target = when (version) {
+            GBOARD_1884_RELEASE -> POPUP_GUARD_TARGETS[3]
             GBOARD_1883_RELEASE -> POPUP_GUARD_TARGETS[2]
             GBOARD_18610_RELEASE -> POPUP_GUARD_TARGETS[1]
             else -> POPUP_GUARD_TARGETS[0]

@@ -1,5 +1,6 @@
 package com.akshaykadam.pixelboard.extension.keyboard;
 
+import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
@@ -8,16 +9,19 @@ import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
+import android.graphics.Region;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
+import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.view.Window;
 
 import com.akshaykadam.pixelboard.extension.settings.GboardExpressiveLookSettings;
 import com.akshaykadam.pixelboard.extension.themes.GboardCustomThemeManager;
@@ -57,15 +61,54 @@ public final class GboardKeyboardAppearanceRuntime {
         scheduleBackdrop(keyboard, null);
     }
 
+    public static void adjustKeyboardInsets(InputMethodService service, InputMethodService.Insets insets) {
+        if (!service.isInputViewShown() || service.isFullscreenMode()) {
+            return;
+        }
+        Dialog dialog = service.getWindow();
+        Window window = dialog == null ? null : dialog.getWindow();
+        View decor = window == null ? null : window.peekDecorView();
+        if (decor == null) {
+            return;
+        }
+        for (Backdrop backdrop : backdrops.values()) {
+            View base = backdrop.baseView.get();
+            if (base == null || !backdrop.inverted || !base.isShown() || base.getRootView() != decor
+                    || !allowsInvertedCorners(base)
+                    || !(base.getBackground() instanceof InvertedBackground)) {
+                continue;
+            }
+            InvertedBackground background = (InvertedBackground) base.getBackground();
+            base.getLocationInWindow(backdrop.windowLocation);
+            int left = backdrop.windowLocation[0];
+            int top = backdrop.windowLocation[1];
+            int width = base.getWidth();
+            int depth = Math.min(background.radius, Math.min(width / 2, base.getHeight()));
+            if (applyCornerInsets(insets, left, top, left + width, depth)) {
+                return;
+            }
+        }
+    }
+
+    static boolean applyCornerInsets(
+            InputMethodService.Insets insets, int left, int top, int right, int depth) {
+        if (depth <= 0 || left >= right || top != insets.contentTopInsets || top != insets.visibleTopInsets) {
+            return false;
+        }
+        // Let the editor draw into the notch, where the keyboard only has decorative corners.
+        int edge = top + depth;
+        insets.contentTopInsets = edge;
+        insets.visibleTopInsets = edge;
+        if (insets.touchableInsets == InputMethodService.Insets.TOUCHABLE_INSETS_REGION) {
+            insets.touchableRegion.op(left, top, right, edge, Region.Op.DIFFERENCE);
+        }
+        return true;
+    }
+
     public static void onFeaturesMenuVisibilityChanged(View panel) {
         if (isFeaturesMenu(panel)) {
             scheduleBackdrop(panel, panel);
         }
-    }
-
-    static boolean isInvertedFeaturesMenuOpen(View view) {
-        View base = findKeyboardBase(view);
-        return base != null && hasInvertedCorners(base.getContext()) && isFeaturesMenuOpen(base);
     }
 
     private static boolean isFeaturesMenuOpen(View base) {
@@ -154,6 +197,33 @@ public final class GboardKeyboardAppearanceRuntime {
                 && ((String) tag).startsWith(BASE_TAG + "."));
     }
 
+    static boolean allowsInvertedCorners(View base) {
+        ViewGroup.LayoutParams params = base.getLayoutParams();
+        return base instanceof ViewGroup
+                && (params == null || params.width != ViewGroup.LayoutParams.WRAP_CONTENT)
+                && !hasVisibleOneHandedControls(base);
+    }
+
+    private static boolean hasVisibleOneHandedControls(View view) {
+        if (view.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        String type = view.getClass().getSimpleName();
+        if ("KeyboardSideFrame".equals(type)) {
+            return true;
+        }
+        if (view instanceof ViewGroup && !"KeyboardHolder".equals(type)
+                && !"KeyboardViewHolder".equals(type)) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasVisibleOneHandedControls(group.getChildAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static boolean isStockBackdrop(Drawable drawable) {
         if (drawable instanceof ColorDrawable) {
             return ((ColorDrawable) drawable).getColor() == STOCK_OPAQUE_BACKDROP;
@@ -183,13 +253,14 @@ public final class GboardKeyboardAppearanceRuntime {
     private static final class Backdrop implements ViewTreeObserver.OnPreDrawListener,
             View.OnAttachStateChangeListener {
         private final WeakReference<View> baseView;
+        private final int[] windowLocation = new int[2];
         private Drawable nativeBackground;
         private Drawable appliedBackground;
-        private final Rect padding;
+        private int nativeTopPadding;
+        private int appliedTopPadding;
         private ViewTreeObserver observer;
         private boolean needsApply;
         private boolean inverted;
-        private boolean translucent;
         private boolean menuShadowSuppressed;
         private int ambientShadowColor;
         private int spotShadowColor;
@@ -200,8 +271,7 @@ public final class GboardKeyboardAppearanceRuntime {
         Backdrop(View base) {
             baseView = new WeakReference<>(base);
             nativeBackground = base.getBackground();
-            padding = new Rect(base.getPaddingLeft(), base.getPaddingTop(),
-                    base.getPaddingRight(), base.getPaddingBottom());
+            appliedTopPadding = nativeTopPadding = base.getPaddingTop();
             base.addOnAttachStateChangeListener(this);
             if (base.isAttachedToWindow()) {
                 onViewAttachedToWindow(base);
@@ -230,51 +300,68 @@ public final class GboardKeyboardAppearanceRuntime {
                 return true;
             }
             int previousTopPadding = base.getPaddingTop();
-            if (needsApply || (inverted && base.getBackground() != appliedBackground)) {
+            boolean invert = hasInvertedCorners(base.getContext()) && allowsInvertedCorners(base);
+            if (needsApply || inverted != invert || base.getBackground() != appliedBackground
+                    || (inverted && previousTopPadding != appliedTopPadding)) {
                 needsApply = false;
-                apply(base);
+                apply(base, invert);
             }
             updateOutline(base, inverted);
             updateMenuShadow(base);
             return previousTopPadding == base.getPaddingTop();
         }
 
-        private void apply(View base) {
+        private void apply(View base, boolean invert) {
             Context context = base.getContext();
-            boolean invert = hasInvertedCorners(context);
             boolean useTranslucency = GboardCustomThemeManager.hasTranslucentKeyboardSurface(context);
             Drawable current = base.getBackground();
             boolean replacedByHost = current != appliedBackground;
             if (replacedByHost) {
                 nativeBackground = current;
             }
-            if (inverted == invert && translucent == useTranslucency && !replacedByHost) {
-                return;
+            int left = base.getPaddingLeft();
+            int top = base.getPaddingTop();
+            int right = base.getPaddingRight();
+            int bottom = base.getPaddingBottom();
+            if (!inverted || top != appliedTopPadding) {
+                nativeTopPadding = top;
             }
+
             Drawable background = useTranslucency && isStockBackdrop(nativeBackground)
                     ? null : nativeBackground;
             int radius = 0;
             if (invert) {
                 radius = Math.round((float) GboardExpressiveLookSettings.TOP_CORNER_RADIUS_DP
                         * base.getResources().getDisplayMetrics().density);
-                int fill = KeyboardThemeColors.extractKeyboardBackgroundColor(base);
-                if (fill == 0) {
-                    fill = STOCK_OPAQUE_BACKDROP;
+                int fill = background == null && useTranslucency ? Color.TRANSPARENT
+                        : KeyboardThemeColors.extractKeyboardBackgroundColor(base);
+                // The active theme can change when Gboard switches the header without
+                // replacing the base drawable. Refresh the corner color on layout.
+                if (current instanceof InvertedBackground && !replacedByHost
+                        && ((InvertedBackground) current).getDrawable() == background
+                        && ((InvertedBackground) current).radius == radius) {
+                    ((InvertedBackground) current).setEdgeColor(fill);
+                    background = current;
+                } else {
+                    // Detach the original first so View won't clear its wrapper's callback.
+                    if (current == background && background != null) {
+                        base.setBackground(null);
+                    }
+                    background = new InvertedBackground(background, radius, fill);
                 }
-                if (useTranslucency && background == null) {
-                    fill = Color.TRANSPARENT;
-                }
-                // Detach the original first so View won't clear its wrapper's callback.
-                base.setBackground(null);
-                background = new InvertedBackground(background, radius, fill);
             }
-            base.setBackground(background);
-            base.setPadding(padding.left, padding.top + radius, padding.right, padding.bottom);
+            if (background != base.getBackground()) {
+                base.setBackground(background);
+            }
+            appliedTopPadding = nativeTopPadding + radius;
+            if (left != base.getPaddingLeft() || appliedTopPadding != base.getPaddingTop()
+                    || right != base.getPaddingRight() || bottom != base.getPaddingBottom()) {
+                base.setPadding(left, appliedTopPadding, right, bottom);
+            }
             if (inverted && !invert) {
                 updateOutline(base, false);
             }
             inverted = invert;
-            translucent = useTranslucency;
             appliedBackground = background;
         }
 
@@ -317,7 +404,8 @@ public final class GboardKeyboardAppearanceRuntime {
         }
     }
 
-    private static final class InvertedBackground extends DrawableWrapper {
+    private static final class InvertedBackground extends DrawableWrapper
+            implements KeyboardThemeColors.ModOwnedDrawable {
         private final Path edge = new Path();
         private final Path silhouette = new Path();
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -327,6 +415,13 @@ public final class GboardKeyboardAppearanceRuntime {
             super(background);
             this.radius = radius;
             paint.setColor(color);
+        }
+
+        void setEdgeColor(int color) {
+            if (paint.getColor() != color) {
+                paint.setColor(color);
+                invalidateSelf();
+            }
         }
 
         @Override

@@ -60,6 +60,7 @@ class GboardPublishedPatchCatalogContractTest {
                 "18.6.3.1002251336-release-arm64-v8a",
                 "18.6.10.1002251336-release-arm64-v8a",
                 "18.8.3.1022711984-release-arm64-v8a",
+                "18.8.4.1022711984-release-arm64-v8a",
             ),
             aiWriting.getAsJsonObject("compatiblePackages")
                 .getAsJsonArray("com.google.android.inputmethod.latin")

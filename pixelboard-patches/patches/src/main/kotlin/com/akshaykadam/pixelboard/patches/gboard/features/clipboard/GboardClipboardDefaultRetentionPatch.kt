@@ -19,9 +19,11 @@ private const val STOCK_DEFAULT_RETENTION_HOURS = "1"
 private const val DEFAULT_RETENTION_HOURS = "24"
 private const val CLIPBOARD_HISTORY_RETENTION_KEY = 0x7f140914 // "clipboard_history_retention" (18.5.3)
 private const val CLIPBOARD_HISTORY_RETENTION_KEY_1863 = 0x7f1408fb // "clipboard_history_retention" (18.6.3)
+private const val CLIPBOARD_HISTORY_RETENTION_KEY_1883 = 0x7f14090c // "clipboard_history_retention" (18.8.3 / 18.8.4)
 private val CLIPBOARD_HISTORY_RETENTION_KEYS = setOf(
     CLIPBOARD_HISTORY_RETENTION_KEY,
     CLIPBOARD_HISTORY_RETENTION_KEY_1863,
+    CLIPBOARD_HISTORY_RETENTION_KEY_1883,
 )
 
 // Gboard 18.5.3: fqr.a returns how long unpinned clips are kept, in milliseconds.
@@ -48,6 +50,7 @@ private val CLIPBOARD_RETENTION_GETTERS = listOf(
     CLIPBOARD_RETENTION_GETTER,
     CLIPBOARD_RETENTION_GETTER_1863,
     GboardMethodTarget("Lfsg;", "a", listOf("Landroid/content/Context;"), "J"),
+    GboardMethodTarget("Lfsi;", "a", listOf("Landroid/content/Context;"), "J"),
     CLIPBOARD_RETENTION_GETTER_18610,
 )
 

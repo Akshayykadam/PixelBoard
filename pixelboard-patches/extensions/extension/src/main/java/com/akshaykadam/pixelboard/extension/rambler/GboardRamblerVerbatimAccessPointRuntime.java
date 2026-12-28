@@ -37,6 +37,7 @@ public final class GboardRamblerVerbatimAccessPointRuntime {
     private static final int DEFAULT_MENU_HOLDER_ID_18610 = 0x7f0b2a2f;
 
     private static final String[][] ACCESS_POINT_TARGETS = new String[][]{
+            {"mvf", "mva", "mvr"}, // Gboard 18.8.4
             {"mvd", "muy", "mvp"}, // Gboard 18.8.3
             {"pzl", "pzg", "pzw"}, // Gboard 18.6.10
             {"mmm", "mmh", "mmw"}, // Gboard 18.6.3
@@ -196,7 +197,8 @@ public final class GboardRamblerVerbatimAccessPointRuntime {
             }
         } catch (Throwable ignored) {
         }
-        return "mvd".equals(definitionClass.getName()) ? MENU_HOLDER_ID_1883 : DEFAULT_MENU_HOLDER_ID_18610;
+        return ("mvd".equals(definitionClass.getName()) || "mvf".equals(definitionClass.getName()))
+                ? MENU_HOLDER_ID_1883 : DEFAULT_MENU_HOLDER_ID_18610;
     }
 
     private static ResolvedClasses resolveClasses(ClassLoader classLoader) {

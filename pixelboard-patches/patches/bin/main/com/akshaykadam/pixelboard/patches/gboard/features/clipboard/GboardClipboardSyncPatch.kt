@@ -3,6 +3,7 @@ package com.akshaykadam.pixelboard.patches.gboard.features.clipboard
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.BytecodePatchContext
 import com.akshaykadam.pixelboard.patches.shared.ExternalLabel
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
@@ -24,7 +25,13 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private val clipboardOnStartInputViewTargets = listOf(
     GboardMethodTarget(
+        "Lfsr;", "fH", listOf("Lphr;", "Landroid/view/inputmethod/EditorInfo;", "Z", "Ljava/util/Map;", "Lojy;"), "Z",
+    ),
+    GboardMethodTarget(
         "Lfsp;", "fH", listOf("Lpho;", "Landroid/view/inputmethod/EditorInfo;", "Z", "Ljava/util/Map;", "Lojw;"), "Z",
+    ),
+    GboardMethodTarget(
+        "Ljbs;", "hL", listOf("Lslr;", "Landroid/view/inputmethod/EditorInfo;", "Z", "Ljava/util/Map;", "Lrnv;"), "Z",
     ),
     GboardMethodTarget(
         classType = "Lfrc;",
@@ -69,7 +76,9 @@ internal val gboardClipboardSyncPatch = bytecodePatch(
         }
 
         val igetFIndex = instructions.indexOfFirst { instruction ->
-            instruction.isFieldReference("Lfsp;->f:Lfsl;") ||
+            instruction.isFieldReference("Lfsr;->f:Lfsn;") ||
+                instruction.isFieldReference("Lfsp;->f:Lfsl;") ||
+                instruction.isFieldReference("Ljbs;->f:Ljbn;") ||
                 instruction.isFieldReference("Lfrc;->f:Lfqx;") ||
                 instruction.isFieldReference("Lfml;->f:Lfmg;") ||
                 (instruction.opcode == Opcode.IGET_OBJECT &&
@@ -84,9 +93,32 @@ internal val gboardClipboardSyncPatch = bytecodePatch(
             "p4"
         }
 
+        val observerStart = if (
+            packageMetadata.versionName == GBOARD_1883_RELEASE ||
+            packageMetadata.versionName == GBOARD_1884_RELEASE
+        ) "v" else "q"
+        val afterEditorSetup = when (method.definingClass) {
+            "Lfsr;" -> "Lfsn;->l:Lfrm;"
+            "Lfsp;" -> "Lfsl;->l:Lfrk;"
+            "Ljbs;" -> "Ljbn;->l:Ljam;"
+            else -> null
+        }
+        val insertionIndex = if (afterEditorSetup != null) {
+            val index = instructions.indexOfFirst {
+                it.opcode == Opcode.IGET_OBJECT && it.isFieldReference(afterEditorSetup)
+            }
+            if (index <= igetFIndex) return@execute
+            // The native helper now refers to the new editor, even on a fresh IME connection.
+            index + 1
+        } else {
+            igetFIndex + 1
+        }
         method.addInstructions(
-            igetFIndex + 1,
-            RuntimeCallEmitter.invoke(call, handlerReg)
+            insertionIndex,
+            """
+                const-string v0, "$observerStart"
+                ${RuntimeCallEmitter.invoke(call, "$handlerReg, v0")}
+            """.trimIndent(),
         )
     }
 }
@@ -101,12 +133,13 @@ private data class ScreenshotObserverTargets(
 private fun BytecodePatchContext.installScreenshotClipboardObserver() {
     val version = packageMetadata.versionName
     val (handler, importerOwner, startName, stopName) = when (version) {
+        GBOARD_1884_RELEASE -> ScreenshotObserverTargets("Lfsn;", "Lffi;", "v", "s")
         GBOARD_1883_RELEASE -> ScreenshotObserverTargets("Lfsl;", "Lffi;", "v", "s")
         GBOARD_18610_RELEASE -> ScreenshotObserverTargets("Ljbn;", "Lipj;", "q", "n")
         else -> ScreenshotObserverTargets("Lfok;", "Lfch;", "q", "n")
     }
-    val stopReceiver = if (version == GBOARD_1883_RELEASE || version == GBOARD_18610_RELEASE) 5 else 4
-    val is1883 = version == GBOARD_1883_RELEASE
+    val is1883 = version == GBOARD_1883_RELEASE || version == GBOARD_1884_RELEASE
+    val stopReceiver = if (is1883 || version == GBOARD_18610_RELEASE) 5 else 4
     val importScratch = if (is1883) "v4" else if (stopReceiver == 5) "v2" else "v1"
     val observerField = "$handler->p:Landroid/database/ContentObserver;"
     val contextField = "$handler->${if (is1883) "b" else "c"}:Landroid/content/Context;"

@@ -44,6 +44,12 @@ public final class GboardRamblerRotationGraceTest {
     }
 
     @Test
+    public void zeroUptimeDoesNotOpenAnUninitializedGraceWindow() {
+        Assert.assertEquals(GboardRamblerRotationGrace.BASELINE_DEACTIVATION_DELAY_MS,
+                GboardRamblerRotationGrace.deactivationDelayMs(0L));
+    }
+
+    @Test
     public void rotationGrantsGraceInsideTheWindowOnly() {
         GboardRamblerRotationGrace.onDisplayConfiguration(PORTRAIT, 475, 751, 1_000L);
         GboardRamblerRotationGrace.onDisplayConfiguration(LANDSCAPE, 751, 475, 5_000L);

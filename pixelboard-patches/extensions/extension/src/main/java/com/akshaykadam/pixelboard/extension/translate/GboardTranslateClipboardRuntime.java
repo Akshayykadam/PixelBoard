@@ -4,6 +4,7 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -26,6 +27,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.akshaykadam.pixelboard.extension.R;
+import com.akshaykadam.pixelboard.extension.settings.GboardPatchesSettings;
 import com.akshaykadam.pixelboard.extension.settings.GboardSettingsText;
 
 import java.lang.ref.WeakReference;
@@ -35,6 +37,7 @@ import java.util.WeakHashMap;
 
 /** Keeps translations of copied text in the keyboard until the user inserts the result. */
 public final class GboardTranslateClipboardRuntime {
+    public static final String PREF_KEY_PREVIEW_ENABLED = "translate_clipboard_panel";
     private static final String SENSITIVE_COMPAT = "android.content.extra.IS_SENSITIVE";
     private static final WeakHashMap<Object, Boolean> clipboardAllowed = new WeakHashMap<>();
     private static final WeakHashMap<Object, Session> sessions = new WeakHashMap<>();
@@ -61,18 +64,24 @@ public final class GboardTranslateClipboardRuntime {
         return false;
     }
 
+    public static boolean isPreviewEnabled(SharedPreferences preferences) {
+        return preferences != null && preferences.getBoolean(PREF_KEY_PREVIEW_ENABLED, false);
+    }
+
     public static void onOpen(Object extension, Object keyboard, String commitMethod) {
         try {
             EditText editor = getTranslationEditor(keyboard);
+            boolean enabled = editor != null && Boolean.TRUE.equals(clipboardAllowed.get(keyboard))
+                    && isPreviewEnabled(GboardPatchesSettings.preferences(editor.getContext()));
             Session previous = sessions.get(extension);
-            if (previous != null && !previous.closed && previous.editor.get() == editor) {
+            if (enabled && previous != null && !previous.closed && previous.editor.get() == editor) {
                 return;
             }
             if (previous != null) {
                 sessions.remove(extension);
                 previous.close();
             }
-            if (editor == null || !Boolean.TRUE.equals(clipboardAllowed.get(keyboard))) {
+            if (!enabled) {
                 return;
             }
             Method commit = extension.getClass().getDeclaredMethod(commitMethod, CharSequence.class);
@@ -82,13 +91,11 @@ public final class GboardTranslateClipboardRuntime {
             keyboardSessions.put(keyboard, session);
             editor.post(() -> {
                 if (session.closed || sessions.get(extension) != session || !editor.isAttachedToWindow()
-                        || !editor.isActivated() || editor.length() != 0) {
+                        || !editor.isActivated()
+                        || !isPreviewEnabled(GboardPatchesSettings.preferences(editor.getContext()))) {
                     return;
                 }
-                String clip = clipboardText(editor.getContext());
-                if (clip != null) {
-                    session.begin(editor, clip);
-                }
+                session.begin(editor);
             });
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             // A mismatched native binding leaves manual translation available.
@@ -171,14 +178,14 @@ public final class GboardTranslateClipboardRuntime {
             this.commit = commit;
         }
 
-        void begin(EditText field, String clip) {
+        void begin(EditText field) {
             if (!createPopup(field)) {
                 return;
             }
             clipboardMode = true;
             field.addTextChangedListener(this);
             field.addOnAttachStateChangeListener(this);
-            loadText(field, clip);
+            afterTextChanged(field.getText());
         }
 
         void loadText(EditText field, String text) {
@@ -277,6 +284,10 @@ public final class GboardTranslateClipboardRuntime {
             actions.setGravity(Gravity.END);
             Button clipboard = button(field, R.string.gboard_patches_translate_clipboard_use_latest, foreground);
             clipboard.setOnClickListener(view -> {
+                if (closed || !field.isActivated() || !field.isAttachedToWindow()
+                        || !isPreviewEnabled(GboardPatchesSettings.preferences(context))) {
+                    return;
+                }
                 String latest = clipboardText(context);
                 if (latest != null) {
                     loadText(field, latest);
@@ -288,6 +299,9 @@ public final class GboardTranslateClipboardRuntime {
             });
             insertButton = button(field, R.string.gboard_patches_translate_clipboard_insert, foreground);
             insertButton.setOnClickListener(view -> insert(field));
+            Button clear = button(field, R.string.gboard_patches_translate_clear, foreground);
+            clear.setOnClickListener(view -> field.getText().clear());
+            actions.addView(clear);
             actions.addView(clipboard);
             actions.addView(insertButton);
             panel.addView(actions, new LinearLayout.LayoutParams(-1, -2));

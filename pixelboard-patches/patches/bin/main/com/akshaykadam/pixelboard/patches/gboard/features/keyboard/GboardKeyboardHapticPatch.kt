@@ -21,6 +21,7 @@ private val PRESS_EFFECT_PLAYER_CLASSES = listOf(
     "Lpoj;", // 18.6.3 PressEffectPlayerImpl
     "Lpiq;", // 18.6.3 text handle / cursor drag haptics
     "Lprr;", // 18.8.3 text handle / cursor drag haptics
+    "Lpru;", // 18.8.4 text handle / cursor drag haptics
     "Lsvt;", // 18.6.10 text handle / cursor drag haptics
 )
 

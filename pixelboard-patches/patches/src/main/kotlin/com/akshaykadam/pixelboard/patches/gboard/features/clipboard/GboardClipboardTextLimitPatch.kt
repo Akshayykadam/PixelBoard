@@ -8,6 +8,7 @@ import com.akshaykadam.pixelboard.patches.shared.BytecodePatchContext
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1883_RELEASE
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_1884_RELEASE
 import com.akshaykadam.pixelboard.patches.shared.addInstruction
 import com.akshaykadam.pixelboard.patches.shared.addInstructions
 import com.akshaykadam.pixelboard.patches.shared.bytecodePatch
@@ -33,6 +34,8 @@ internal val gboardClipboardTextLimitPatch = bytecodePatch(
 
     execute {
         val (builder, binder) = when (packageMetadata.versionName) {
+            GBOARD_1884_RELEASE -> GboardMethodTarget("Lfsn;", "b", clipboardItemBuilderParameters, "Lfrb;") to
+                GboardMethodTarget("Lfse;", "p", listOf("Lku;", "I"), "V")
             GBOARD_1883_RELEASE -> GboardMethodTarget("Lfsl;", "b", clipboardItemBuilderParameters, "Lfqz;") to
                 GboardMethodTarget("Lfsc;", "p", listOf("Lku;", "I"), "V")
             GBOARD_18610_RELEASE -> clipboardItemBuilder18610 to clipboardCardBinder18610
@@ -57,7 +60,7 @@ internal val gboardClipboardTextLimitPatch = bytecodePatch(
 private fun BytecodePatchContext.limitClipboardCardPreview(binder: GboardMethodTarget, clipboardItemType: String) {
     val method = findMutableMethodOrNull(binder) ?: return
     val implementation = method.implementation ?: return
-    val is1883 = binder.ownerDescriptor == "Lfsc;"
+    val is1883 = binder.ownerDescriptor == "Lfsc;" || binder.ownerDescriptor == "Lfse;"
     if (implementation.registerCount != if (is1883) 16 else 15) return
     val clip = if (is1883) 2 else 3
     val text = if (is1883) 14 else 13

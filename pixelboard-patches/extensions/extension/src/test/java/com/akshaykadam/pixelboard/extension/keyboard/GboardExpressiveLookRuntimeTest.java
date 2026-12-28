@@ -58,20 +58,6 @@ public class GboardExpressiveLookRuntimeTest {
     }
 
     @Test
-    public void toolbarTopSpacingOnlyAppliesToTheSunburstToolbarRow() {
-        int spacing = GboardExpressiveLookRuntime.TOOLBAR_TOP_SPACING_DP;
-        Assert.assertEquals(spacing, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, true));
-        // Non-English candidate strips reuse the header without sunburst buttons and must keep the same top spacing.
-        Assert.assertEquals(spacing, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, false, true));
-        // Emoji / GIF headers reuse the same holder with neither sunburst keys nor candidates.
-        Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, false));
-        Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(true, false, false));
-        // Emoji row shown above the toolbar.
-        Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(false, true));
-        Assert.assertEquals(0, GboardExpressiveLookRuntime.toolbarTopSpacingDp(false, false, true));
-    }
-
-    @Test
     public void toolbarSideSpacingAndIconScaleApplyToSunburstToolbar() {
         Assert.assertEquals(
                 GboardExpressiveLookRuntime.TOOLBAR_SIDE_SPACING_DP,
@@ -81,12 +67,13 @@ public class GboardExpressiveLookRuntimeTest {
     }
 
     @Test
-    public void keyboardEntranceSlideSkipsViewsGboardHasTransformed() {
-        Assert.assertTrue(GboardExpressiveLookRuntime.canSlideKeyboardEntrance(1f, 1f, 0f, 0f));
-        // One-handed mode shrinks and shifts the keyboard view.
-        Assert.assertFalse(GboardExpressiveLookRuntime.canSlideKeyboardEntrance(0.8f, 0.8f, 0f, 0f));
-        Assert.assertFalse(GboardExpressiveLookRuntime.canSlideKeyboardEntrance(1f, 1f, 120f, 0f));
-        Assert.assertFalse(GboardExpressiveLookRuntime.canSlideKeyboardEntrance(1f, 1f, 0f, 40f));
+    public void keyboardEntranceRunsOnceForEachKeyboardRoot() {
+        GboardExpressiveLookRuntime.KeyboardEntrance entrance =
+                new GboardExpressiveLookRuntime.KeyboardEntrance();
+        Assert.assertTrue(entrance.claimFirstAppearance());
+        Assert.assertFalse(entrance.claimFirstAppearance());
+        Assert.assertFalse(entrance.claimFirstAppearance());
+        Assert.assertTrue(new GboardExpressiveLookRuntime.KeyboardEntrance().claimFirstAppearance());
     }
 
     @Test

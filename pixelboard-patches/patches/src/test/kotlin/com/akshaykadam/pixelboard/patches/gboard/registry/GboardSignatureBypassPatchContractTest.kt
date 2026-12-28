@@ -76,10 +76,11 @@ class GboardSignatureBypassPatchContractTest {
     }
 
     @Test
-    fun `signature bypass skips gracefully when forced on 18610 or 1883`() {
+    fun `signature bypass skips gracefully when forced on 18610, 1883, or 1884`() {
         val source = readSource(SIGNATURE_PATCH_PATH)
         assertTrue(source.contains("GBOARD_18610_RELEASE"))
         assertTrue(source.contains("GBOARD_1883_RELEASE"))
+        assertTrue(source.contains("GBOARD_1884_RELEASE"))
         assertTrue(source.contains("return@execute"))
     }
 

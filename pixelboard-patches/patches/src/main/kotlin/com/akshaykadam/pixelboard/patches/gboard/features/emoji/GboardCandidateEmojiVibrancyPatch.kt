@@ -90,6 +90,7 @@ internal val gboardCandidateEmojiVibrancyPatch = bytecodePatch(
 
         // Learn from Gboard's selection callback so its suggestion views keep their touch handlers.
         val candidateTargets = listOf(
+            GboardMethodTarget(latinImeCandidateSelectionTarget.ownerDescriptor, "t", listOf("Lozp;", "Z"), "V"),
             GboardMethodTarget(latinImeCandidateSelectionTarget.ownerDescriptor, "t", listOf("Lozm;", "Z"), "V"),
             latinImeCandidateSelectionTarget18610,
             latinImeCandidateSelectionTarget,
