@@ -488,9 +488,11 @@ public final class GboardRamblerDictationRuntime {
     }
 
     private static boolean isEditCommand(String lower) {
-        if (lower.startsWith("delete") || lower.startsWith("clear") || lower.startsWith("erase")
-                || lower.startsWith("remove") || lower.startsWith("scratch that")
-                || lower.startsWith("undo") || lower.startsWith("redo") || lower.startsWith("revert")
+        if (startsWithWords(lower, "delete") || startsWithWords(lower, "clear")
+                || startsWithWords(lower, "erase") || startsWithWords(lower, "remove")
+                || startsWithWords(lower, "scratch that")
+                || startsWithWords(lower, "undo") || startsWithWords(lower, "redo")
+                || startsWithWords(lower, "revert")
                 || lower.startsWith("add ") || lower.startsWith("insert ") || lower.startsWith("put ")
                 || lower.startsWith("добавь") || lower.startsWith("вставь") || lower.startsWith("поставь")
                 || lower.startsWith("удали") || lower.startsWith("стереть") || lower.startsWith("очисти")
@@ -509,19 +511,21 @@ public final class GboardRamblerDictationRuntime {
                 || lower.startsWith("traduire") || lower.startsWith("traducir") || lower.startsWith("übersetz")) {
             return true;
         }
-        if (lower.startsWith("make it") || lower.startsWith("make this") || lower.startsWith("сделай")) {
+        if (startsWithWords(lower, "make it") || startsWithWords(lower, "make this") || lower.startsWith("сделай")) {
             return true;
         }
-        if (lower.startsWith("capitalize") || lower.startsWith("uppercase") || lower.startsWith("lowercase")
-                || lower.startsWith("all caps")) {
+        if (startsWithWords(lower, "capitalize") || startsWithWords(lower, "uppercase")
+                || startsWithWords(lower, "lowercase") || startsWithWords(lower, "all caps")) {
             return true;
         }
-        if (lower.startsWith("fix grammar") || lower.startsWith("fix spelling") || lower.startsWith("proofread")
-                || lower.startsWith("check grammar") || lower.startsWith("исправь ошибки")
+        if (startsWithWords(lower, "fix grammar") || startsWithWords(lower, "fix spelling")
+                || startsWithWords(lower, "proofread") || startsWithWords(lower, "check grammar")
+                || lower.startsWith("исправь ошибки")
                 || lower.startsWith("исправь грамматику") || lower.startsWith("проверь грамматику")) {
             return true;
         }
-        if (lower.startsWith("rewrite") || lower.startsWith("rephrase") || lower.startsWith("paraphrase")
+        if (startsWithWords(lower, "rewrite") || startsWithWords(lower, "rephrase")
+                || startsWithWords(lower, "paraphrase")
                 || lower.startsWith("перефразируй") || lower.startsWith("перепиши")) {
             return true;
         }
@@ -530,6 +534,13 @@ public final class GboardRamblerDictationRuntime {
             return true;
         }
         return false;
+    }
+
+    /** Matches whole words only, so "Clearly" or "Undoubtedly" is not taken for "clear" or "undo". */
+    private static boolean startsWithWords(String text, String words) {
+        return text.startsWith(words)
+                && (text.length() == words.length()
+                        || !Character.isLetterOrDigit(text.codePointAt(words.length())));
     }
 
     /**
