@@ -155,12 +155,12 @@ def sanitize_apk(target_apk, input_apk, keystore_path):
         aligned_apk = os.path.join(workdir, 'aligned.apk')
         signed_apk = os.path.join(workdir, 'signed.apk')
         run_apk_tool([zipalign, '-P', '16', '-f', '4', source_apk, aligned_apk], 'APK alignment')
-        ks_alias = os.environ.get('PIXELBOARD_KEYSTORE_ALIAS', 'pixelboard')
-        ks_pass_arg = (
-            'env:PIXELBOARD_KEYSTORE_PASSWORD'
-            if 'PIXELBOARD_KEYSTORE_PASSWORD' in os.environ
-            else 'pass:pixelboard'
-        )
+        ks_alias = os.environ.get('PIXELBOARD_KEYSTORE_ALIAS', 'pixelboard') 
+       if not os.environ.get('PIXELBOARD_KEYSTORE_PASSWORD'):
+            raise SystemExit(
+                'Missing required environment variable: PIXELBOARD_KEYSTORE_PASSWORD'
+            )
+        ks_pass_arg = 'env:PIXELBOARD_KEYSTORE_PASSWORD'
         key_pass_arg = (
             'env:PIXELBOARD_KEY_PASSWORD'
             if 'PIXELBOARD_KEY_PASSWORD' in os.environ
@@ -170,11 +170,11 @@ def sanitize_apk(target_apk, input_apk, keystore_path):
         legacy_ks_path = os.environ.get('PIXELBOARD_LEGACY_KEYSTORE_PATH', '')
         if lineage_path and legacy_ks_path and os.path.isfile(lineage_path) and os.path.isfile(legacy_ks_path):
             legacy_alias = os.environ.get('PIXELBOARD_LEGACY_KEYSTORE_ALIAS', 'pixelboard')
-            legacy_ks_pass = (
-                'env:PIXELBOARD_LEGACY_KEYSTORE_PASSWORD'
-                if 'PIXELBOARD_LEGACY_KEYSTORE_PASSWORD' in os.environ
-                else 'pass:pixelboard'
-            )
+            if not os.environ.get('PIXELBOARD_LEGACY_KEYSTORE_PASSWORD'):
+                raise SystemExit(
+                    'Missing required environment variable: PIXELBOARD_LEGACY_KEYSTORE_PASSWORD'
+                )
+            legacy_ks_pass = 'env:PIXELBOARD_LEGACY_KEYSTORE_PASSWORD'
             legacy_key_pass = (
                 'env:PIXELBOARD_LEGACY_KEY_PASSWORD'
                 if 'PIXELBOARD_LEGACY_KEY_PASSWORD' in os.environ
