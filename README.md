@@ -1,6 +1,6 @@
 <div align="center">
 
-# PixelBoard
+# PixelBoard 
 
 **Pixel 11 Series Rambler Voice Typing & AI Writing Assistant for any Android**
 
